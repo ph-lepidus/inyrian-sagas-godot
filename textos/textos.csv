@@ -1,0 +1,36 @@
+keys,en,pt_BR,es
+ETAPA,Prototype · Stage 1: map,Protótipo · Etapa 1: mapa,Prototipo · Etapa 1: mapa
+MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
+MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
+MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
+MAPA_3,Winter of Zimograd,Inverno de Zimograd,Invierno de Zimograd
+PAISAGEM,Landscape,Paisagem,Paisaje
+NOVO_MAPA,New map,Novo mapa,Nuevo mapa
+IR_BASE,Go to base,Ir para a base,Ir a la base
+NOMES,Show names,Mostrar nomes,Mostrar nombres
+TELA_CHEIA,Full screen,Tela cheia,Pantalla completa
+SAIR,Quit,Sair,Salir
+GERANDO,Shaping the land...,Moldando a terra...,Moldeando la tierra...
+SEMENTE,Map no. {n},Mapa nº {n},Mapa n.º {n}
+AJUDA,"Arrows or screen edge: move · Middle button: drag · Wheel: zoom · Space: base · F11: full screen","Setas ou borda da tela: mover · Botão do meio: arrastar · Roda: aproximar · Espaço: base · F11: tela cheia","Flechas o borde de la pantalla: mover · Botón central: arrastrar · Rueda: acercar · Espacio: base · F11: pantalla completa"
+h_worker,Peasant,Camponês,Campesino
+h_druz,Druzhinnik,Druzhinnik,Druzhinnik
+h_archer,Luchnik,Luchnik,Luchnik
+h_vityaz,Vityaz,Vityaz,Vityaz
+h_porok,Porok,Porok,Porok
+h_volkhv,Volkhv,Volkhv,Volkhv
+h_vedun,Vedunya,Vedunya,Vedunya
+w_axe,Dwarf Axeman,Machadeiro Anão,Hachero Enano
+w_gun,Dwarf Arquebusier,Arcabuzeiro Anão,Arcabucero Enano
+l_scout,Limoth Scout,Batedor Limoth,Explorador Limoth
+l_witch,Limoth Witch,Feiticeira Limoth,Hechicera Limoth
+b_h_hall,Detinets,Detinets,Detinets
+b_h_house,Izba,Izba,Izba
+b_h_barr,Gridnitsa,Gridnitsa,Gridnitsa
+b_h_altar,Idol of Heroes,Ídolo dos Heróis,Ídolo de los Héroes
+b_h_forge,Kuznitsa,Kuznitsa,Kuznitsa
+b_h_tower,Vezha,Vezha,Vezha
+b_h_magic,Temple of the Volkhvy,Templo dos Volkhvy,Templo de los Volkhvy
+b_h_ally1,Hall of the Dwarves,Salão dos Anões,Salón de los Enanos
+b_h_ally2,Limoth Burrow,Toca dos Limoth,Madriguera de los Limoth
+b_mine,Gold Mine,Mina de Ouro,Mina de Oro
