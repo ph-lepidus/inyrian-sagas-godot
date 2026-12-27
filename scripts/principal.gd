@@ -10,6 +10,7 @@ const PREFS := "user://preferencias.cfg"
 @onready var comando: Comando = %Comando
 @onready var camera: CameraRTS = $Camera
 @onready var ceu: Ceu = $Ceu
+@onready var avisos: Avisos = %Avisos
 @onready var minimapa: Minimapa = %Minimapa
 @onready var carregando: Control = %Carregando
 
@@ -37,7 +38,9 @@ func _ready() -> void:
 	%Base.pressed.connect(ir_para_base)
 	%Reforcos.pressed.connect(cenario.reforcar)
 	%Ataque.pressed.connect(cenario.atacar)
-	%Nomes.toggled.connect(func(v: bool): cenario.nomes_visiveis = v)
+	%Recursos.pressed.connect(cenario.dar_recursos)
+	%Ociosos.pressed.connect(comando.proximo_ocioso)
+	%Nomes.toggled.connect(func(v: bool): tropas.nomes_visiveis = v)
 	%TelaCheia.pressed.connect(_tela_cheia)
 	%Sair.pressed.connect(func(): get_tree().quit())
 	randomize()
@@ -57,16 +60,17 @@ func gerar(nova: int) -> void:
 func _process(_dt: float) -> void:
 	%Quadros.text = "%d FPS" % Engine.get_frames_per_second()
 	if tropas.sim:
-		%Contagem.text = tr("CONTAGEM").format({a = tropas.contar(Tropas.JOGADOR), b = tropas.contar(Tropas.RIVAL)})
+		_mostrar_recursos()
 	if _tarefa and not _tarefa.is_alive():
 		_dados = _tarefa.wait_to_finish()
 		_tarefa = null
+		mapa.montar(_dados, paisagem)
 		tropas.comecar(_dados)
-		mapa.dados = _dados
 		cenario.comecar()
 		comando.comecar()
-		_montar()
-		camera.pular(cenario.reuniao)
+		avisos.comecar(tropas)
+		_vestir()
+		ir_para_base()
 		camera.dist = 34.0
 		camera.alvo_dist = 25.0
 		camera.ativa = true
@@ -78,11 +82,20 @@ func _exit_tree() -> void:
 		_tarefa.wait_to_finish()
 
 
-## Refaz só o que depende da paisagem. A luta continua de onde estava.
-func _montar() -> void:
+func _mostrar_recursos() -> void:
+	var j := tropas.sim.jogadores[Tropas.JOGADOR]
+	%Ouro.text = str(int(j.ouro))
+	%Madeira.text = str(int(j.madeira))
+	%Suprimento.text = "%d/%d" % [j.suprimento, j.limite]
+	%Suprimento.modulate = Color(1, 0.45, 0.35) if j.suprimento >= j.limite else Color.WHITE
+	var n := comando.ociosos().size()
+	%Ociosos.visible = n > 0
+	%Ociosos.text = tr("OCIOSOS").format({n = n})
+
+
+## O que depende só da paisagem, fora o mapa.
+func _vestir() -> void:
 	ceu.paisagem = paisagem
-	mapa.montar(_dados, paisagem)
-	cenario.montar()
 	minimapa.montar(_dados, paisagem)
 	_escrever()
 
@@ -99,11 +112,14 @@ func ir_para_base() -> void:
 func _trocar_paisagem(i: int) -> void:
 	paisagem = i
 	%Paisagem.select(i)
-	if _dados and not _tarefa:
-		_montar()
+	if _dados and not _tarefa: # a partida continua de onde estava
+		mapa.montar(_dados, paisagem)
+		tropas.reassentar()
+		_vestir()
 
 
 func _trocar_idioma(i: int) -> void:
+	%Idioma.select(i)
 	TranslationServer.set_locale(IDIOMAS[i])
 	_escrever()
 	var c := ConfigFile.new()

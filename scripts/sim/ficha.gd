@@ -1,6 +1,7 @@
 class_name Ficha
-## Números de cada tropa, lidos de dados/tropas.json. Esse arquivo sai do jogo web
-## (ferramentas/exportar_do_jogo_web.js), que continua sendo a fonte do equilíbrio.
+## Números de cada tropa e construção, lidos de dados/tropas.json e dados/construcoes.json. Esses
+## arquivos saem do jogo web (ferramentas/exportar_do_jogo_web.js), que continua sendo a fonte do
+## equilíbrio.
 
 var tipo: String
 var vida: float
@@ -23,9 +24,20 @@ var maquina: bool
 var habilidade: String
 var estilo: int ## Animação do golpe, usada por shaders/modelo.gdshader.
 var a_distancia: bool
+var ouro: int ## Custo.
+var madeira: int
+var tempo: float ## Segundos para treinar ou erguer.
+var suprimento: int ## O que a tropa ocupa, ou o que a construção fornece.
+var nivel: int ## Nível da fortaleza exigido.
+
+var predio := false
+var lado: int ## Casas que a construção ocupa, de cada lado.
+var requer: Array ## Construções que precisam existir antes.
+var treina: Array ## Tropas que saem dela.
 
 static var _todas := {}
 static var _dano := {}
+static var _precos := {}
 
 
 static func de(qual: String) -> Ficha:
@@ -34,11 +46,19 @@ static func de(qual: String) -> Ficha:
 	return _todas[qual]
 
 
-## Tipos de tropa, na ordem do arquivo.
-static func tipos() -> Array:
+## Tipos de construção, na ordem do arquivo.
+static func construcoes() -> Array:
 	if _todas.is_empty():
 		_carregar()
-	return _todas.keys()
+	return _todas.keys().filter(func(t: String) -> bool: return _todas[t].predio)
+
+
+## Preço de um nível da fortaleza ("niveis", 0 é o segundo nível), de uma melhoria da forja
+## ("forja") ou dos celeiros. Traz ouro, madeira e tempo.
+static func preco(de_que: String, i := 0) -> Dictionary:
+	if _todas.is_empty():
+		_carregar()
+	return _precos[de_que][i]
 
 
 static func fator_dano(dano: String, contra: String) -> float:
@@ -49,13 +69,24 @@ static func _carregar() -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/tropas.json"))
 	_dano = j.dano_por_armadura
 	for t in j.tropas:
-		var o: Dictionary = j.tropas[t]
-		var f := Ficha.new()
-		f.tipo = t
-		f.dano_min = o.dano[0]
-		f.dano_max = o.dano[1]
-		for campo in ["vida", "tipo_dano", "recarga", "alcance", "alcance_min", "velocidade", "armadura", "tipo_armadura", "raio", "mana", "projetil", "area", "esquiva", "trabalhador", "maquina", "habilidade"]:
+		_ler(t, j.tropas[t])
+	j = JSON.parse_string(FileAccess.get_file_as_string("res://dados/construcoes.json"))
+	for t in j.construcoes:
+		var f := _ler(t, j.construcoes[t])
+		f.predio = true
+		f.raio = f.lado / 2.0
+	_precos = {niveis = j.niveis, forja = j.forja, celeiros = [j.celeiros]}
+
+
+static func _ler(t: String, o: Dictionary) -> Ficha:
+	var f := Ficha.new()
+	f.tipo = t
+	for campo in o:
+		if campo == "dano":
+			f.dano_min = o.dano[0]
+			f.dano_max = o.dano[1]
+		else:
 			f.set(campo, o[campo])
-		f.estilo = int(o.estilo)
-		f.a_distancia = f.alcance > 2.0
-		_todas[t] = f
+	f.a_distancia = f.alcance > 2.0
+	_todas[t] = f
+	return f

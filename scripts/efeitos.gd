@@ -181,6 +181,14 @@ func impacto(p: Vector3, projetil: String) -> void:
 		faiscas(p, 3, Color(0.9, 0.7, 0.5), 2.0, 0.09, 0.3)
 
 
+## Construção que cai ou mina que se esgota.
+func desabou(p: Vector3, r: float) -> void:
+	for i in 26:
+		fumaca(p + Vector3(_r(r), 0.2 + randf(), _r(r)), 1, Color(0.42, 0.37, 0.32), 1.3, 1.0, 2.4)
+	faiscas(p + Vector3(0, 1, 0), 24, Color(1, 0.55, 0.15), 5.0, 0.2, 0.8)
+	particula(p + Vector3(0, 0.3, 0), ONDA, r * 0.3, 0.5, Color(1, 0.85, 0.6), {fim = r * 1.6, orienta = NO_CHAO})
+
+
 ## Sinal no chão de que a ordem foi dada.
 func ordem(p: Vector3, cor: Color) -> void:
 	p.y += 0.12

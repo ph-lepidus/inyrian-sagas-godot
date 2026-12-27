@@ -5,17 +5,18 @@ Versão do jogo *Inyrian Sagas* para Windows e Linux, feita no [Godot 4.8](https
 O trabalho anda por etapas, e cada uma só começa depois que a anterior é testada e aprovada.
 
 1. **Mapa:** terreno, câmera e os primeiros modelos (aprovada)
-2. **Tropas de Varograd:** seleção, movimento e combate (esta etapa)
-3. **Economia:** trabalhadores, recursos e construções
+2. **Tropas de Varograd:** seleção, movimento e combate (aprovada)
+3. **Economia:** trabalhadores, recursos e construções (esta etapa)
 4. **Partida completa:** IA inimiga, vitória e derrota
 
-## O que há na etapa 2
+## O que há na etapa 3
 
-- As 11 tropas de Varograd e aliados andam, desviam de obstáculos, lutam e usam as habilidades automáticas, com os mesmos números do jogo web.
-- Seleção, grupos, fila de ordens, painel com retrato e números, e ordens pelo minimapa.
-- Animações de golpe e de queda, projéteis, faíscas, fumaça, gelo e cura.
-- Um campo de provas: seu exército perto da base e uma tropa rival, em vermelho, junto da mina do meio mais próxima. Os botões **Reforços** e **Ataque inimigo** põem mais tropas na luta.
-- As construções ainda são só cenário e obstáculo.
+- Camponeses coletam ouro e madeira, erguem as oito construções de Varograd e aliados e consertam o que foi danificado. As árvores cortadas caem e as minas se esgotam.
+- Treino das 11 tropas, com fila, suprimento e ponto de reunião; dois níveis novos da fortaleza e três melhorias na forja. Preços e tempos são os do jogo web.
+- Cartão de ordens com ícones, atalhos e dicas, barra de recursos, avisos na tela e alerta de ataque no minimapa.
+- Torres e fortalezas atiram; construções pegam fogo e desabam.
+- Uma base rival, em vermelho, que coleta e se defende, mas ainda não toma decisões. Os botões **Reforços**, **+500 de ouro e madeira** e **Ataque inimigo** servem para testar.
+- Ficam para depois: IA, vitória e derrota (etapa 4), heróis, névoa de guerra e sons.
 
 ## Controles
 
@@ -25,6 +26,12 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 | Selecionar o tipo todo à vista | Dois cliques, ou Ctrl + clique |
 | Selecionar todo o exército | A tecla à esquerda do 1 |
 | Mover, atacar ou seguir | Botão direito, no mapa ou no minimapa |
+| Coletar, consertar ou entregar a carga | Botão direito na mina, na árvore ou na construção, com camponeses |
+| Construir | Q, a letra da construção e clique. Shift põe outra na fila |
+| Treinar, melhorar e evoluir | A letra que aparece no botão. Shift treina cinco |
+| Cancelar o último da fila, ou a obra | V |
+| Marcar o ponto de reunião | Botão direito, com a construção selecionada |
+| Próximo camponês parado | . |
 | Avançar atacando | A e clique |
 | Parar / manter posição | S / D |
 | Patrulhar | F e clique |
@@ -54,9 +61,9 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 ## Pastas
 
 - `scripts/`: o código. `gerador_mapa.gd` faz as contas do mapa e `mapa.gd` monta a cena.
-- `scripts/sim/`: as regras de movimento e combate, separadas da cena.
-- `dados/tropas.json`: os números das tropas, copiados do jogo web pela mesma ferramenta que gera os modelos.
+- `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia.
+- `dados/`: os números das tropas e construções, copiados do jogo web pela mesma ferramenta que gera os modelos.
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.
-- `modelos/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
+- `modelos/`, `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
 - `textos/textos.csv`: todos os textos, nos três idiomas.
-- `testes/`: comparação dos mapas e das lutas com o jogo web, controles simulados e fotos da cena. O modo de usar está no começo de cada arquivo.
+- `testes/`: comparação dos mapas, das lutas e da economia com o jogo web, controles simulados e fotos da cena. O modo de usar está no começo de cada arquivo.

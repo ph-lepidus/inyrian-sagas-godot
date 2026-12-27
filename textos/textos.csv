@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 2: troops,Protótipo · Etapa 2: tropas,Prototipo · Etapa 2: tropas
+ETAPA,Prototype · Stage 3: economy,Protótipo · Etapa 3: economia,Prototipo · Etapa 3: economía
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -12,7 +12,7 @@ TELA_CHEIA,Full screen,Tela cheia,Pantalla completa
 SAIR,Quit,Sair,Salir
 GERANDO,Shaping the land...,Moldando a terra...,Moldeando la tierra...
 SEMENTE,Map no. {n},Mapa nº {n},Mapa n.º {n}
-AJUDA,"Left button: select · Right button: move or attack · Shift: queue · ` whole army · 1–9: groups · Alt: health bars · Space: base","Botão esquerdo: selecionar · Botão direito: mover ou atacar · Shift: enfileirar · ' todo o exército · 1–9: grupos · Alt: barras de vida · Espaço: base","Botón izquierdo: seleccionar · Botón derecho: mover o atacar · Shift: poner en cola · º todo el ejército · 1–9: grupos · Alt: barras de vida · Espacio: base"
+AJUDA,"Right button: move, attack, gather, repair or set the rally point · Shift: queue · ` whole army · 1–9: groups · . idle peasant · Alt: health bars · Space: base","Botão direito: mover, atacar, coletar, consertar ou marcar a reunião · Shift: enfileirar · ' todo o exército · 1–9: grupos · . camponês parado · Alt: barras de vida · Espaço: base","Botón derecho: mover, atacar, recolectar, reparar o marcar la reunión · Shift: poner en cola · º todo el ejército · 1–9: grupos · . campesino sin tarea · Alt: barras de vida · Espacio: base"
 h_worker,Peasant,Camponês,Campesino
 h_druz,Druzhinnik,Druzhinnik,Druzhinnik
 h_archer,Luchnik,Luchnik,Luchnik
@@ -27,18 +27,16 @@ l_witch,Limoth Witch,Feiticeira Limoth,Hechicera Limoth
 b_h_hall,Detinets,Detinets,Detinets
 b_h_house,Izba,Izba,Izba
 b_h_barr,Gridnitsa,Gridnitsa,Gridnitsa
-b_h_altar,Idol of Heroes,Ídolo dos Heróis,Ídolo de los Héroes
 b_h_forge,Kuznitsa,Kuznitsa,Kuznitsa
 b_h_tower,Vezha,Vezha,Vezha
 b_h_magic,Temple of the Volkhvy,Templo dos Volkhvy,Templo de los Volkhvy
 b_h_ally1,Hall of the Dwarves,Salão dos Anões,Salón de los Enanos
 b_h_ally2,Limoth Burrow,Toca dos Limoth,Madriguera de los Limoth
 b_mine,Gold Mine,Mina de Ouro,Mina de Oro
-CONTAGEM,Your troops: {a} · Rivals: {b},Suas tropas: {a} · Rivais: {b},Tus tropas: {a} · Rivales: {b}
 REFORCOS,Reinforcements,Reforços,Refuerzos
-REFORCOS_DICA,Brings 8 more troops to your base.,Traz mais 8 tropas para a sua base.,Trae 8 tropas más a tu base.
+REFORCOS_DICA,Test button: brings 8 more troops to your base.,Botão de teste: traz mais 8 tropas para a sua base.,Botón de prueba: trae 8 tropas más a tu base.
 ATAQUE,Enemy attack,Ataque inimigo,Ataque enemigo
-ATAQUE_DICA,A rival party of 9 marches from the camp to your base.,Uma tropa rival de 9 marcha do acampamento até a sua base.,Una tropa rival de 9 marcha del campamento a tu base.
+ATAQUE_DICA,Test button: a rival party of 9 marches from their base to yours.,Botão de teste: uma tropa rival de 9 marcha da base dela até a sua.,Botón de prueba: una tropa rival de 9 marcha de su base a la tuya.
 ATACAR,Attack,Atacar,Atacar
 ATACAR_DICA,Advance to a point and fight whatever appears on the way. Click an enemy to attack only that one.,Avança até um ponto e luta com o que aparecer no caminho. Clique em um inimigo para atacar só ele.,Avanza hasta un punto y lucha con lo que aparezca en el camino. Haz clic en un enemigo para atacar solo a ese.
 PARAR,Stop,Parar,Detener
@@ -72,3 +70,68 @@ w_axe_D,Slow and almost impossible to budge.,Lento e quase impossível de mover 
 w_gun_D,A single devastating shot. Great against flyers.,Tiro único e devastador. Ótimo contra voadores.,Un único disparo devastador. Excelente contra voladores.
 l_scout_D,Nimble fox that dodges 30% of blows.,Raposa ligeira que esquiva 30% dos golpes.,Zorro ágil que esquiva el 30% de los golpes.
 l_witch_D,Her will-o'-the-wisp hypnotizes an enemy for a few seconds.,Seu fogo-fátuo hipnotiza um inimigo por alguns segundos.,Su fuego fatuo hipnotiza a un enemigo durante unos segundos.
+RECURSOS,+500 gold and wood,+500 de ouro e madeira,+500 de oro y madera
+RECURSOS_DICA,Test button: use it to try everything without waiting.,Botão de teste: use para experimentar tudo sem esperar.,Botón de prueba: úsalo para probarlo todo sin esperar.
+RIVAL_SEM_BASE,The rival has no base left to attack from.,O rival não tem mais base de onde atacar.,El rival ya no tiene base desde donde atacar.
+OURO,Gold,Ouro,Oro
+MADEIRA,Wood,Madeira,Madera
+SUPRIMENTO,Supply,Suprimento,Suministros
+OCIOSOS,{n} idle,{n} sem tarefa,{n} sin tarea
+OCIOSOS_DICA,Go to the next idle peasant (. key).,Vai até o próximo camponês parado (tecla .).,Va al siguiente campesino sin tarea (tecla .).
+CURTO,melee,corpo a corpo,cuerpo a cuerpo
+VIDA,Health,Vida,Vida
+CONSTRUIR,Build,Construir,Construir
+CONSTRUIR_DICA,Opens the building list.,Abre a lista de construções.,Abre la lista de edificios.
+REPARAR,Repair,Reparar,Reparar
+REPARAR_DICA,Repairs buildings or helps with construction.,Repara construções ou ajuda em uma obra.,Repara edificios o ayuda en una obra.
+VOLTAR,Back,Voltar,Volver
+CANCELAR_OBRA,Cancel construction,Cancelar obra,Cancelar obra
+CANCELAR_OBRA_DICA,Refunds 75% of the cost.,Devolve 75% do custo.,Devuelve el 75% del coste.
+CANCELAR_FILA,Cancel last in queue,Cancelar o último da fila,Cancelar el último de la cola
+CANCELAR_FILA_DICA,Refunds the full cost.,Devolve todo o custo.,Devuelve todo el coste.
+CANCELAR_PEDIDO,Click to cancel and get the cost back.,Clique para cancelar e receber o custo de volta.,Haz clic para cancelar y recuperar el coste.
+EM_OBRA,"Under construction, {n}%","Em construção, {n}%","En construcción, {n}%"
+OURO_RESTANTE,{n} gold left,{n} de ouro restante,{n} de oro restante
+b_mine_D,Five peasants per mine give the most gold.,Cinco camponeses por mina rendem o máximo de ouro.,Cinco campesinos por mina dan el máximo de oro.
+REQUER,Requires: {n}.,Requer: {n}.,Requiere: {n}.
+FALTA_OURO,Not enough gold.,Falta ouro.,Falta oro.
+FALTA_MADEIRA,Not enough wood.,Falta madeira.,Falta madera.
+SUPRIMENTO_MAXIMO,Maximum supply reached.,Limite máximo de suprimento.,Límite máximo de suministros.
+FALTA_SUPRIMENTO,Not enough supply: build another {n}.,Falta suprimento: construa mais uma {n}.,Faltan suministros: construye otra {n}.
+TERRENO_BLOQUEADO,The ground is blocked.,O terreno está bloqueado.,El terreno está bloqueado.
+LUGAR_RUIM,You cannot build here.,Não dá para construir aqui.,No se puede construir aquí.
+ESCOLHA_CONSTRUCAO,Choose one of your buildings.,Escolha uma das suas construções.,Elige uno de tus edificios.
+OBRA_PRONTA,Construction complete: {n}.,Construção terminada: {n}.,Construcción terminada: {n}.
+PESQUISA_PRONTA,Research complete: {n}.,Pesquisa concluída: {n}.,Investigación terminada: {n}.
+NOVO_NIVEL,Your main hall is now: {n}.,Seu centro agora é: {n}.,Tu centro ahora es: {n}.
+PESQUISANDO,Research in progress.,Pesquisa em andamento.,Investigación en curso.
+EVOLUINDO,Upgrade in progress.,Evolução em andamento.,Mejora en curso.
+MINA_ACABOU,A gold mine has run dry.,Uma mina de ouro se esgotou.,Una mina de oro se ha agotado.
+BASE_ATACADA,Your base is under attack!,Sua base está sob ataque!,¡Tu base está bajo ataque!
+TRABALHADORES_ATACADOS,Your workers are under attack!,Seus trabalhadores estão sob ataque!,¡Tus trabajadores están bajo ataque!
+TROPAS_ATACADAS,Your troops are in combat!,Suas tropas estão em combate!,¡Tus tropas están en combate!
+b_h_hall2,Kremlin,Kremlin,Kremlin
+b_h_hall3,Golden Kremlin,Kremlin Dourado,Kremlin Dorado
+NIVEL_2_DICA,"Upgrades the hall. Unlocks the Vityaz, the Porok, the arquebusiers, the witches and the second level of the forge.","Evolui o centro. Libera o Vityaz, o Porok, os arcabuzeiros, as feiticeiras e o segundo nível da forja.","Mejora el centro. Desbloquea al Vityaz, el Porok, los arcabuceros, las hechiceras y el segundo nivel de la forja."
+NIVEL_3_DICA,Upgrades the hall. Unlocks the third level of the forge.,Evolui o centro. Libera o terceiro nível da forja.,Mejora el centro. Desbloquea el tercer nivel de la forja.
+MELHORIA_0,Crucible Steel Blades,Lâminas de Aço Cadinho,Hojas de Acero de Crisol
+MELHORIA_1,Chainmail,Cotas de Malha,Cotas de Malla
+MELHORIA_2,Full Granaries,Celeiros Cheios,Graneros Llenos
+MELHORIA_0_DICA,All units gain +12% damage per level.,Todas as unidades ganham +12% de dano por nível.,Todas las unidades ganan +12% de daño por nivel.
+MELHORIA_1_DICA,All units gain +2 armor per level.,Todas as unidades ganham +2 de armadura por nível.,Todas las unidades ganan +2 de armadura por nivel.
+MELHORIA_2_DICA,All units gain +15% health.,Todas as unidades ganham +15% de vida.,Todas las unidades ganan +15% de vida.
+MANA_E_RECARGA,{m} mana · every {s} s,{m} de mana · a cada {s} s,{m} de maná · cada {s} s
+MAGIA_heal,Heal,Cura,Curación
+MAGIA_heal_D,Restores 36 health to a wounded ally. Automatic: click to turn on or off.,Restaura 36 de vida de um aliado ferido. Uso automático: clique para ligar ou desligar.,Restaura 36 de vida a un aliado herido. Uso automático: haz clic para activarlo o desactivarlo.
+MAGIA_frost,Winter's Breath,Sopro de Inverno,Soplo de Invierno
+MAGIA_frost_D,Deals 35 damage in an area and slows enemies by 35% for 4 s. Automatic: click to turn on or off.,Causa 35 de dano em área e deixa os inimigos 35% mais lentos por 4 s. Uso automático: clique para ligar ou desligar.,Causa 35 de daño en área y ralentiza a los enemigos un 35% durante 4 s. Uso automático: haz clic para activarlo o desactivarlo.
+MAGIA_wisp,Will-o'-the-Wisp,Fogo-Fátuo,Fuego Fatuo
+MAGIA_wisp_D,Hypnotizes an enemy for 3.5 s. Automatic: click to turn on or off.,"Hipnotiza um inimigo por 3,5 s. Uso automático: clique para ligar ou desligar.","Hipnotiza a un enemigo durante 3,5 s. Uso automático: haz clic para activarlo o desactivarlo."
+b_h_hall_D,Wooden fortress and heart of the principality. Trains peasants and receives resources.,Fortaleza de madeira e centro do principado. Treina camponeses e recebe recursos.,Fortaleza de madera y centro del principado. Entrena campesinos y recibe recursos.
+b_h_house_D,Log house. Provides 10 supply.,Casa de toras. Fornece 10 de suprimento.,Casa de troncos. Proporciona 10 de suministros.
+b_h_barr_D,"Hall of the druzhina, where the army is trained.","Salão da druzhina, onde se treina o exército.","Salón de la druzhina, donde se entrena el ejército."
+b_h_forge_D,Smithy that improves weapons and armor.,Ferraria que melhora armas e armaduras.,Herrería que mejora armas y armaduras.
+b_h_tower_D,Watchtower manned by archers.,Torre de vigia com arqueiros.,Torre de vigilancia con arqueros.
+b_h_magic_D,Golden-domed sanctuary. Trains mages and healers.,Santuário de cúpula dourada. Treina magos e curandeiras.,Santuario de cúpula dorada. Entrena magos y curanderas.
+b_h_ally1_D,Dwarves whose mines were looted by Velachia. Recruits axemen and arquebusiers.,Anões que tiveram as minas saqueadas por Velachia. Recruta machadeiros e arcabuzeiros.,Enanos cuyas minas fueron saqueadas por Velachia. Recluta hacheros y arcabuceros.
+b_h_ally2_D,Fox folk whose valley was attacked by Velachia. Recruits scouts and witches.,Povo raposa que teve seu vale atacado por Velachia. Recruta batedores e feiticeiras.,Pueblo zorro cuyo valle fue atacado por Velachia. Recluta exploradores y hechiceras.

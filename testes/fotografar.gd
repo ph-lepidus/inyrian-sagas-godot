@@ -1,7 +1,7 @@
 extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma]
-## Vistas: perto, base, luta, meio, noite.
+## Vistas: inicio, vila, erguer, dica, luta, ataque, noite.
 
 var jogo: Node
 
@@ -15,7 +15,7 @@ func _rodar() -> void:
 	var pasta := a[0]
 	var semente := int(a[1]) if a.size() > 1 else 42
 	var quais := a[2].split(",") if a.size() > 2 else PackedStringArray(["0", "1", "2", "3"])
-	var vistas := a[3].split(",") if a.size() > 3 else PackedStringArray(["perto", "base", "luta", "meio", "noite"])
+	var vistas := a[3].split(",") if a.size() > 3 else PackedStringArray(["inicio", "vila", "erguer", "luta", "ataque", "noite"])
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1600, 900)
 	# Só desenha na hora da foto: sem placa de vídeo, cada quadro custa caro.
@@ -51,27 +51,67 @@ func _vista(v: String) -> void:
 	var cenario: Cenario = jogo.cenario
 	var tropas: Tropas = jogo.tropas
 	var comando: Comando = jogo.comando
+	var s := tropas.sim
 	jogo.ceu.tempo = 480.0 * 0.65 if v == "noite" else 0.0
-	cenario.nomes_visiveis = v == "base"
-	jogo.camera.alvo_dist = {perto = 13.0, luta = 20.0, meio = 34.0}.get(v, 27.0)
-	jogo.camera.pular(cenario.base + Vector2(0, 3) if v == "noite" else cenario.reuniao)
-	if v == "perto":
-		comando.selecionar([tropas.sim.unidades.values().filter(func(u: Unidade) -> bool: return u.tipo == "h_volkhv")[0].id])
-	elif v == "base":
-		comando.todo_o_exercito()
-		comando.guardar_grupo(1)
-	elif v in ["luta", "meio"]:
-		comando.todo_o_exercito()
-		tropas.sim.ordenar_grupo(comando.minhas(), "avancar", cenario.acampamento.x, cenario.acampamento.y)
-		var baixas := 0
-		while baixas < 3 and tropas.sim.tempo < 120.0:
-			tropas.sim.passo()
-			baixas = 35 - comando.minhas().size() - tropas.contar(Tropas.RIVAL)
-		var meio := Vector2.ZERO
-		var n := 0
-		for u: Unidade in tropas.sim.unidades.values():
-			if tropas.sim.em_combate(u):
-				meio += Vector2(u.x, u.z)
-				n += 1
-		jogo.camera.pular(meio / maxi(1, n))
+	tropas.nomes_visiveis = v == "vila"
+	jogo.camera.alvo_dist = {inicio = 22.0, luta = 24.0, erguer = 24.0, ataque = 26.0}.get(v, 30.0)
+	if v != "inicio":
+		_povoar()
+		_andar(15.0)
+	jogo.camera.pular(cenario.base + Vector2(0, 1))
+	match v:
+		"inicio":
+			comando.selecionar(_meus("h_worker").slice(0, 1))
+		"vila", "noite":
+			var centro := s.construcoes(Tropas.JOGADOR, "b_h_hall")[0]
+			for i in 3:
+				s.produzir(centro, "tropa", "h_worker")
+			_andar(4.0)
+			comando.selecionar([centro.id])
+		"erguer":
+			comando.selecionar(_meus("h_worker").slice(0, 3))
+			comando.erguendo = true
+			comando.preparar_obra("b_h_magic")
+		"dica": # ponteiro parado sobre a primeira ordem da gridnitsa
+			comando.selecionar([s.construcoes(Tropas.JOGADOR, "b_h_barr")[0].id])
+			await process_frame
+			var b: Control = jogo.get_node("%Ordens").get_child(0)
+			root.warp_mouse(b.global_position + b.size / 2.0)
+		"luta":
+			cenario.reforcar()
+			cenario.reforcar()
+			comando.todo_o_exercito()
+			comando.guardar_grupo(1)
+			s.ordenar_grupo(comando.minhas(), "avancar", cenario.base_rival.x, cenario.base_rival.y)
+			while not s.construcoes(Tropas.RIVAL).any(func(b: Construcao) -> bool: return b.vida < b.vida_max * 0.55) and s.tempo < 260.0:
+				s.passo()
+			jogo.camera.pular(cenario.base_rival)
+		"ataque":
+			cenario.reforcar()
+			cenario.atacar()
+			comando.todo_o_exercito()
+			while not s.construcoes(Tropas.JOGADOR).any(func(b: Construcao) -> bool: return b.pronta() and b.vida < b.vida_max) and s.tempo < 260.0:
+				s.passo()
 	await create_timer(1.6).timeout
+
+
+func _meus(tipo: String) -> Array:
+	return jogo.tropas.sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and u.tipo == tipo).map(func(u: Unidade) -> int: return u.id)
+
+
+func _andar(segundos: float) -> void:
+	for i in int(segundos * 20.0):
+		jogo.tropas.sim.passo()
+
+
+## Põe todos para trabalhar e ergue algumas construções; a última fica pela metade.
+func _povoar() -> void:
+	var c: Cenario = jogo.cenario
+	var s: Partida = jogo.tropas.sim
+	for i in 4:
+		c.dar_recursos()
+	var gente := _meus("h_worker").map(func(i: int) -> Unidade: return s.pegar(i))
+	for tipo in ["b_h_barr", "b_h_house", "b_h_forge", "b_h_tower"]:
+		var p := c.achar_lugar(tipo, Tropas.JOGADOR, c.base)
+		s.ordenar(gente.pop_back(), {t = "construir", tipo = tipo, x = p.x, z = p.y})
+		_andar(8.0) # a próxima só procura lugar depois que esta começou

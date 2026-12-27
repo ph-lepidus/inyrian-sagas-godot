@@ -8,6 +8,8 @@ extends Control
 @export var tropas: Tropas
 var _fundo: ImageTexture
 var _arrastando := false
+var _alerta := Vector2.ZERO
+var _alerta_ate := 0
 
 
 func montar(d: GeradorMapa.Mapa, paisagem: int) -> void:
@@ -25,11 +27,13 @@ func montar(d: GeradorMapa.Mapa, paisagem: int) -> void:
 			elif d.estrada[v] > 0.45: c = Paisagens.rgb(p.cores[2])
 			c *= 0.8 + clampf(h, 0.0, 4.0) * 0.08
 			img.set_pixel(x, z, Color(c.x, c.y, c.z))
-	for m in d.minas + d.expansoes + d.meios + [[N / 2.0, N / 2.0]]:
-		img.fill_rect(Rect2i(int(m[0]) - 1, int(m[1]) - 1, 3, 3), Color(1.0, 0.82, 0.3))
-	for i in 3:
-		img.fill_rect(Rect2i(int(d.bases[i][0]) - 2, int(d.bases[i][1]) - 2, 5, 5), Color(0.35, 0.6, 1.0) if i == 0 else Color(0.9, 0.9, 0.9))
 	_fundo = ImageTexture.create_from_image(img)
+
+
+## Círculo que pisca por alguns segundos onde há ataque.
+func alertar(p: Vector2) -> void:
+	_alerta = p
+	_alerta_ate = Time.get_ticks_msec() + 4000
 
 
 func _process(_dt: float) -> void:
@@ -43,10 +47,16 @@ func _draw() -> void:
 	var t := get_viewport().get_visible_rect().size
 	var k := size / GeradorMapa.N
 	if tropas.sim:
+		for m: Mina in tropas.sim.minas.values():
+			draw_rect(Rect2(Vector2(m.x, m.z) * k - Vector2(3, 3), Vector2(6, 6)), Color(1.0, 0.82, 0.3))
 		for u: Unidade in tropas.sim.unidades.values():
+			if u.escondida:
+				continue
 			var c := Color(0.45, 0.75, 1) if u.dono == Tropas.JOGADOR else Color(1, 0.25, 0.2)
-			var lado := Vector2(4, 4)
+			var lado := Vector2.ONE * (4.0 + u.f.lado * 1.4)
 			draw_rect(Rect2(Vector2(u.x, u.z) * k - lado / 2.0, lado), Color.WHITE if u.id in tropas.selecao else c)
+	if Time.get_ticks_msec() < _alerta_ate:
+		draw_arc(_alerta * k, 6.0 + fmod(Time.get_ticks_msec() / 40.0, 14.0), 0, TAU, 24, Color(1, 0.3, 0.2), 2.0)
 	var pts := PackedVector2Array()
 	for c in [Vector2.ZERO, Vector2(t.x, 0), t, Vector2(0, t.y), Vector2.ZERO]:
 		pts.append(camera.no_chao(c) * k)
@@ -60,7 +70,7 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
 		var p: Vector2 = (e.position / size * GeradorMapa.N).clamp(Vector2.ONE, Vector2.ONE * (GeradorMapa.N - 1.01))
 		if e.button_index == MOUSE_BUTTON_RIGHT:
-			comando.ordem_automatica(p, null, e.shift_pressed)
+			comando.ordem_automatica(p, null, e.shift_pressed, _mina_em(p))
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			if comando.modo:
 				comando.ordem_do_modo(p, null, e.shift_pressed)
@@ -73,3 +83,8 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and _arrastando:
 		camera.pular(e.position / size * GeradorMapa.N)
 		accept_event()
+
+
+func _mina_em(p: Vector2) -> Mina:
+	var m := tropas.sim.mina_perto(p.x, p.y)
+	return m if m and Vector2(m.x, m.z).distance_to(p) < 3.0 else null

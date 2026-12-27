@@ -1,7 +1,7 @@
 class_name Tropas
 extends Node3D
-## Põe a Simulacao em cena: avança os passos, desenha as tropas entre um passo e outro e
-## transforma os acontecimentos em efeitos.
+## Põe a Partida em cena: avança os passos, desenha tropas e construções entre um passo e outro
+## e transforma os acontecimentos em efeitos.
 
 const JOGADOR := 0
 const RIVAL := 1
@@ -16,15 +16,26 @@ class Figura:
 	var andando := 0.0
 	var morta := -1.0 ## Segundos desde a morte, ou -1.
 	var chao: float
+	var modelo: String
+	var rotulo: Label3D ## Nome, só nas construções.
+	var carga: MeshInstance3D ## O que o trabalhador traz nas costas.
 
 @export var mapa: MapaVisual
 @export var efeitos: Efeitos
 @export var camera: CameraRTS
 
-var sim: Simulacao
-var figuras := {} ## id -> Figura das tropas vivas.
+var sim: Partida
+var figuras := {} ## id -> Figura das tropas vivas e das construções.
 var selecao: Array[int] = [] ## Quem ganha círculo e barra. Escrito pelo Comando.
-var sobre := 0 ## Tropa sob o ponteiro.
+var sobre := 0 ## Tropa ou construção sob o ponteiro.
+var mina_escolhida: Mina
+var mina_sobre: Mina
+var nomes_visiveis := false:
+	set(v):
+		nomes_visiveis = v
+		for f: Figura in figuras.values():
+			if f.rotulo:
+				f.rotulo.visible = v
 var todas_as_barras := false
 var ms_passo := 0.0 ## Tempo médio de um passo da simulação, em milissegundos.
 var _corpos: Array[Figura] = []
@@ -41,9 +52,11 @@ func comecar(dados: GeradorMapa.Mapa) -> void:
 	_projeteis.clear()
 	selecao.clear()
 	sobre = 0
+	mina_escolhida = null
+	mina_sobre = null
 	_sobra = 0.0
 	efeitos.limpar()
-	sim = Simulacao.new(dados, dados.semente)
+	sim = Partida.new(dados, dados.semente)
 	sim.nasceu.connect(_nasceu)
 	sim.morreu.connect(_morreu)
 	sim.golpeou.connect(_golpeou)
@@ -51,12 +64,18 @@ func comecar(dados: GeradorMapa.Mapa) -> void:
 	sim.atirou.connect(_atirou)
 	sim.acertou.connect(_acertou)
 	sim.lancou.connect(_lancou)
+	sim.terminou_construcao.connect(_terminou)
+	sim.obra_comecou.connect(func(b: Construcao) -> void: efeitos.fumaca(no_solo(b.x, b.z), 10, Color(0.55, 0.47, 0.36), 1.4))
+	sim.trabalhou.connect(_trabalhou)
+	sim.cortou.connect(_cortou)
+	sim.arvore_caiu.connect(mapa.derrubar)
+	sim.mina_acabou.connect(_mina_acabou)
 
 
 func contar(dono: int) -> int:
 	var n := 0
 	for u: Unidade in sim.unidades.values():
-		if u.dono == dono:
+		if u.dono == dono and not u.f.predio:
 			n += 1
 	return n
 
@@ -78,7 +97,13 @@ func _process(dt: float) -> void:
 		_sobra -= Simulacao.DT
 	var parte := _sobra / Simulacao.DT
 	for f: Figura in figuras.values():
-		_desenhar(f, dt, parte)
+		if f.u.f.predio:
+			_desenhar_construcao(f, dt)
+		else:
+			_desenhar(f, dt, parte)
+	for m in [mina_escolhida, mina_sobre]:
+		if m:
+			efeitos.marca(Vector3(m.x, mapa.assento(m.x, m.z, 2.0) + 0.2, m.z), 2.8, Efeitos.SELECAO, Color(1, 0.85, 0.3))
 	_desenhar_projeteis(dt, parte)
 	_desenhar_corpos(dt)
 	efeitos.terminar_quadro()
@@ -86,6 +111,9 @@ func _process(dt: float) -> void:
 
 func _desenhar(f: Figura, dt: float, parte: float) -> void:
 	var u := f.u
+	f.no.visible = not u.escondida
+	if u.escondida:
+		return
 	var p := no_solo(lerpf(u.ax, u.x, parte), lerpf(u.az, u.z, parte))
 	var v := Vector2(u.x - u.ax, u.z - u.az).length() / Simulacao.DT
 	f.andando = lerpf(f.andando, minf(1.0, v / 2.6) if v > 0.5 else 0.0, minf(1.0, dt * 10.0))
@@ -95,6 +123,8 @@ func _desenhar(f: Figura, dt: float, parte: float) -> void:
 	var golpe := minf(1.0, u.golpe + parte * Simulacao.DT / u.duracao_golpe) if u.golpe > 0.0 else 0.0
 	f.no.set_instance_shader_parameter("movimento", Vector4(f.fase, f.andando, golpe, fmod(u.id * 1.7, 6.0)))
 	f.no.set_instance_shader_parameter("estado", Vector3(u.f.estilo, clampf(u.clarao, 0.0, 1.0), 0.0))
+	if u.f.trabalhador:
+		_mostrar_carga(f)
 
 	if u.efeitos:
 		if u.atordoada():
@@ -108,20 +138,77 @@ func _desenhar(f: Figura, dt: float, parte: float) -> void:
 		var c := Color(0.35, 1, 0.4) if u.dono == JOGADOR else Color(1, 0.3, 0.22)
 		c.a = 1.0 if escolhida else 0.55
 		efeitos.marca(p + Vector3(0, 0.1, 0), u.f.raio * 1.35 + 0.12, Efeitos.SELECAO, c)
-	if escolhida or sobre == u.id or todas_as_barras or u.vida < u.f.vida - 1.0:
+	if escolhida or sobre == u.id or todas_as_barras or u.vida < u.vida_max - 1.0:
 		_barras(f, p)
 
 
-func _barras(f: Figura, p: Vector3) -> void:
+func _mostrar_carga(f: Figura) -> void:
 	var u := f.u
-	var k := u.vida / u.f.vida
+	if not u.carga:
+		if f.carga:
+			f.carga.queue_free()
+			f.carga = null
+		return
+	if f.carga:
+		return
+	f.carga = Modelos.criar("gold" if u.carga_ouro else "wood", Vector3(0, 1.02, -0.32), 0.0 if u.carga_ouro else PI / 2.0, Vector3.ONE)
+	f.carga.scale = Vector3.ONE * 1.1
+	f.no.add_child(f.carga)
+
+
+func _desenhar_construcao(f: Figura, dt: float) -> void:
+	var b := f.u as Construcao
+	var p := f.no.position
+	f.no.set_instance_shader_parameter("estado", Vector3(5.0, clampf(b.clarao, 0.0, 1.0) * 0.5, 0.0))
+	if not b.pronta():
+		f.no.set_instance_shader_parameter("altura_da_obra", (0.06 + b.obra * 0.94) * f.altura)
+		efeitos.barra(p + Vector3(0, 1.6, 0), b.f.raio * 0.6, 0.1, maxf(0.01, b.obra), Color(0.95, 0.75, 0.25))
+		if randf() < dt * 5.0:
+			efeitos.fumaca(p + Vector3(randf_range(-1, 1) * b.f.raio, 0.1, randf_range(-1, 1) * b.f.raio), 1, Color(0.6, 0.52, 0.42), 0.7)
+	else:
+		var k := b.vida / b.vida_max
+		if k < 0.6: # pega fogo conforme apanha
+			for i in 5 if k < 0.3 else 3 if k < 0.45 else 2:
+				var a := i * 2.4 + b.id
+				var q := p + Vector3(cos(a) * b.f.raio * 0.6, 1.2 + (i % 3) * 0.7, sin(a) * b.f.raio * 0.6)
+				if randf() < dt * 14.0:
+					efeitos.particula(q + Vector3(randf_range(-0.2, 0.2), 0, randf_range(-0.2, 0.2)), Efeitos.BRILHO, 0.55 + (0.6 - k), 0.7, Color(1, 0.5, 0.12), {vel = Vector3(0.1, 1.6, 0)})
+				if randf() < dt * 2.0:
+					efeitos.fumaca(q + Vector3(0, 0.7, 0), 1, Color(0.12, 0.11, 0.11), 0.9, 0.6, 2.0)
+		if b.tipo == "b_h_forge" and randf() < dt * 3.0:
+			efeitos.fumaca(p + Vector3(0.3, 3, -0.5), 1, Color(0.3, 0.3, 0.32), 0.6, 0.4, 2.0)
+		if b.producao and randf() < dt * 3.6:
+			efeitos.particula(p + Vector3(randf_range(-0.7, 0.7) * b.f.raio, 0.4, b.f.raio * 0.9), Efeitos.BRILHO, 0.12, 0.9, Color(0.3, 0.6, 1), {vel = Vector3(0, 1, 0)})
+	var escolhida := b.id in selecao
+	var cor := Color(0.35, 1, 0.4) if b.dono == JOGADOR else Color(1, 0.3, 0.22)
+	if escolhida or sobre == b.id:
+		cor.a = 1.0 if escolhida else 0.55
+		efeitos.marca(p + Vector3(0, 0.2, 0), b.f.raio * 1.38, Efeitos.SELECAO, cor)
+	if escolhida or sobre == b.id or todas_as_barras or (b.pronta() and b.vida < b.vida_max - 1.0):
+		_barra_de_vida(b, p + Vector3(0, minf(f.altura, 5.0) + 0.6, 0), b.f.raio * 0.7)
+	if escolhida and b.dono == JOGADOR and b.reuniao and b.f.treina:
+		var r := no_solo(b.reuniao.x, b.reuniao.z)
+		efeitos.marca(r + Vector3(0, 0.12, 0), 0.7, Efeitos.SELECAO, Color(0.35, 1, 0.4))
+		efeitos.feixe(r, r + Vector3(0, 1.8, 0), 0.06, Color(0.9, 1, 0.9))
+		efeitos.marca(r + Vector3(0, 1.8, 0), 0.32, Efeitos.CACO, Color(0.3, 0.6, 1), Efeitos.DE_FRENTE, 0.0)
+		efeitos.feixe(p + Vector3(0, 0.4, 0), r + Vector3(0, 0.4, 0), 0.07, Color(0.35, 1, 0.4, 0.35))
+
+
+func _barra_de_vida(u: Unidade, p: Vector3, largo: float) -> float:
+	var k := u.vida / u.vida_max
 	var c := Color(0.95, 0.2, 0.14)
 	if u.dono == JOGADOR:
 		c = Color(0.25, 0.9, 0.25) if k > 0.6 else Color(0.95, 0.8, 0.15) if k > 0.3 else Color(1, 0.25, 0.15)
 	var alto := 0.072 * maxf(1.0, camera.dist / 24.0)
+	efeitos.barra(p, largo, alto, k, c)
+	return alto
+
+
+func _barras(f: Figura, p: Vector3) -> void:
+	var u := f.u
 	var largo := clampf(u.f.raio * 1.15, 0.42, 0.95)
 	p.y += f.altura + 0.28
-	efeitos.barra(p, largo, alto, k, c)
+	var alto := _barra_de_vida(u, p, largo)
 	if u.f.mana:
 		efeitos.barra(p - Vector3(0, alto * 1.75, 0), largo, alto * 0.6, u.mana / u.f.mana, Color(0.3, 0.5, 1))
 
@@ -165,10 +252,82 @@ func _desenhar_corpos(dt: float) -> void:
 func _nasceu(u: Unidade) -> void:
 	var f := Figura.new()
 	f.u = u
+	figuras[u.id] = f
+	if u.f.predio:
+		_por_construcao(f)
+		return
+	f.modelo = u.tipo
 	f.no = Modelos.criar(u.tipo, no_solo(u.x, u.z), u.giro, CORES[u.dono])
 	f.altura = f.no.mesh.get_aabb().end.y
 	add_child(f.no)
-	figuras[u.id] = f
+
+
+## Modelo de uma construção. A fortaleza muda de cara a cada nível.
+func modelo_de(u: Unidade) -> String:
+	var nivel := sim.jogadores[u.dono].nivel
+	return "%s%d" % [u.tipo, nivel] if u.tipo == "b_h_hall" and nivel > 1 else u.tipo
+
+
+func _por_construcao(f: Figura) -> void:
+	var b := f.u as Construcao
+	if f.no:
+		f.no.queue_free()
+	f.modelo = modelo_de(b)
+	f.no = Modelos.criar(f.modelo, Vector3(b.x, mapa.assento(b.x, b.z, b.f.raio), b.z), 0.0, CORES[b.dono])
+	f.altura = f.no.mesh.get_aabb().end.y
+	if not b.pronta():
+		f.no.material_override = Modelos.em_obra()
+		f.no.set_instance_shader_parameter("altura_da_obra", 0.0)
+	add_child(f.no)
+	var r := Label3D.new()
+	r.text = f.modelo # a chave de tradução; o Label3D traduz sozinho
+	r.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	r.no_depth_test = true
+	r.fixed_size = true
+	r.pixel_size = 0.0011
+	r.font_size = 26
+	r.outline_size = 10
+	r.position.y = f.altura + 0.25
+	r.visible = nomes_visiveis
+	f.no.add_child(r)
+	f.rotulo = r
+
+
+## Obra pronta ou fortaleza que subiu de nível, que muda todas as do mesmo dono.
+func _terminou(b: Construcao) -> void:
+	for f: Figura in figuras.values():
+		if f.u == b or (f.u.f.predio and f.u.dono == b.dono and f.modelo != modelo_de(f.u)):
+			_por_construcao(f)
+	var p := no_solo(b.x, b.z)
+	efeitos.fumaca(p + Vector3(0, 0.2, 0), 8, Color(0.6, 0.55, 0.45), 1.5)
+	for i in 18:
+		efeitos.particula(p + Vector3(randf_range(-1, 1) * b.f.raio, randf() * 3.0, randf_range(-1, 1) * b.f.raio), Efeitos.ESTRELA, 0.2, 1.1, Color(1, 0.9, 0.5), {vel = Vector3(0, 1, 0)})
+
+
+func _trabalhou(u: Unidade, alvo: Unidade) -> void:
+	if u.escondida:
+		return
+	efeitos.faiscas(no_solo(u.x + sin(u.giro) * 0.7, u.z + cos(u.giro) * 0.7) + Vector3(0, 0.9, 0), 3, Color(1, 0.8, 0.4), 2.0, 0.09, 0.35)
+	if randf() < 0.5:
+		var r := alvo.f.raio
+		efeitos.fumaca(no_solo(alvo.x + randf_range(-r, r), alvo.z + randf_range(-r, r)) + Vector3(0, 0.2, 0), 1, Color(0.6, 0.52, 0.4), 0.7)
+
+
+func _cortou(_u: Unidade, casa: int) -> void:
+	const N := GeradorMapa.N
+	var p := no_solo(casa % N + 0.5, casa / N + 0.5) + Vector3(0, 0.9, 0)
+	for i in 3:
+		efeitos.particula(p + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), Efeitos.LASCA, 0.08, 0.6, Color(0.75, 0.58, 0.36),
+			{vel = Vector3(randf_range(-1.5, 1.5), 1.5, randf_range(-1.5, 1.5)), peso = 7.0, soma = 0.0, giro = randf() * 3.0})
+
+
+func _mina_acabou(m: Mina) -> void:
+	mapa.tirar_mina(m.x, m.z)
+	efeitos.desabou(no_solo(m.x, m.z), 2.0)
+	if mina_escolhida == m:
+		mina_escolhida = null
+	if mina_sobre == m:
+		mina_sobre = null
 
 
 func _morreu(u: Unidade) -> void:
@@ -177,6 +336,16 @@ func _morreu(u: Unidade) -> void:
 	selecao.erase(u.id)
 	if sobre == u.id:
 		sobre = 0
+	if u.f.predio:
+		efeitos.desabou(f.no.position, u.f.raio)
+		f.rotulo.hide()
+		var t := f.no.create_tween()
+		t.tween_property(f.no, "position:y", f.no.position.y - f.altura * 1.1, 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.parallel().tween_method(func(k: float) -> void: f.no.rotation.z = sin(k * 40.0) * 0.02, 0.0, 1.0, 1.4)
+		t.tween_callback(f.no.queue_free)
+		return
+	if f.carga:
+		f.carga.queue_free()
 	f.morta = 0.0
 	f.chao = f.no.position.y
 	_corpos.append(f)
@@ -186,7 +355,8 @@ func _morreu(u: Unidade) -> void:
 
 func _golpeou(u: Unidade, alvo: Unidade) -> void:
 	var a := atan2(u.x - alvo.x, u.z - alvo.z)
-	efeitos.pancada(no_solo(alvo.x, alvo.z) + Vector3(sin(a) * 0.2, 0.95, cos(a) * 0.2))
+	var d := alvo.f.raio if alvo.f.predio else 0.2
+	efeitos.pancada(no_solo(alvo.x, alvo.z) + Vector3(sin(a) * d, 1.2 if alvo.f.predio else 0.95, cos(a) * d))
 
 
 func _esquivou(u: Unidade) -> void:
@@ -236,27 +406,58 @@ func _lancou(u: Unidade, alvo: Unidade, habilidade: String) -> void:
 
 # ---- consultas da interface ----
 
-## Tropa sob um ponto da tela, ou nula: a mais próxima da câmera entre as que o raio atravessa.
+## Tropa ou construção sob um ponto da tela, ou nula: a mais próxima da câmera entre as que o raio
+## atravessa.
 func apontar(tela: Vector2) -> Unidade:
 	var o := camera.project_ray_origin(tela)
 	var fim := o + camera.project_ray_normal(tela) * 120.0
 	var melhor: Unidade = null
 	var menor := INF
 	for f: Figura in figuras.values():
-		var p := f.no.position
-		var par := Geometry3D.get_closest_points_between_segments(o, fim, p, p + Vector3(0, f.altura * 0.85, 0))
-		var d := o.distance_squared_to(par[0])
-		if par[0].distance_to(par[1]) < f.u.f.raio + 0.12 and d < menor:
+		var d := INF
+		if f.u.escondida:
+			continue
+		if f.u.f.predio:
+			d = _distancia_da_caixa(o, fim, f.no.position, f.u.f.raio * 0.85, f.altura * 0.85)
+		else:
+			var p := f.no.position
+			var par := Geometry3D.get_closest_points_between_segments(o, fim, p, p + Vector3(0, f.altura * 0.85, 0))
+			if par[0].distance_to(par[1]) < f.u.f.raio + 0.12:
+				d = o.distance_squared_to(par[0])
+		if d < menor:
 			menor = d
 			melhor = f.u
 	return melhor
 
 
-## Tropas do jogador cujo corpo aparece dentro do retângulo da tela.
+func apontar_mina(tela: Vector2) -> Mina:
+	var o := camera.project_ray_origin(tela)
+	var fim := o + camera.project_ray_normal(tela) * 120.0
+	for m: Mina in sim.minas.values():
+		if _distancia_da_caixa(o, fim, no_solo(m.x, m.z), 1.8, 2.4) < INF:
+			return m
+	return null
+
+
+func _distancia_da_caixa(o: Vector3, fim: Vector3, pe: Vector3, raio: float, alto: float) -> float:
+	var p: Variant = AABB(pe - Vector3(raio, 0.2, raio), Vector3(raio * 2.0, alto + 0.2, raio * 2.0)).intersects_segment(o, fim)
+	return INF if p == null else o.distance_squared_to(p)
+
+
+## Tropas do jogador cujo corpo aparece dentro do retângulo da tela ou, se não houver nenhuma, uma
+## construção.
 func na_area(r: Rect2) -> Array[Unidade]:
 	var l: Array[Unidade] = []
+	var predios: Array[Unidade] = []
 	for f: Figura in figuras.values():
 		var p := f.no.position + Vector3(0, 0.8, 0)
-		if f.u.dono == JOGADOR and not camera.is_position_behind(p) and r.has_point(camera.unproject_position(p)):
-			l.append(f.u)
-	return l
+		if f.u.dono == JOGADOR and not f.u.escondida and not camera.is_position_behind(p) and r.has_point(camera.unproject_position(p)):
+			(predios if f.u.f.predio else l).append(f.u)
+	return l if l or not predios else [predios[0]] as Array[Unidade]
+
+
+## A paisagem mudou: assenta tudo de novo no relevo, que é o mesmo, e refaz os modelos.
+func reassentar() -> void:
+	for f: Figura in figuras.values():
+		if f.u.f.predio:
+			_por_construcao(f)

@@ -21,7 +21,12 @@
    "trabalhador": true,
    "maquina": false,
    "habilidade": "",
-   "estilo": 0
+   "estilo": 0,
+   "ouro": 75,
+   "madeira": 0,
+   "suprimento": 1,
+   "tempo": 12,
+   "nivel": 1
   },
   "h_druz": {
    "vida": 540,
@@ -44,7 +49,12 @@
    "trabalhador": false,
    "maquina": false,
    "habilidade": "",
-   "estilo": 0
+   "estilo": 0,
+   "ouro": 130,
+   "madeira": 0,
+   "suprimento": 2,
+   "tempo": 16,
+   "nivel": 1
   },
   "h_archer": {
    "vida": 325,
@@ -67,7 +77,12 @@
    "trabalhador": false,
    "maquina": false,
    "habilidade": "",
-   "estilo": 1
+   "estilo": 1,
+   "ouro": 125,
+   "madeira": 15,
+   "suprimento": 2,
+   "tempo": 16,
+   "nivel": 1
   },
   "h_vityaz": {
    "vida": 780,
@@ -90,7 +105,12 @@
    "trabalhador": false,
    "maquina": false,
    "habilidade": "",
-   "estilo": 7
+   "estilo": 7,
+   "ouro": 230,
+   "madeira": 40,
+   "suprimento": 3,
+   "tempo": 26,
+   "nivel": 2
   },
   "h_porok": {
    "vida": 390,
@@ -113,7 +133,12 @@
    "trabalhador": false,
    "maquina": true,
    "habilidade": "",
-   "estilo": 4
+   "estilo": 4,
+   "ouro": 200,
+   "madeira": 75,
+   "suprimento": 3,
+   "tempo": 30,
+   "nivel": 2
   },
   "h_volkhv": {
    "vida": 340,
@@ -136,7 +161,12 @@
    "trabalhador": false,
    "maquina": false,
    "habilidade": "frost",
-   "estilo": 2
+   "estilo": 2,
+   "ouro": 150,
+   "madeira": 25,
+   "suprimento": 2,
+   "tempo": 21,
+   "nivel": 1
   },
   "h_vedun": {
    "vida": 330,
@@ -159,7 +189,12 @@
    "trabalhador": false,
    "maquina": false,
    "habilidade": "heal",
-   "estilo": 2
+   "estilo": 2,
+   "ouro": 135,
+   "madeira": 15,
+   "suprimento": 2,
+   "tempo": 20,
+   "nivel": 1
   },
   "w_axe": {
    "vida": 560,
@@ -182,7 +217,12 @@
    "trabalhador": false,
    "maquina": false,
    "habilidade": "",
-   "estilo": 0
+   "estilo": 0,
+   "ouro": 155,
+   "madeira": 0,
+   "suprimento": 2,
+   "tempo": 19,
+   "nivel": 1
   },
   "w_gun": {
    "vida": 390,
@@ -205,7 +245,12 @@
    "trabalhador": false,
    "maquina": false,
    "habilidade": "",
-   "estilo": 7
+   "estilo": 7,
+   "ouro": 185,
+   "madeira": 35,
+   "suprimento": 3,
+   "tempo": 24,
+   "nivel": 2
   },
   "l_scout": {
    "vida": 420,
@@ -228,7 +273,12 @@
    "trabalhador": false,
    "maquina": false,
    "habilidade": "",
-   "estilo": 6
+   "estilo": 6,
+   "ouro": 145,
+   "madeira": 10,
+   "suprimento": 2,
+   "tempo": 17,
+   "nivel": 1
   },
   "l_witch": {
    "vida": 330,
@@ -251,7 +301,12 @@
    "trabalhador": false,
    "maquina": false,
    "habilidade": "wisp",
-   "estilo": 2
+   "estilo": 2,
+   "ouro": 165,
+   "madeira": 30,
+   "suprimento": 2,
+   "tempo": 22,
+   "nivel": 2
   }
  },
  "dano_por_armadura": {

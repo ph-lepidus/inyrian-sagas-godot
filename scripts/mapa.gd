@@ -10,9 +10,14 @@ const AGUA := preload("res://materiais/agua.tres")
 
 var dados: GeradorMapa.Mapa
 var paisagem := 0
+var _pe_da_arvore := {} ## Casa -> [MultiMesh, índice].
+var _nos_das_minas := {} ## Vector2i do centro -> modelo.
+var _esgotadas := {} ## Centros das minas que acabaram.
 
 
 func montar(novos: GeradorMapa.Mapa, qual: int) -> void:
+	if novos != dados:
+		_esgotadas.clear()
 	dados = novos
 	paisagem = qual
 	for f in get_children():
@@ -99,6 +104,7 @@ func _agua() -> void:
 
 func _arvores() -> void:
 	const N := GeradorMapa.N
+	_pe_da_arvore.clear()
 	var grupos := {}
 	for z in N:
 		for x in N:
@@ -108,7 +114,7 @@ func _arvores() -> void:
 			var h := sin(x * 127.1 + z * 311.7) * 43758.5453
 			var r := h - floorf(h)
 			var r2 := fmod(r * 97.0, 1.0)
-			_juntar(grupos, "tree%d%s" % [paisagem, "" if r < 0.62 else "b"], x + 0.5 + (r - 0.5) * 0.3, z + 0.5 + (r2 - 0.5) * 0.3, 0.82 + r2 * 0.5, r * 6.28)
+			_juntar(grupos, "tree%d%s" % [paisagem, "" if r < 0.62 else "b"], x + 0.5 + (r - 0.5) * 0.3, z + 0.5 + (r2 - 0.5) * 0.3, 0.82 + r2 * 0.5, r * 6.28, z * N + x)
 	_plantar_grupos("Arvores", grupos, true)
 
 
@@ -119,11 +125,11 @@ func _enfeites() -> void:
 	_plantar_grupos("Enfeites", grupos, false)
 
 
-func _juntar(grupos: Dictionary, nome: String, x: float, z: float, escala: float, angulo: float) -> void:
+func _juntar(grupos: Dictionary, nome: String, x: float, z: float, escala: float, angulo: float, casa := -1) -> void:
 	var ch := [nome, int(x) / BLOCO, int(z) / BLOCO]
 	if not grupos.has(ch):
 		grupos[ch] = []
-	grupos[ch].append(Transform3D(Basis(Vector3.UP, angulo).scaled(Vector3.ONE * escala), Vector3(x, altura(x, z), z)))
+	grupos[ch].append([casa, Transform3D(Basis(Vector3.UP, angulo).scaled(Vector3.ONE * escala), Vector3(x, altura(x, z), z))])
 
 
 func _plantar_grupos(titulo: String, grupos: Dictionary, sombra: bool) -> void:
@@ -136,12 +142,43 @@ func _plantar_grupos(titulo: String, grupos: Dictionary, sombra: bool) -> void:
 		mm.mesh = Modelos.malha(ch[0])
 		mm.instance_count = grupos[ch].size()
 		for i in mm.instance_count:
-			mm.set_instance_transform(i, grupos[ch][i])
+			mm.set_instance_transform(i, grupos[ch][i][1])
+			if grupos[ch][i][0] >= 0:
+				_pe_da_arvore[grupos[ch][i][0]] = [mm, i]
 		var no := MultiMeshInstance3D.new()
 		no.multimesh = mm
 		if not sombra:
 			no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pai.add_child(no)
+
+
+## Derruba a árvore de uma casa: ela tomba, fica um pouco no chão e some.
+func derrubar(casa: int) -> void:
+	if not _pe_da_arvore.has(casa):
+		return
+	var mm: MultiMesh = _pe_da_arvore[casa][0]
+	var i: int = _pe_da_arvore[casa][1]
+	_pe_da_arvore.erase(casa)
+	var t := mm.get_instance_transform(i)
+	mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), t.origin))
+	var no := MeshInstance3D.new()
+	no.mesh = mm.mesh
+	no.transform = t
+	add_child(no)
+	var eixo := Vector3(1, 0, 0).rotated(Vector3.UP, randf() * TAU)
+	var queda := no.create_tween()
+	queda.tween_method(func(a: float) -> void: no.transform = Transform3D(Basis(eixo, a) * t.basis, t.origin), 0.0, 1.5, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	queda.tween_interval(0.8)
+	queda.tween_property(no, "position:y", t.origin.y - 1.6, 1.2)
+	queda.tween_callback(no.queue_free)
+
+
+func tirar_mina(x: float, z: float) -> void:
+	var p := Vector2i(roundi(x), roundi(z))
+	_esgotadas[p] = true
+	if _nos_das_minas.has(p):
+		_nos_das_minas[p].queue_free()
+		_nos_das_minas.erase(p)
 
 
 ## Centro de cada mina, já alinhado às casas do mapa. Cada uma ocupa 4 x 4.
@@ -152,11 +189,17 @@ func lugares_das_minas() -> Array:
 
 func _minas() -> void:
 	const C := GeradorMapa.CENTRO
+	_nos_das_minas.clear()
 	for p in lugares_das_minas():
 		var x: float = p[0]
 		var z: float = p[1]
+		var centro := Vector2i(roundi(x), roundi(z))
+		if _esgotadas.has(centro):
+			continue
 		var giro := 0.0 if Vector2(x - C, z - C).length() < 2.0 else atan2(C - x, C - z)
-		add_child(Modelos.criar("b_mine", Vector3(x, assento(x, z, 2.0), z), giro, COR_NEUTRA), true)
+		var no := Modelos.criar("b_mine", Vector3(x, assento(x, z, 2.0), z), giro, COR_NEUTRA)
+		add_child(no, true)
+		_nos_das_minas[centro] = no
 
 
 ## Altura em que uma construção de raio r assenta sem afundar em nenhum canto.

@@ -1,11 +1,13 @@
 class_name Simulacao
 extends RefCounted
-## Movimento e combate em passos fixos de 50 ms, seguindo sim.js, do jogo web. Não depende da
+## Movimento e combate, com a base das construções. A economia fica em Partida, que estende esta
+## classe. Anda em passos fixos de 50 ms, seguindo sim.js, do jogo web. Não depende da
 ## cena: avisa o que acontece por sinais. As contas são em float de 64 bits e na mesma ordem do
 ## jogo web, para que testes/comparar_lutas.gd possa conferir uma com a outra passo a passo.
 
 signal nasceu(u: Unidade)
 signal morreu(u: Unidade)
+signal terminou_construcao(u: Construcao)
 signal golpeou(u: Unidade, alvo: Unidade)
 signal esquivou(u: Unidade)
 signal atirou(p: Projetil)
@@ -48,7 +50,8 @@ const MAGIAS := {heal = [14.0, 1.6, 7.0], frost = [45.0, 7.0, 7.0], wisp = [60.0
 var mapa: GeradorMapa.Mapa
 var caminhos: Caminhos
 var sorteio: GeradorMapa.Sorteio
-var unidades := {} ## id -> Unidade, na ordem em que nasceram.
+var unidades := {} ## id -> Unidade ou Construcao, na ordem em que nasceram.
+var jogadores: Array[Jogador] = [Jogador.new(), Jogador.new()]
 var projeteis: Array[Projetil] = []
 var tempo := 0.0
 var passo_n := 0
@@ -79,7 +82,8 @@ func criar(tipo: String, dono: int, x: float, z: float) -> Unidade:
 	u.posto_x = x
 	u.posto_z = z
 	u.giro = sorteio.prox() * 6.0
-	u.vida = u.f.vida
+	u.vida_max = u.f.vida if not jogadores[dono].melhorias[2] else roundf(u.f.vida * 1.15)
+	u.vida = u.vida_max
 	u.mana = floorf(u.f.mana * 0.6)
 	unidades[u.id] = u
 	nasceu.emit(u)
@@ -96,7 +100,11 @@ func passo() -> void:
 	_buscas = 0
 	_arrumar_grade()
 	for u: Unidade in unidades.values():
-		if u.vida > 0.0:
+		if u.vida <= 0.0:
+			continue
+		if u.f.predio:
+			_passo_construcao(u)
+		else:
 			_passo_unidade(u)
 	_separar()
 	_passo_projeteis()
@@ -108,17 +116,18 @@ func _arrumar_grade() -> void:
 	for c in _grade:
 		c.clear()
 	for u: Unidade in unidades.values():
-		_grade[clampi(int(u.z / 4.0), 0, 31) * LADO + clampi(int(u.x / 4.0), 0, 31)].append(u)
+		if not u.escondida:
+			_grade[clampi(int(u.z / 4.0), 0, 31) * LADO + clampi(int(u.x / 4.0), 0, 31)].append(u)
 
 
-## Tropas vivas com a borda a até r do ponto.
+## Tropas e construções com a borda a até r do ponto.
 func perto(x: float, z: float, r: float) -> Array[Unidade]:
 	var l: Array[Unidade] = []
 	var q := r + 2.6
 	for j in range(clampi(int((z - q) / 4.0), 0, 31), clampi(int((z + q) / 4.0), 0, 31) + 1):
 		for i in range(clampi(int((x - q) / 4.0), 0, 31), clampi(int((x + q) / 4.0), 0, 31) + 1):
 			for e: Unidade in _grade[j * LADO + i]:
-				if e.vida > 0.0 and _dist(e.x, e.z, x, z) - e.f.raio <= r:
+				if e.vida > 0.0 and borda(x, z, e) <= r:
 					l.append(e)
 	return l
 
@@ -127,13 +136,33 @@ func _dist(ax: float, az: float, bx: float, bz: float) -> float:
 	return sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz))
 
 
-## Distância entre as bordas de duas tropas.
+## Distância de um ponto até a borda: círculo para tropa, quadrado para construção.
+func borda(x: float, z: float, e: Unidade) -> float:
+	return ate_quadrado(x, z, e.x, e.z, e.f.raio) if e.f.predio else _dist(e.x, e.z, x, z) - e.f.raio
+
+
+func ate_quadrado(x: float, z: float, qx: float, qz: float, meio: float) -> float:
+	var dx := maxf(0.0, absf(qx - x) - meio)
+	var dz := maxf(0.0, absf(qz - z) - meio)
+	return sqrt(dx * dx + dz * dz)
+
+
+## Distância entre as bordas de uma tropa e de um alvo.
 func vao(u: Unidade, t: Unidade) -> float:
-	return _dist(t.x, t.z, u.x, u.z) - t.f.raio - u.f.raio
+	return borda(u.x, u.z, t) - u.f.raio
+
+
+## Armadura com as melhorias da forja, que só valem para tropas.
+func armadura(e: Unidade) -> float:
+	return e.f.armadura + (0.0 if e.f.predio else jogadores[e.dono].melhorias[1] * 2.0)
+
+
+func fator_ataque(u: Unidade) -> float:
+	return 1.0 if u.f.predio else 1.0 + jogadores[u.dono].melhorias[0] * 0.12
 
 
 func _inimigo(u: Unidade, t: Unidade) -> bool:
-	return t != null and t.vida > 0.0 and t.dono != u.dono
+	return t != null and t.vida > 0.0 and t.dono != u.dono and not t.escondida
 
 
 func em_combate(u: Unidade) -> bool:
@@ -147,13 +176,16 @@ func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade) -> float:
 		return 0.0
 	a *= Ficha.fator_dano(tipo_dano, t.f.tipo_armadura)
 	if tipo_dano != "m": # a armadura não segura magia
-		a *= 1.0 - t.f.armadura * 0.05 / (1.0 + t.f.armadura * 0.05)
+		var r := armadura(t)
+		a *= 1.0 - r * 0.05 / (1.0 + r * 0.05)
+	if t.f.predio and not (t as Construcao).pronta():
+		a *= 1.2
 	t.vida -= a
 	t.ultimo_combate = tempo
 	t.clarao = 0.5
 	if de:
 		de.ultimo_combate = tempo
-		if de.vida > 0.0 and de.dono != t.dono and t.ordem.is_empty() and not t.alvo and not t.f.trabalhador:
+		if de.vida > 0.0 and de.dono != t.dono and not t.f.predio and t.ordem.is_empty() and not t.alvo and not t.f.trabalhador:
 			t.alvo = de.id
 	if t.vida <= 0.0:
 		matar(t)
@@ -168,11 +200,11 @@ func matar(t: Unidade) -> void:
 
 func curar(t: Unidade, a: float) -> void:
 	if t.vida > 0.0:
-		t.vida = minf(t.f.vida, t.vida + a)
+		t.vida = minf(t.vida_max, t.vida + a)
 
 
 func aplicar(t: Unidade, nome: String, tipo: String, duracao: float, valor: float) -> void:
-	if t.vida <= 0.0:
+	if t.vida <= 0.0 or t.f.predio:
 		return
 	for e in t.efeitos:
 		if e.nome == nome:
@@ -184,7 +216,8 @@ func aplicar(t: Unidade, nome: String, tipo: String, duracao: float, valor: floa
 
 func _bater(u: Unidade, t: Unidade) -> void:
 	var f := u.f
-	var dano := f.dano_min + sorteio.prox() * (f.dano_max - f.dano_min)
+	var k := fator_ataque(u)
+	var dano := f.dano_min * k + sorteio.prox() * (f.dano_max * k - f.dano_min * k)
 	u.ultimo_combate = tempo
 	if f.a_distancia:
 		_atirar(u, t, dano)
@@ -201,7 +234,7 @@ func _atirar(u: Unidade, t: Unidade, dano: float) -> void:
 	p.tipo = u.f.projetil
 	p.x0 = u.x + sin(u.giro) * 0.5
 	p.z0 = u.z + cos(u.giro) * 0.5
-	p.y0 = mapa.altura(p.x0, p.z0) + 1.35
+	p.y0 = mapa.altura(p.x0, p.z0) + (3.4 if u.f.predio else 1.35)
 	p.x = p.x0
 	p.y = p.y0
 	p.z = p.z0
@@ -211,7 +244,7 @@ func _atirar(u: Unidade, t: Unidade, dano: float) -> void:
 	p.alvo = t.id
 	p.tx = t.x
 	p.tz = t.z
-	p.ty = mapa.altura(t.x, t.z) + 0.95
+	p.ty = mapa.altura(t.x, t.z) + (1.6 if t.f.predio else 0.95)
 	p.origem = u.id
 	p.dono = u.dono
 	var d := _dist(t.x, t.z, p.x0, p.z0)
@@ -231,7 +264,7 @@ func _passo_projeteis() -> void:
 		if t:
 			p.tx = t.x
 			p.tz = t.z
-			p.ty = mapa.altura(t.x, t.z) + 0.95
+			p.ty = mapa.altura(t.x, t.z) + (1.6 if t.f.predio else 0.95)
 		p.ax = p.x
 		p.ay = p.y
 		p.az = p.z
@@ -258,8 +291,9 @@ func _passo_projeteis() -> void:
 
 # ---- movimento ----
 
-## Anda até o ponto. Devolve verdadeiro quando chegou ou desistiu.
-func _ir(u: Unidade, x: float, z: float, folga: float) -> bool:
+## Anda até o ponto. Devolve verdadeiro quando chegou ou desistiu. "dentro" e "arvore" são o
+## destino que também é obstáculo, como em Caminhos.linha_livre.
+func _ir(u: Unidade, x: float, z: float, folga: float, dentro := 0, arvore := -1) -> bool:
 	var d := _dist(x, z, u.x, u.z)
 	if d <= folga:
 		u.tem_caminho = false
@@ -268,11 +302,11 @@ func _ir(u: Unidade, x: float, z: float, folga: float) -> bool:
 		if u.recalcular > tempo:
 			if not u.tem_caminho:
 				return false
-		elif caminhos.linha_livre(u.x, u.z, x, z):
+		elif caminhos.linha_livre(u.x, u.z, x, z, dentro, arvore):
 			_novo_caminho(u, PackedFloat64Array([x, z]), x, z, 0.15)
 		elif _buscas < 14:
 			_buscas += 1
-			_novo_caminho(u, caminhos.achar(u.x, u.z, x, z), x, z, 0.4 + sorteio.prox() * 0.3)
+			_novo_caminho(u, caminhos.achar(u.x, u.z, x, z, dentro, arvore), x, z, 0.4 + sorteio.prox() * 0.3)
 		elif not u.tem_caminho:
 			return false
 	var n := u.caminho.size() / 2
@@ -362,6 +396,8 @@ func _virar(u: Unidade, a: float, rapidez: float) -> bool:
 ## Empurra tropas que ficaram uma em cima da outra.
 func _separar() -> void:
 	for u: Unidade in unidades.values():
+		if u.f.predio or u.escondida or u.trabalhando:
+			continue
 		var px := 0.0
 		var pz := 0.0
 		var raio := u.f.raio
@@ -374,7 +410,7 @@ func _separar() -> void:
 					var dz := u.z - e.z
 					var r := (raio + e.f.raio) * 0.96
 					var q := dx * dx + dz * dz
-					if q >= r * r or e == u or e.vida <= 0.0:
+					if q >= r * r or e == u or e.vida <= 0.0 or e.f.predio or e.trabalhando:
 						continue
 					var d := sqrt(q)
 					if d == 0.0:
@@ -417,7 +453,7 @@ func _lutar(u: Unidade, t: Unidade, parada := false) -> void:
 		var a := atan2(u.x - t.x, u.z - t.z)
 		_ir(u, u.x + sin(a) * 3.0, u.z + cos(a) * 3.0, 0.3)
 		return
-	_ir(u, t.x, t.z, 0.1)
+	_ir(u, t.x, t.z, 0.1, t.id if t.f.predio else 0)
 
 
 func _escolher_alvo(u: Unidade, r: float) -> Unidade:
@@ -429,7 +465,9 @@ func _escolher_alvo(u: Unidade, r: float) -> Unidade:
 		var s := vao(u, e)
 		if s < u.f.alcance_min:
 			continue
-		if e.f.trabalhador:
+		if e.f.predio: # construção só se não houver outra coisa; cerco faz o contrário
+			s += -6.0 if u.f.tipo_dano == "s" else 1.0 if e.f.dano_max and (e as Construcao).pronta() else 9.0
+		elif e.f.trabalhador:
 			s += 3.0
 		elif e.f.mana:
 			s -= 0.7
@@ -453,7 +491,7 @@ func _engajar(u: Unidade, lx := 0.0, lz := 0.0, coleira := 0.0) -> bool:
 	var vez := passo_n + u.id
 	if (not t or vez % 14 == 0) and u.sem_mirar <= tempo and vez % 5 == 0:
 		var n := _escolher_alvo(u, maxf(7.5, u.alcance() + 1.5))
-		if n and (not t or vao(u, t) > u.alcance() + 0.5):
+		if n and (not t or (t.f.predio and not n.f.predio) or vao(u, t) > u.alcance() + 0.5):
 			t = n
 	u.alvo = t.id if t else 0
 	if not t:
@@ -470,6 +508,7 @@ func _proxima_ordem(u: Unidade) -> void:
 	u.tem_caminho = false
 	u.preso = 0.0
 	u.vezes_preso = 0.0
+	u.entregando = false
 	u.alvo = 0
 	u.posto_x = u.x
 	u.posto_z = u.z
@@ -479,6 +518,7 @@ func _passo_unidade(u: Unidade) -> void:
 	u.ax = u.x
 	u.az = u.z
 	u.andou = false
+	u.trabalhando = false
 	if u.clarao > 0.0:
 		u.clarao -= DT * 3.0
 	if u.recarga > 0.0:
@@ -490,6 +530,9 @@ func _passo_unidade(u: Unidade) -> void:
 	curar(u, (0.35 + (0.0 if em_combate(u) else 0.7)) * DT)
 	if u.f.mana:
 		u.mana = minf(u.f.mana, u.mana + 0.85 * DT)
+	if u.escondida:
+		_ordem_de_trabalho(u)
+		return
 	if u.efeitos and u.atordoada():
 		u.golpe = 0.0
 		return
@@ -509,10 +552,12 @@ func _passo_unidade(u: Unidade) -> void:
 	var o := u.ordem
 	if o.is_empty():
 		if u.f.trabalhador:
+			_ocioso(u)
 			return
 		if not _engajar(u, u.posto_x, u.posto_z, 13.0) and _dist(u.x, u.z, u.posto_x, u.posto_z) > 5.0:
 			_ir(u, u.posto_x, u.posto_z, 1.0)
 		return
+	u.ociosa_desde = 0.0
 	match o.t:
 		"mover":
 			if _ir(u, o.x, o.z, 0.3):
@@ -543,6 +588,42 @@ func _passo_unidade(u: Unidade) -> void:
 				_ir(u, t.x, t.z, t.f.raio + u.f.raio + 1.0)
 			else:
 				_proxima_ordem(u)
+		_:
+			_ordem_de_trabalho(u)
+
+
+## Coletar, construir e reparar: ver Partida.
+func _ordem_de_trabalho(u: Unidade) -> void:
+	_proxima_ordem(u)
+
+
+func _ocioso(_u: Unidade) -> void:
+	pass
+
+
+## Obra e produção ficam em Partida; aqui, só o tiro das torres e fortalezas.
+func _passo_construcao(b: Construcao) -> void:
+	b.ax = b.x
+	b.az = b.z
+	if b.clarao > 0.0:
+		b.clarao -= DT * 3.0
+	if not b.pronta() or not b.f.dano_max:
+		return
+	if b.recarga > 0.0:
+		b.recarga -= DT
+	if b.recarga > 0.0 or (passo_n + b.id) % 4:
+		return
+	var alvo: Unidade = null
+	var menor := 1e9
+	for e in perto(b.x, b.z, b.f.alcance + b.f.raio):
+		var d := _dist(e.x, e.z, b.x, b.z)
+		if _inimigo(b, e) and not e.f.predio and d < menor:
+			menor = d
+			alvo = e
+	if alvo:
+		b.recarga = b.f.recarga
+		b.giro = atan2(alvo.x - b.x, alvo.z - b.z)
+		_bater(b, alvo)
 
 
 func _usar_magia(u: Unidade) -> void:
@@ -554,11 +635,11 @@ func _usar_magia(u: Unidade) -> void:
 	for e in perto(u.x, u.z, custo[2]):
 		var s := 0.0
 		if u.f.habilidade == "heal": # quem está mais ferido
-			if e.dono != u.dono or e.vida >= e.f.vida - 20.0 or e.f.maquina:
+			if e.dono != u.dono or e.f.predio or e.vida >= e.vida_max - 20.0 or e.f.maquina:
 				continue
-			s = e.vida / e.f.vida
+			s = e.vida / e.vida_max
 		else: # o inimigo mais perto
-			if e.dono == u.dono or (u.f.habilidade == "wisp" and e.atordoada()):
+			if e.dono == u.dono or e.f.predio or (u.f.habilidade == "wisp" and e.atordoada()):
 				continue
 			s = _dist(e.x, e.z, u.x, u.z)
 		if s < nota:
@@ -595,6 +676,8 @@ func ordenar(u: Unidade, o: Dictionary, na_fila := false) -> void:
 		u.fila.append(o)
 		return
 	u.fila.clear()
+	u.entregando = false
+	u.pronta_em = 0.0
 	u.tem_caminho = false
 	u.alvo = 0
 	u.preso = 0.0
