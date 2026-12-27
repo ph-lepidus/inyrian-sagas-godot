@@ -90,3 +90,17 @@ func no_chao(tela: Vector2) -> Vector2:
 	var d := project_ray_normal(tela)
 	var p := o + d * (-o.y / d.y if d.y < -0.01 else 200.0)
 	return Vector2(p.x, p.z)
+
+
+## Ponto do relevo sob um ponto da tela, ou Vector2.INF se o ponteiro mira o céu.
+func no_relevo(tela: Vector2) -> Vector2:
+	var o := project_ray_origin(tela)
+	var d := project_ray_normal(tela)
+	if d.y >= -0.01:
+		return Vector2.INF
+	var p := o + d * maxf(0.0, (8.0 - o.y) / d.y)
+	for i in 400:
+		if p.y <= maxf(mapa.altura(p.x, p.z), MapaVisual.NIVEL_AGUA):
+			return Vector2(p.x, p.z).clamp(Vector2.ONE, Vector2.ONE * (GeradorMapa.N - 1.01))
+		p += d * 0.15
+	return Vector2.INF

@@ -1,0 +1,663 @@
+class_name Simulacao
+extends RefCounted
+## Movimento e combate em passos fixos de 50 ms, seguindo sim.js, do jogo web. Não depende da
+## cena: avisa o que acontece por sinais. As contas são em float de 64 bits e na mesma ordem do
+## jogo web, para que testes/comparar_lutas.gd possa conferir uma com a outra passo a passo.
+
+signal nasceu(u: Unidade)
+signal morreu(u: Unidade)
+signal golpeou(u: Unidade, alvo: Unidade)
+signal esquivou(u: Unidade)
+signal atirou(p: Projetil)
+signal acertou(p: Projetil)
+signal lancou(u: Unidade, alvo: Unidade, habilidade: String)
+
+const DT := 0.05
+const N := GeradorMapa.N
+const LADO := 32 ## Casas da grade de vizinhança, com 4 unidades de lado cada.
+
+class Projetil:
+	var tipo: String
+	var x0: float
+	var z0: float
+	var y0: float
+	var x: float
+	var y: float
+	var z: float
+	var ax: float ## Posição no passo anterior.
+	var ay: float
+	var az: float
+	var tx: float
+	var tz: float
+	var ty: float
+	var alvo: int
+	var origem: int
+	var dono: int
+	var parte := 0.0 ## Quanto do voo já passou, de 0 a 1.
+	var tempo: float
+	var arco: float
+	var dano: float
+	var tipo_dano: String
+	var area: float
+
+## Velocidade e altura do arco de cada projétil.
+const VOO := {arrow = [22.0, 1.1], bullet = [40.0, 0.0], star = [14.0, 0.0], ice = [15.0, 0.0], wisp = [12.0, 0.5], rock = [12.0, 5.0]}
+## Custo em mana, recarga e alcance das habilidades automáticas.
+const MAGIAS := {heal = [14.0, 1.6, 7.0], frost = [45.0, 7.0, 7.0], wisp = [60.0, 11.0, 7.5]}
+
+var mapa: GeradorMapa.Mapa
+var caminhos: Caminhos
+var sorteio: GeradorMapa.Sorteio
+var unidades := {} ## id -> Unidade, na ordem em que nasceram.
+var projeteis: Array[Projetil] = []
+var tempo := 0.0
+var passo_n := 0
+var _prox_id := 1
+var _buscas := 0
+var _grade: Array[Array] = []
+
+
+func _init(m: GeradorMapa.Mapa, semente := 1) -> void:
+	mapa = m
+	caminhos = Caminhos.new(m)
+	sorteio = GeradorMapa.Sorteio.new(semente)
+	for i in LADO * LADO:
+		_grade.append([])
+
+
+func criar(tipo: String, dono: int, x: float, z: float) -> Unidade:
+	var u := Unidade.new()
+	u.id = _prox_id
+	_prox_id += 1
+	u.tipo = tipo
+	u.f = Ficha.de(tipo)
+	u.dono = dono
+	u.x = x
+	u.z = z
+	u.ax = x
+	u.az = z
+	u.posto_x = x
+	u.posto_z = z
+	u.giro = sorteio.prox() * 6.0
+	u.vida = u.f.vida
+	u.mana = floorf(u.f.mana * 0.6)
+	unidades[u.id] = u
+	nasceu.emit(u)
+	return u
+
+
+func pegar(id: int) -> Unidade:
+	return unidades.get(id)
+
+
+func passo() -> void:
+	tempo += DT
+	passo_n += 1
+	_buscas = 0
+	_arrumar_grade()
+	for u: Unidade in unidades.values():
+		if u.vida > 0.0:
+			_passo_unidade(u)
+	_separar()
+	_passo_projeteis()
+
+
+# ---- consultas ----
+
+func _arrumar_grade() -> void:
+	for c in _grade:
+		c.clear()
+	for u: Unidade in unidades.values():
+		_grade[clampi(int(u.z / 4.0), 0, 31) * LADO + clampi(int(u.x / 4.0), 0, 31)].append(u)
+
+
+## Tropas vivas com a borda a até r do ponto.
+func perto(x: float, z: float, r: float) -> Array[Unidade]:
+	var l: Array[Unidade] = []
+	var q := r + 2.6
+	for j in range(clampi(int((z - q) / 4.0), 0, 31), clampi(int((z + q) / 4.0), 0, 31) + 1):
+		for i in range(clampi(int((x - q) / 4.0), 0, 31), clampi(int((x + q) / 4.0), 0, 31) + 1):
+			for e: Unidade in _grade[j * LADO + i]:
+				if e.vida > 0.0 and _dist(e.x, e.z, x, z) - e.f.raio <= r:
+					l.append(e)
+	return l
+
+
+func _dist(ax: float, az: float, bx: float, bz: float) -> float:
+	return sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz))
+
+
+## Distância entre as bordas de duas tropas.
+func vao(u: Unidade, t: Unidade) -> float:
+	return _dist(t.x, t.z, u.x, u.z) - t.f.raio - u.f.raio
+
+
+func _inimigo(u: Unidade, t: Unidade) -> bool:
+	return t != null and t.vida > 0.0 and t.dono != u.dono
+
+
+func em_combate(u: Unidade) -> bool:
+	return tempo - u.ultimo_combate < 2.5
+
+
+# ---- dano ----
+
+func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade) -> float:
+	if t.vida <= 0.0:
+		return 0.0
+	a *= Ficha.fator_dano(tipo_dano, t.f.tipo_armadura)
+	if tipo_dano != "m": # a armadura não segura magia
+		a *= 1.0 - t.f.armadura * 0.05 / (1.0 + t.f.armadura * 0.05)
+	t.vida -= a
+	t.ultimo_combate = tempo
+	t.clarao = 0.5
+	if de:
+		de.ultimo_combate = tempo
+		if de.vida > 0.0 and de.dono != t.dono and t.ordem.is_empty() and not t.alvo and not t.f.trabalhador:
+			t.alvo = de.id
+	if t.vida <= 0.0:
+		matar(t)
+	return a
+
+
+func matar(t: Unidade) -> void:
+	t.vida = 0.0
+	unidades.erase(t.id)
+	morreu.emit(t)
+
+
+func curar(t: Unidade, a: float) -> void:
+	if t.vida > 0.0:
+		t.vida = minf(t.f.vida, t.vida + a)
+
+
+func aplicar(t: Unidade, nome: String, tipo: String, duracao: float, valor: float) -> void:
+	if t.vida <= 0.0:
+		return
+	for e in t.efeitos:
+		if e.nome == nome:
+			e.tempo = maxf(e.tempo, duracao)
+			e.valor = valor
+			return
+	t.efeitos.append({nome = nome, tipo = tipo, tempo = duracao, valor = valor})
+
+
+func _bater(u: Unidade, t: Unidade) -> void:
+	var f := u.f
+	var dano := f.dano_min + sorteio.prox() * (f.dano_max - f.dano_min)
+	u.ultimo_combate = tempo
+	if f.a_distancia:
+		_atirar(u, t, dano)
+		return
+	if t.f.esquiva and sorteio.prox() < t.f.esquiva:
+		esquivou.emit(t)
+		return
+	golpeou.emit(u, t)
+	ferir(t, dano, f.tipo_dano, u)
+
+
+func _atirar(u: Unidade, t: Unidade, dano: float) -> void:
+	var p := Projetil.new()
+	p.tipo = u.f.projetil
+	p.x0 = u.x + sin(u.giro) * 0.5
+	p.z0 = u.z + cos(u.giro) * 0.5
+	p.y0 = mapa.altura(p.x0, p.z0) + 1.35
+	p.x = p.x0
+	p.y = p.y0
+	p.z = p.z0
+	p.ax = p.x0
+	p.ay = p.y0
+	p.az = p.z0
+	p.alvo = t.id
+	p.tx = t.x
+	p.tz = t.z
+	p.ty = mapa.altura(t.x, t.z) + 0.95
+	p.origem = u.id
+	p.dono = u.dono
+	var d := _dist(t.x, t.z, p.x0, p.z0)
+	p.tempo = maxf(0.08, d / VOO[p.tipo][0])
+	p.arco = VOO[p.tipo][1] * minf(1.0, d / 9.0)
+	p.dano = dano
+	p.tipo_dano = u.f.tipo_dano
+	p.area = u.f.area
+	projeteis.append(p)
+	atirou.emit(p)
+
+
+func _passo_projeteis() -> void:
+	var restam: Array[Projetil] = []
+	for p in projeteis:
+		var t := pegar(p.alvo)
+		if t:
+			p.tx = t.x
+			p.tz = t.z
+			p.ty = mapa.altura(t.x, t.z) + 0.95
+		p.ax = p.x
+		p.ay = p.y
+		p.az = p.z
+		p.parte = minf(1.0, p.parte + DT / p.tempo)
+		p.x = lerpf(p.x0, p.tx, p.parte)
+		p.z = lerpf(p.z0, p.tz, p.parte)
+		p.y = lerpf(p.y0, p.ty, p.parte) + sin(p.parte * PI) * p.arco
+		if p.parte < 1.0:
+			restam.append(p)
+			continue
+		acertou.emit(p)
+		var de := pegar(p.origem)
+		if p.area:
+			for e in perto(p.tx, p.tz, p.area):
+				if e.dono != p.dono:
+					ferir(e, p.dano * (1.0 if e.id == p.alvo else 0.55), p.tipo_dano, de)
+		elif t:
+			if t.f.esquiva and p.tipo_dano != "m" and sorteio.prox() < t.f.esquiva:
+				esquivou.emit(t)
+			else:
+				ferir(t, p.dano, p.tipo_dano, de)
+	projeteis = restam
+
+
+# ---- movimento ----
+
+## Anda até o ponto. Devolve verdadeiro quando chegou ou desistiu.
+func _ir(u: Unidade, x: float, z: float, folga: float) -> bool:
+	var d := _dist(x, z, u.x, u.z)
+	if d <= folga:
+		u.tem_caminho = false
+		return true
+	if not u.tem_caminho or _dist(u.destino_x, u.destino_z, x, z) > (3.0 if d > 12.0 else 1.1):
+		if u.recalcular > tempo:
+			if not u.tem_caminho:
+				return false
+		elif caminhos.linha_livre(u.x, u.z, x, z):
+			_novo_caminho(u, PackedFloat64Array([x, z]), x, z, 0.15)
+		elif _buscas < 14:
+			_buscas += 1
+			_novo_caminho(u, caminhos.achar(u.x, u.z, x, z), x, z, 0.4 + sorteio.prox() * 0.3)
+		elif not u.tem_caminho:
+			return false
+	var n := u.caminho.size() / 2
+	if u.ponto >= n:
+		u.tem_caminho = false
+		if _dist(x, z, u.x, u.z) < folga + 2.0:
+			return true
+		u.vezes_preso += 1.0
+		if u.vezes_preso > 5.0:
+			u.vezes_preso = 0.0
+			return true
+		return false
+	var px := u.caminho[u.ponto * 2]
+	var pz := u.caminho[u.ponto * 2 + 1]
+	var dp := _dist(px, pz, u.x, u.z)
+	if dp < (0.45 if u.ponto < n - 1 else 0.2):
+		u.ponto += 1
+		return false
+	if u.dist_ponto >= 0.0 and u.ultimo_ponto == u.ponto and dp > u.dist_ponto - u.velocidade() * DT * 0.3:
+		# Não está avançando: tenta outro caminho e, por fim, dá um passo para o lado.
+		u.preso += DT
+		if u.preso > 0.7:
+			u.preso = 0.0
+			u.tem_caminho = false
+			u.vezes_preso += 1.0
+			u.recalcular = 0.0
+			if u.vezes_preso > 4.0:
+				u.vezes_preso = 0.0
+				if d < folga + 3.5 or u.ordem.get("t") == "mover":
+					return true
+				var q := caminhos.livre_perto(u.x + (sorteio.prox() - 0.5) * 2.0, u.z + (sorteio.prox() - 0.5) * 2.0, 3.0)
+				u.x = q[0]
+				u.z = q[1]
+	else:
+		u.preso = maxf(0.0, u.preso - DT * 0.5)
+		if u.dist_ponto >= 0.0 and dp < u.dist_ponto:
+			u.vezes_preso = maxf(0.0, u.vezes_preso - 0.02)
+	u.dist_ponto = dp
+	u.ultimo_ponto = u.ponto
+	_guiar(u, px, pz)
+	return false
+
+
+func _novo_caminho(u: Unidade, c: PackedFloat64Array, x: float, z: float, espera: float) -> void:
+	u.caminho = c
+	u.tem_caminho = true
+	u.ponto = 0
+	u.destino_x = x
+	u.destino_z = z
+	u.recalcular = tempo + espera
+
+
+func _guiar(u: Unidade, x: float, z: float) -> void:
+	if u.golpe > 0.0 and u.golpe < 0.55:
+		return
+	var a := atan2(x - u.x, z - u.z)
+	_virar(u, a, 11.0)
+	var s := u.velocidade() * DT
+	var k := minf(1.0, _dist(x, z, u.x, u.z) / s) * s
+	_deslocar(u, sin(a) * k, cos(a) * k)
+	u.andou = true
+
+
+func _deslocar(u: Unidade, dx: float, dz: float) -> void:
+	var aqui := mapa.bloqueio[Caminhos.casa(u.x, u.z)]
+	if _cabe(u.x + dx, u.z + dz, aqui):
+		u.x += dx
+		u.z += dz
+	elif _cabe(u.x + dx, u.z, aqui):
+		u.x += dx
+	elif _cabe(u.x, u.z + dz, aqui):
+		u.z += dz
+
+
+func _cabe(x: float, z: float, aqui: int) -> bool:
+	var b := mapa.bloqueio[Caminhos.casa(x, z)]
+	return b == 0 or b == aqui
+
+
+func _virar(u: Unidade, a: float, rapidez: float) -> bool:
+	var d := fposmod(a - u.giro + PI, TAU) - PI
+	var m := rapidez * DT
+	u.giro += clampf(d, -m, m)
+	return absf(d) < 0.5
+
+
+## Empurra tropas que ficaram uma em cima da outra.
+func _separar() -> void:
+	for u: Unidade in unidades.values():
+		var px := 0.0
+		var pz := 0.0
+		var raio := u.f.raio
+		var cx := int(u.x / 4.0)
+		var cz := int(u.z / 4.0)
+		for j in range(maxi(0, cz - 1), mini(31, cz + 1) + 1):
+			for i in range(maxi(0, cx - 1), mini(31, cx + 1) + 1):
+				for e: Unidade in _grade[j * LADO + i]:
+					var dx := u.x - e.x
+					var dz := u.z - e.z
+					var r := (raio + e.f.raio) * 0.96
+					var q := dx * dx + dz * dz
+					if q >= r * r or e == u or e.vida <= 0.0:
+						continue
+					var d := sqrt(q)
+					if d == 0.0:
+						d = 0.01
+					var peso := 0.3 if u.golpe > 0.0 else 0.8 if e.golpe > 0.0 else 0.7 if raio < e.f.raio else 0.45
+					var k := (r - d) / d * peso * 0.8
+					px += dx * k
+					pz += dz * k
+					if q < 0.001: # no mesmo ponto não há direção: cada uma vai para um lado
+						px += (u.id % 3 - 1) * 0.05
+						pz += 0.03
+					if u.andou and not e.andou:
+						px += dz / d * 0.015
+						pz -= dx / d * 0.015
+		var l := sqrt(px * px + pz * pz)
+		if l > 0.2:
+			px *= 0.2 / l
+			pz *= 0.2 / l
+		if l > 0.001:
+			_deslocar(u, px, pz)
+
+
+# ---- comportamento ----
+
+func _lutar(u: Unidade, t: Unidade, parada := false) -> void:
+	var f := u.f
+	var g := vao(u, t)
+	if g <= u.alcance() + (0.8 if u.golpe > 0.0 else 0.0) and g >= f.alcance_min - 0.6:
+		u.tem_caminho = false
+		var de_frente := _virar(u, atan2(t.x - u.x, t.z - u.z), 13.0)
+		if de_frente and u.recarga <= 0.0 and u.golpe == 0.0:
+			u.golpe = 0.001
+			u.alvo_golpe = t.id
+			u.recarga = f.recarga / u.ritmo_ataque()
+			u.duracao_golpe = minf(u.recarga * 0.8, 0.85)
+		return
+	if parada:
+		return
+	if g < f.alcance_min: # perto demais para um engenho de cerco: recua
+		var a := atan2(u.x - t.x, u.z - t.z)
+		_ir(u, u.x + sin(a) * 3.0, u.z + cos(a) * 3.0, 0.3)
+		return
+	_ir(u, t.x, t.z, 0.1)
+
+
+func _escolher_alvo(u: Unidade, r: float) -> Unidade:
+	var melhor: Unidade = null
+	var nota := 1e9
+	for e in perto(u.x, u.z, r):
+		if e.dono == u.dono:
+			continue
+		var s := vao(u, e)
+		if s < u.f.alcance_min:
+			continue
+		if e.f.trabalhador:
+			s += 3.0
+		elif e.f.mana:
+			s -= 0.7
+		if u.alvo == e.id:
+			s -= 1.5
+		if s < nota:
+			nota = s
+			melhor = e
+	return melhor
+
+
+## Procura inimigos e combate. "coleira" é o quanto pode se afastar do ponto que guarda.
+func _engajar(u: Unidade, lx := 0.0, lz := 0.0, coleira := 0.0) -> bool:
+	var t := pegar(u.alvo)
+	if not _inimigo(u, t):
+		t = null
+	if t and coleira and _dist(u.x, u.z, lx, lz) > coleira and vao(u, t) > u.alcance() + 1.0:
+		u.alvo = 0
+		u.sem_mirar = tempo + 1.2
+		return false
+	var vez := passo_n + u.id
+	if (not t or vez % 14 == 0) and u.sem_mirar <= tempo and vez % 5 == 0:
+		var n := _escolher_alvo(u, maxf(7.5, u.alcance() + 1.5))
+		if n and (not t or vao(u, t) > u.alcance() + 0.5):
+			t = n
+	u.alvo = t.id if t else 0
+	if not t:
+		return false
+	if vao(u, t) > 18.0:
+		u.alvo = 0
+		return false
+	_lutar(u, t)
+	return true
+
+
+func _proxima_ordem(u: Unidade) -> void:
+	u.ordem = {} if u.fila.is_empty() else u.fila.pop_front()
+	u.tem_caminho = false
+	u.preso = 0.0
+	u.vezes_preso = 0.0
+	u.alvo = 0
+	u.posto_x = u.x
+	u.posto_z = u.z
+
+
+func _passo_unidade(u: Unidade) -> void:
+	u.ax = u.x
+	u.az = u.z
+	u.andou = false
+	if u.clarao > 0.0:
+		u.clarao -= DT * 3.0
+	if u.recarga > 0.0:
+		u.recarga -= DT
+	if u.efeitos:
+		for e in u.efeitos:
+			e.tempo -= DT
+		u.efeitos = u.efeitos.filter(func(e: Dictionary) -> bool: return e.tempo > 0.0)
+	curar(u, (0.35 + (0.0 if em_combate(u) else 0.7)) * DT)
+	if u.f.mana:
+		u.mana = minf(u.f.mana, u.mana + 0.85 * DT)
+	if u.efeitos and u.atordoada():
+		u.golpe = 0.0
+		return
+	if u.golpe > 0.0:
+		var antes := u.golpe
+		u.golpe += DT / u.duracao_golpe
+		if antes < 0.5 and u.golpe >= 0.5 and u.alvo_golpe:
+			var t := pegar(u.alvo_golpe)
+			if t and vao(u, t) < u.alcance() + 2.2:
+				_bater(u, t)
+			u.alvo_golpe = 0
+		if u.golpe >= 1.0:
+			u.golpe = 0.0
+	if u.f.habilidade and u.magia_ligada and (passo_n + u.id) % 9 == 0 and u.ordem.get("t") != "mover":
+		_usar_magia(u)
+
+	var o := u.ordem
+	if o.is_empty():
+		if u.f.trabalhador:
+			return
+		if not _engajar(u, u.posto_x, u.posto_z, 13.0) and _dist(u.x, u.z, u.posto_x, u.posto_z) > 5.0:
+			_ir(u, u.posto_x, u.posto_z, 1.0)
+		return
+	match o.t:
+		"mover":
+			if _ir(u, o.x, o.z, 0.3):
+				_proxima_ordem(u)
+		"avancar":
+			if not _engajar(u) and _ir(u, o.x, o.z, 0.5):
+				_proxima_ordem(u)
+		"patrulhar":
+			if not _engajar(u) and _ir(u, o.x, o.z, 0.5):
+				u.ordem = {t = "patrulhar", x = o.x2, z = o.z2, x2 = o.x, z2 = o.z}
+				u.tem_caminho = false
+		"atacar":
+			var t := pegar(o.id)
+			if _inimigo(u, t):
+				_lutar(u, t)
+			else:
+				_proxima_ordem(u)
+		"manter":
+			var t := pegar(u.alvo)
+			if not _inimigo(u, t) or vao(u, t) > u.alcance():
+				t = _escolher_alvo(u, u.alcance() + u.f.raio) if (passo_n + u.id) % 4 == 0 else null
+			u.alvo = t.id if t else 0
+			if t:
+				_lutar(u, t, true)
+		"seguir":
+			var t := pegar(o.id)
+			if t:
+				_ir(u, t.x, t.z, t.f.raio + u.f.raio + 1.0)
+			else:
+				_proxima_ordem(u)
+
+
+func _usar_magia(u: Unidade) -> void:
+	var custo: Array = MAGIAS[u.f.habilidade]
+	if u.mana < custo[0] or u.recarga_magia > tempo:
+		return
+	var alvo: Unidade = null
+	var nota := 1e9
+	for e in perto(u.x, u.z, custo[2]):
+		var s := 0.0
+		if u.f.habilidade == "heal": # quem está mais ferido
+			if e.dono != u.dono or e.vida >= e.f.vida - 20.0 or e.f.maquina:
+				continue
+			s = e.vida / e.f.vida
+		else: # o inimigo mais perto
+			if e.dono == u.dono or (u.f.habilidade == "wisp" and e.atordoada()):
+				continue
+			s = _dist(e.x, e.z, u.x, u.z)
+		if s < nota:
+			nota = s
+			alvo = e
+	if not alvo:
+		return
+	lancou.emit(u, alvo, u.f.habilidade)
+	var x := alvo.x
+	var z := alvo.z
+	match u.f.habilidade:
+		"heal":
+			curar(alvo, 36.0)
+		"frost":
+			for e in perto(x, z, 2.4):
+				if e.dono != u.dono:
+					ferir(e, 35.0, "m", u)
+					aplicar(e, "frost", "lento", 4.0, 0.35)
+		"wisp":
+			aplicar(alvo, "wisp", "atordoado", 3.5, 1.0)
+	u.recarga_magia = tempo + custo[1]
+	u.mana -= custo[0]
+	u.golpe = 0.001
+	u.duracao_golpe = 0.8
+	u.alvo_golpe = 0
+	if x != u.x or z != u.z:
+		u.giro = atan2(x - u.x, z - u.z)
+
+
+# ---- ordens ----
+
+func ordenar(u: Unidade, o: Dictionary, na_fila := false) -> void:
+	if na_fila and not u.ordem.is_empty():
+		u.fila.append(o)
+		return
+	u.fila.clear()
+	u.tem_caminho = false
+	u.alvo = 0
+	u.preso = 0.0
+	u.vezes_preso = 0.0
+	u.recalcular = 0.0
+	if u.golpe < 0.5:
+		u.golpe = 0.0
+	if o.t == "parar":
+		u.ordem = {}
+		u.posto_x = u.x
+		u.posto_z = u.z
+	else:
+		u.ordem = o
+
+
+## Manda um grupo a um ponto em formação: corpo a corpo na frente, atiradores e cerco atrás.
+func ordenar_grupo(us: Array[Unidade], t: String, x: float, z: float, na_fila := false) -> void:
+	var n := us.size()
+	if n == 0:
+		return
+	if n == 1:
+		_mandar(us[0], t, x, z, na_fila)
+		return
+	var cx := 0.0
+	var cz := 0.0
+	for u in us:
+		cx += u.x / n
+		cz += u.z / n
+	var a := atan2(x - cx, z - cz)
+	var colunas := ceili(sqrt(n * 1.8))
+	var ordem := _em_ordem(us, func(u: Unidade) -> float:
+		return (30.0 if u.f.tipo_dano == "s" else 20.0) - u.f.vida / 1000.0 if u.f.a_distancia else (40.0 if u.f.trabalhador else 0.0) - u.f.vida / 1000.0)
+	var recuo := 0.0
+	var i := 0
+	while i < n:
+		var fila := ordem.slice(i, i + colunas)
+		var largura := 0.0
+		for u in fila:
+			largura += u.f.raio * 2.0 + 0.35
+		fila = _em_ordem(fila, func(u: Unidade) -> float: return (u.x - cx) * cos(a) - (u.z - cz) * sin(a))
+		var o := -largura / 2.0
+		var fundo := 0.0
+		for u in fila:
+			o += u.f.raio + 0.17
+			_mandar(u, t, x + cos(a) * o - sin(a) * recuo, z - sin(a) * o - cos(a) * recuo, na_fila)
+			o += u.f.raio + 0.17
+			fundo = maxf(fundo, u.f.raio)
+		recuo += fundo * 2.0 + 0.45
+		i += colunas
+
+
+func _mandar(u: Unidade, t: String, x: float, z: float, na_fila: bool) -> void:
+	var p := caminhos.livre_perto(x, z)
+	ordenar(u, {t = t, x = p[0], z = p[1], x2 = u.x, z2 = u.z}, na_fila)
+
+
+## Ordena pela nota e, no empate, mantém a ordem de antes, o que sort_custom não garante.
+func _em_ordem(us: Array[Unidade], nota: Callable) -> Array[Unidade]:
+	var pares := []
+	for i in us.size():
+		pares.append([nota.call(us[i]), i])
+	pares.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0] or (p[0] == q[0] and p[1] < q[1]))
+	var l: Array[Unidade] = []
+	for p in pares:
+		l.append(us[p[1]])
+	return l

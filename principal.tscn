@@ -1,12 +1,18 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/principal.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/mapa.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/mostruario.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/cenario.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/camera_rts.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/ceu.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/minimapa.gd" id="6"]
 [ext_resource type="Theme" path="res://materiais/interface.tres" id="7"]
+
+[ext_resource type="Script" path="res://scripts/efeitos.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/tropas.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/comando.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/painel.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/icones.gd" id="12"]
 
 [sub_resource type="Environment" id="amb"]
 background_mode = 1
@@ -19,14 +25,49 @@ fog_density = 1.0
 fog_sky_affect = 0.0
 fog_depth_curve = 1.0
 
+[sub_resource type="StyleBoxFlat" id="fundo"]
+bg_color = Color(0.1, 0.08, 0.1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="vida"]
+bg_color = Color(0.16, 0.55, 0.2, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="mana"]
+bg_color = Color(0.2, 0.35, 0.8, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [node name="Principal" type="Node3D"]
 script = ExtResource("1")
 
 [node name="Mapa" type="Node3D" parent="."]
 script = ExtResource("2")
 
-[node name="Mostruario" type="Node3D" parent="."]
+[node name="Efeitos" type="Node3D" parent="."]
+script = ExtResource("8")
+
+[node name="Tropas" type="Node3D" parent="." node_paths=PackedStringArray("mapa", "efeitos", "camera")]
+script = ExtResource("9")
+mapa = NodePath("../Mapa")
+efeitos = NodePath("../Efeitos")
+camera = NodePath("../Camera")
+
+[node name="Cenario" type="Node3D" parent="." node_paths=PackedStringArray("mapa", "tropas")]
 script = ExtResource("3")
+mapa = NodePath("../Mapa")
+tropas = NodePath("../Tropas")
+
+[node name="Icones" type="Node" parent="."]
+script = ExtResource("12")
 
 [node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("mapa")]
 current = true
@@ -47,6 +88,18 @@ sol = NodePath("../Sol")
 camera = NodePath("../Camera")
 
 [node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Comando" type="Control" parent="Interface" node_paths=PackedStringArray("tropas", "efeitos", "camera")]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("10")
+tropas = NodePath("../../Tropas")
+efeitos = NodePath("../../Efeitos")
+camera = NodePath("../../Camera")
 
 [node name="Painel" type="PanelContainer" parent="Interface"]
 offset_left = 16.0
@@ -77,6 +130,25 @@ auto_translate_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
+
+[node name="Contagem" type="Label" parent="Interface/Painel/Lista"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+
+[node name="Reforcos" type="Button" parent="Interface/Painel/Lista"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "REFORCOS"
+tooltip_text = "REFORCOS_DICA"
+
+[node name="Ataque" type="Button" parent="Interface/Painel/Lista"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "ATAQUE"
+tooltip_text = "ATAQUE_DICA"
 
 [node name="Paisagem" type="OptionButton" parent="Interface/Painel/Lista"]
 unique_name_in_owner = true
@@ -128,7 +200,7 @@ layout_mode = 2
 focus_mode = 0
 text = "SAIR"
 
-[node name="Minimapa" type="Control" parent="Interface" node_paths=PackedStringArray("camera")]
+[node name="Minimapa" type="Control" parent="Interface" node_paths=PackedStringArray("camera", "comando", "tropas")]
 unique_name_in_owner = true
 clip_contents = true
 anchors_preset = 2
@@ -140,6 +212,138 @@ offset_right = 256.0
 offset_bottom = -16.0
 script = ExtResource("6")
 camera = NodePath("../../Camera")
+comando = NodePath("../Comando")
+tropas = NodePath("../../Tropas")
+
+[node name="PainelTropas" type="VBoxContainer" parent="Interface" node_paths=PackedStringArray("comando", "icones")]
+unique_name_in_owner = true
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 272.0
+offset_top = -250.0
+offset_right = -16.0
+offset_bottom = -46.0
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("7")
+theme_override_constants/separation = 8
+alignment = 2
+script = ExtResource("11")
+comando = NodePath("../Comando")
+icones = NodePath("../../Icones")
+
+[node name="Grupos" type="HBoxContainer" parent="Interface/PainelTropas"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Caixa" type="PanelContainer" parent="Interface/PainelTropas"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 124)
+layout_mode = 2
+
+[node name="Linha" type="HBoxContainer" parent="Interface/PainelTropas/Caixa"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Uma" type="HBoxContainer" parent="Interface/PainelTropas/Caixa/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Retrato" type="TextureRect" parent="Interface/PainelTropas/Caixa/Linha/Uma"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 108)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+
+[node name="Dados" type="VBoxContainer" parent="Interface/PainelTropas/Caixa/Linha/Uma"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 5
+
+[node name="Nome" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.8, 0.45, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="Barras" type="HBoxContainer" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Vida" type="ProgressBar" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/Barras"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 20)
+layout_mode = 2
+theme_override_styles/background = SubResource("fundo")
+theme_override_styles/fill = SubResource("vida")
+show_percentage = false
+
+[node name="VidaTexto" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/Barras/Vida"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Mana" type="ProgressBar" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/Barras"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 20)
+layout_mode = 2
+theme_override_styles/background = SubResource("fundo")
+theme_override_styles/fill = SubResource("mana")
+show_percentage = false
+
+[node name="ManaTexto" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/Barras/Mana"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Numeros" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Descricao" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.77, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Varias" type="HFlowContainer" parent="Interface/PainelTropas/Caixa/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Ordens" type="GridContainer" parent="Interface/PainelTropas/Caixa/Linha"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
 
 [node name="Ajuda" type="Label" parent="Interface"]
 anchors_preset = 12
