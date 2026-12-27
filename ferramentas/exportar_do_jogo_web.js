@@ -1,6 +1,8 @@
 'use strict';
 /* Traz do jogo web (repositório inyrian-sagas) o que a versão em Godot reaproveita:
    - modelos/*.glb: os modelos, que no jogo web são construídos por código;
+   - dados/tropas.json: a ficha de cada tropa e a tabela de dano por tipo de armadura;
+   - testes/lutas_web.json: lutas simuladas pelo jogo web, para comparar com a simulação em GDScript;
    - texturas/ruido.png: o ruído usado no chão e na água;
    - testes/mapas_web.json: resumo de mapas gerados pelo jogo web, para comparar com o gerador em GDScript.
    Uso: node ferramentas/exportar_do_jogo_web.js [pasta do jogo web] */
@@ -10,7 +12,7 @@ const fonte = ['engine.js', 'world.js', 'models.js'].map(f => fs.readFileSync(pa
 const { MODELS, STYLE, MB, genWorld } = vm.runInNewContext(fonte + '\n;({ MODELS, STYLE, MB, genWorld })', { console });
 
 /* Só o que as etapas já usam. As outras facções entram quando chegar a vez delas. */
-const quais = k => /^(h_|w_|l_|b_h_|b_mine$|tree|pr\d|rock$)/.test(k);
+const quais = k => /^(h_|w_|l_|b_h_|b_mine$|tree|pr\d|rock$|p_(arrow|rock)$)/.test(k);
 
 /* Cada vértice leva, além de posição e normal:
    COLOR_0 = cor (sRGB, como no jogo web) e, no alfa, o material / 3 (0 comum, 1 cor do time, 2 brilho, 3 metal);
@@ -62,3 +64,38 @@ const md5 = a => crypto.createHash('md5').update(Buffer.from(a.buffer, a.byteOff
 const mapas = [1, 7, 42, 1234, 5150, 77777, 100000].map(seed => { const w = genWorld(seed, 0); return { semente: seed, bloqueio: md5(w.blk), arvores: md5(w.tree), alturas: Array.from({ length: 200 }, (_, i) => w.H[i * 83]), bases: w.bases, enfeites: w.props.length, enfeite0: w.props[0] }; });
 fs.writeFileSync(path.join(raiz, 'testes/mapas_web.json'), JSON.stringify(mapas));
 console.log(qt + ' modelos, ' + tri + ' triângulos, ' + mapas.length + ' mapas de referência');
+
+/* ---- tropas e lutas de referência ---- */
+const nada = () => { }, mudo = new Proxy({}, { get: () => nada });
+const doc = new Proxy(nada, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : doc, apply: () => doc });
+const jogo = ['engine.js', 'world.js', 'data.js', 'lang.js', 'sim.js', 'ai.js'].map(f => fs.readFileSync(path.join(web, f), 'utf8').replace(/^'use strict';/, '')).join('\n');
+const X = vm.runInNewContext(jogo + '\n;({ U, DMGT, Math, mulb, genWorld, newGame, addU, groupMove, give, step, ent, get G() { return G; }, get WD() { return WD; } })', { console, performance, FX: mudo, UI: mudo, window: {}, document: doc });
+const doVarograd = t => /^(h|w|l)_/.test(t), tropas = {};
+for (const t of Object.keys(X.U).filter(doVarograd)) {
+  const u = X.U[t]; tropas[t] = { vida: u.hp, dano: u.d, tipo_dano: u.dt, recarga: u.cd, alcance: u.rg, alcance_min: u.mrg || 0, velocidade: u.sp, armadura: u.ar, tipo_armadura: u.ac, raio: u.r || .52, mana: u.mp || 0, projetil: u.pr || '', area: u.spl || 0, esquiva: u.ev || 0, trabalhador: u.role === 'w', maquina: !!u.mech, habilidade: (u.ab || [''])[0], estilo: STYLE[t] };
+}
+fs.mkdirSync(path.join(raiz, 'dados'), { recursive: true });
+fs.writeFileSync(path.join(raiz, 'dados/tropas.json'), JSON.stringify({ tropas, dano_por_armadura: X.DMGT }, null, 1));
+
+/* Cada luta: duas fileiras se atacam na clareira da primeira base do mapa 42. */
+X.newGame({ seed: 42, map: 0, players: [{ f: 'h' }, { f: 'h' }] }); X.genWorld(42, 0); // de novo, para tirar as minas do caminho
+function luta(semente, a, b, segundos) {
+  const G = X.G; G.ents.clear(); G.tk = G.t = 0; G.nid = 1; G.cont = 1; G.items = []; G.camps = []; for (const p of G.players) p.alive = false;
+  G.corpses = []; G.proj = []; G.zones = [];
+  X.Math.random = X.mulb(semente); // o mesmo sorteio de GeradorMapa.Sorteio
+  const [bx, bz] = X.WD.bases[0], fila = (l, o, z) => l.map((t, i) => X.addU(t, o, bx + (i - (l.length - 1) / 2) * 1.3, bz + z));
+  const A = fila(a, 0, -5), B = fila(b, 1, 5); X.groupMove(A, 'amove', bx, bz + 5); X.groupMove(B, 'amove', bx, bz - 5);
+  const fotos = []; for (let i = 1; i <= segundos * 20; i++) { X.step(); if (i % 20 === 0) fotos.push([...G.ents.values()].map(e => [e.id, e.x, e.z, e.hp])); }
+  return { semente, a, b, fotos };
+}
+const n = (t, k) => Array(k).fill(t);
+const lutas = [
+  luta(1, ['h_druz'], ['h_druz'], 40), luta(2, ['h_vityaz'], ['h_archer', 'h_archer'], 30), luta(3, ['h_volkhv'], ['l_scout'], 30), luta(4, ['l_witch', 'h_druz'], ['w_axe', 'h_vedun'], 40), luta(5, ['h_porok'], n('h_druz', 3), 7), // depois disso o Porok recua contra o morro, e a busca de caminho desempata diferente
+ 
+  luta(6, [...n('h_druz', 4), ...n('h_archer', 3)], [...n('w_axe', 3), ...n('w_gun', 3)], 45), luta(7, ['h_vityaz', 'h_vityaz', 'h_volkhv', 'h_vedun', 'l_scout'], ['h_druz', 'h_druz', 'h_druz', 'h_archer', 'l_witch'], 45)
+];
+/* E o placar de muitos sorteios da mesma luta, para quando os detalhes divergirem. */
+const placar = (a, b, k) => { let v = 0, m = 0; for (let s = 0; s < k; s++) { const f = luta(100 + s, a, b, 60).fotos.at(-1), na = f.filter(e => e[0] <= a.length).length, nb = f.length - na; v += na > nb; m += na - nb; } return { a, b, partidas: k, vitorias_a: v, saldo_medio: m / k }; };
+const placares = [[n('h_druz', 4), n('h_archer', 9)], [n('h_vityaz', 3), n('w_gun', 8)], [[...n('h_druz', 3), ...n('h_volkhv', 2), 'h_vedun'], [...n('w_axe', 3), ...n('h_archer', 4)]], [n('l_scout', 5), [...n('h_druz', 3), 'l_witch']]].map(([a, b]) => placar(a, b, 24));
+fs.writeFileSync(path.join(raiz, 'testes/lutas_web.json'), JSON.stringify({ lutas, placares }));
+console.log(Object.keys(tropas).length + ' tropas; placares: ' + placares.map(p => `${p.vitorias_a}/${p.partidas} (${p.saldo_medio.toFixed(2)})`).join(', '));

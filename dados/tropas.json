@@ -1,0 +1,294 @@
+{
+ "tropas": {
+  "h_worker": {
+   "vida": 230,
+   "dano": [
+    6,
+    8
+   ],
+   "tipo_dano": "n",
+   "recarga": 1.5,
+   "alcance": 0,
+   "alcance_min": 0,
+   "velocidade": 3.3,
+   "armadura": 0,
+   "tipo_armadura": "M",
+   "raio": 0.52,
+   "mana": 0,
+   "projetil": "",
+   "area": 0,
+   "esquiva": 0,
+   "trabalhador": true,
+   "maquina": false,
+   "habilidade": "",
+   "estilo": 0
+  },
+  "h_druz": {
+   "vida": 540,
+   "dano": [
+    16,
+    19
+   ],
+   "tipo_dano": "n",
+   "recarga": 1.35,
+   "alcance": 0,
+   "alcance_min": 0,
+   "velocidade": 3.35,
+   "armadura": 4,
+   "tipo_armadura": "H",
+   "raio": 0.52,
+   "mana": 0,
+   "projetil": "",
+   "area": 0,
+   "esquiva": 0,
+   "trabalhador": false,
+   "maquina": false,
+   "habilidade": "",
+   "estilo": 0
+  },
+  "h_archer": {
+   "vida": 325,
+   "dano": [
+    18,
+    22
+   ],
+   "tipo_dano": "p",
+   "recarga": 1.5,
+   "alcance": 7,
+   "alcance_min": 0,
+   "velocidade": 3.25,
+   "armadura": 0,
+   "tipo_armadura": "M",
+   "raio": 0.52,
+   "mana": 0,
+   "projetil": "arrow",
+   "area": 0,
+   "esquiva": 0,
+   "trabalhador": false,
+   "maquina": false,
+   "habilidade": "",
+   "estilo": 1
+  },
+  "h_vityaz": {
+   "vida": 780,
+   "dano": [
+    27,
+    33
+   ],
+   "tipo_dano": "n",
+   "recarga": 1.5,
+   "alcance": 0.5,
+   "alcance_min": 0,
+   "velocidade": 4.4,
+   "armadura": 4,
+   "tipo_armadura": "H",
+   "raio": 0.6,
+   "mana": 0,
+   "projetil": "",
+   "area": 0,
+   "esquiva": 0,
+   "trabalhador": false,
+   "maquina": false,
+   "habilidade": "",
+   "estilo": 7
+  },
+  "h_porok": {
+   "vida": 390,
+   "dano": [
+    66,
+    90
+   ],
+   "tipo_dano": "s",
+   "recarga": 3.7,
+   "alcance": 11.5,
+   "alcance_min": 3,
+   "velocidade": 2.5,
+   "armadura": 1,
+   "tipo_armadura": "F",
+   "raio": 0.8,
+   "mana": 0,
+   "projetil": "rock",
+   "area": 2.1,
+   "esquiva": 0,
+   "trabalhador": false,
+   "maquina": true,
+   "habilidade": "",
+   "estilo": 4
+  },
+  "h_volkhv": {
+   "vida": 340,
+   "dano": [
+    18,
+    23
+   ],
+   "tipo_dano": "m",
+   "recarga": 1.7,
+   "alcance": 6.6,
+   "alcance_min": 0,
+   "velocidade": 3.1,
+   "armadura": 0,
+   "tipo_armadura": "L",
+   "raio": 0.52,
+   "mana": 260,
+   "projetil": "ice",
+   "area": 0,
+   "esquiva": 0,
+   "trabalhador": false,
+   "maquina": false,
+   "habilidade": "frost",
+   "estilo": 2
+  },
+  "h_vedun": {
+   "vida": 330,
+   "dano": [
+    9,
+    12
+   ],
+   "tipo_dano": "m",
+   "recarga": 1.8,
+   "alcance": 6.6,
+   "alcance_min": 0,
+   "velocidade": 3.1,
+   "armadura": 0,
+   "tipo_armadura": "L",
+   "raio": 0.52,
+   "mana": 260,
+   "projetil": "star",
+   "area": 0,
+   "esquiva": 0,
+   "trabalhador": false,
+   "maquina": false,
+   "habilidade": "heal",
+   "estilo": 2
+  },
+  "w_axe": {
+   "vida": 560,
+   "dano": [
+    18,
+    23
+   ],
+   "tipo_dano": "n",
+   "recarga": 1.6,
+   "alcance": 0,
+   "alcance_min": 0,
+   "velocidade": 2.95,
+   "armadura": 5,
+   "tipo_armadura": "H",
+   "raio": 0.5,
+   "mana": 0,
+   "projetil": "",
+   "area": 0,
+   "esquiva": 0,
+   "trabalhador": false,
+   "maquina": false,
+   "habilidade": "",
+   "estilo": 0
+  },
+  "w_gun": {
+   "vida": 390,
+   "dano": [
+    34,
+    42
+   ],
+   "tipo_dano": "p",
+   "recarga": 2.2,
+   "alcance": 7.4,
+   "alcance_min": 0,
+   "velocidade": 2.95,
+   "armadura": 1,
+   "tipo_armadura": "M",
+   "raio": 0.42,
+   "mana": 0,
+   "projetil": "bullet",
+   "area": 0,
+   "esquiva": 0,
+   "trabalhador": false,
+   "maquina": false,
+   "habilidade": "",
+   "estilo": 7
+  },
+  "l_scout": {
+   "vida": 420,
+   "dano": [
+    15,
+    19
+   ],
+   "tipo_dano": "n",
+   "recarga": 1.05,
+   "alcance": 0,
+   "alcance_min": 0,
+   "velocidade": 4.2,
+   "armadura": 1,
+   "tipo_armadura": "M",
+   "raio": 0.38,
+   "mana": 0,
+   "projetil": "",
+   "area": 0,
+   "esquiva": 0.3,
+   "trabalhador": false,
+   "maquina": false,
+   "habilidade": "",
+   "estilo": 6
+  },
+  "l_witch": {
+   "vida": 330,
+   "dano": [
+    17,
+    21
+   ],
+   "tipo_dano": "m",
+   "recarga": 1.7,
+   "alcance": 6.8,
+   "alcance_min": 0,
+   "velocidade": 3.3,
+   "armadura": 0,
+   "tipo_armadura": "L",
+   "raio": 0.52,
+   "mana": 280,
+   "projetil": "wisp",
+   "area": 0,
+   "esquiva": 0,
+   "trabalhador": false,
+   "maquina": false,
+   "habilidade": "wisp",
+   "estilo": 2
+  }
+ },
+ "dano_por_armadura": {
+  "n": {
+   "L": 1,
+   "M": 1.35,
+   "H": 1,
+   "F": 0.5,
+   "U": 1
+  },
+  "p": {
+   "L": 1.5,
+   "M": 0.85,
+   "H": 0.7,
+   "F": 0.25,
+   "U": 0.6
+  },
+  "m": {
+   "L": 1.2,
+   "M": 0.8,
+   "H": 1.6,
+   "F": 0.3,
+   "U": 0.6
+  },
+  "s": {
+   "L": 0.9,
+   "M": 0.55,
+   "H": 0.8,
+   "F": 1.7,
+   "U": 0.5
+  },
+  "h": {
+   "L": 1.05,
+   "M": 1,
+   "H": 1,
+   "F": 0.5,
+   "U": 1
+  }
+ }
+}

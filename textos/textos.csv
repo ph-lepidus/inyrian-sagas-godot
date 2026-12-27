@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 1: map,Protótipo · Etapa 1: mapa,Prototipo · Etapa 1: mapa
+ETAPA,Prototype · Stage 2: troops,Protótipo · Etapa 2: tropas,Prototipo · Etapa 2: tropas
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -12,7 +12,7 @@ TELA_CHEIA,Full screen,Tela cheia,Pantalla completa
 SAIR,Quit,Sair,Salir
 GERANDO,Shaping the land...,Moldando a terra...,Moldeando la tierra...
 SEMENTE,Map no. {n},Mapa nº {n},Mapa n.º {n}
-AJUDA,"Arrows or screen edge: move · Middle button: drag · Wheel: zoom · Space: base · F11: full screen","Setas ou borda da tela: mover · Botão do meio: arrastar · Roda: aproximar · Espaço: base · F11: tela cheia","Flechas o borde de la pantalla: mover · Botón central: arrastrar · Rueda: acercar · Espacio: base · F11: pantalla completa"
+AJUDA,"Left button: select · Right button: move or attack · Shift: queue · ` whole army · 1–9: groups · Alt: health bars · Space: base","Botão esquerdo: selecionar · Botão direito: mover ou atacar · Shift: enfileirar · ' todo o exército · 1–9: grupos · Alt: barras de vida · Espaço: base","Botón izquierdo: seleccionar · Botón derecho: mover o atacar · Shift: poner en cola · º todo el ejército · 1–9: grupos · Alt: barras de vida · Espacio: base"
 h_worker,Peasant,Camponês,Campesino
 h_druz,Druzhinnik,Druzhinnik,Druzhinnik
 h_archer,Luchnik,Luchnik,Luchnik
@@ -34,3 +34,41 @@ b_h_magic,Temple of the Volkhvy,Templo dos Volkhvy,Templo de los Volkhvy
 b_h_ally1,Hall of the Dwarves,Salão dos Anões,Salón de los Enanos
 b_h_ally2,Limoth Burrow,Toca dos Limoth,Madriguera de los Limoth
 b_mine,Gold Mine,Mina de Ouro,Mina de Oro
+CONTAGEM,Your troops: {a} · Rivals: {b},Suas tropas: {a} · Rivais: {b},Tus tropas: {a} · Rivales: {b}
+REFORCOS,Reinforcements,Reforços,Refuerzos
+REFORCOS_DICA,Brings 8 more troops to your base.,Traz mais 8 tropas para a sua base.,Trae 8 tropas más a tu base.
+ATAQUE,Enemy attack,Ataque inimigo,Ataque enemigo
+ATAQUE_DICA,A rival party of 9 marches from the camp to your base.,Uma tropa rival de 9 marcha do acampamento até a sua base.,Una tropa rival de 9 marcha del campamento a tu base.
+ATACAR,Attack,Atacar,Atacar
+ATACAR_DICA,Advance to a point and fight whatever appears on the way. Click an enemy to attack only that one.,Avança até um ponto e luta com o que aparecer no caminho. Clique em um inimigo para atacar só ele.,Avanza hasta un punto y lucha con lo que aparezca en el camino. Haz clic en un enemigo para atacar solo a ese.
+PARAR,Stop,Parar,Detener
+PARAR_DICA,Drop all orders.,Abandona todas as ordens.,Abandona todas las órdenes.
+MANTER,Hold,Manter,Mantener
+MANTER_DICA,Hold position: attack only what comes within range.,Mantém a posição: só ataca o que entrar no alcance.,Mantiene la posición: solo ataca lo que entre en su alcance.
+PATRULHAR,Patrol,Patrulhar,Patrullar
+PATRULHAR_DICA,"Go back and forth between here and a point, fighting on the way.","Vai e volta entre aqui e um ponto, lutando no caminho.","Va y vuelve entre aquí y un punto, luchando en el camino."
+GRUPO_DICA,Selects the group. Press twice to go to it.,Seleciona o grupo. Aperte duas vezes para ir até ele.,Selecciona el grupo. Púlsalo dos veces para ir hasta él.
+GRUPO_NOVO,Creates a group with the selected troops.,Cria um grupo com as tropas selecionadas.,Crea un grupo con las tropas seleccionadas.
+ESQUIVOU,Dodged,Esquivou,Esquivó
+DANO,Damage,Dano,Daño
+DANO_n,normal,normal,normal
+DANO_p,piercing,perfurante,perforante
+DANO_m,magic,mágico,mágico
+DANO_s,siege,cerco,de asedio
+ARMADURA,Armor,Armadura,Armadura
+ARMADURA_L,light,leve,ligera
+ARMADURA_M,medium,média,media
+ARMADURA_H,heavy,pesada,pesada
+ARMADURA_F,fortified,fortificada,fortificada
+ALCANCE,Range,Alcance,Alcance
+h_worker_D,"Gathers gold and wood, builds and repairs.","Coleta ouro e madeira, constrói e repara.","Recolecta oro y madera, construye y repara."
+h_druz_D,Warrior of the prince's guard. Kite shield and good armor.,Guerreiro da guarda do príncipe. Escudo em gota e boa armadura.,Guerrero de la guardia del príncipe. Escudo de lágrima y buena armadura.
+h_archer_D,Forest archer. Can hit air targets.,Arqueiro das florestas. Atinge alvos aéreos.,Arquero de los bosques. Alcanza objetivos aéreos.
+h_vityaz_D,Golden-mailed horseman. Versatile and swift.,Cavaleiro de cota dourada. Versátil e veloz.,Jinete de cota dorada. Versátil y veloz.
+h_porok_D,Counterweight siege engine.,Engenho de cerco de contrapeso.,Máquina de asedio de contrapeso.
+h_volkhv_D,Forest mage. Freezes the stride and the arm of enemies.,Mago dos bosques. Congela o passo e o braço dos inimigos.,Mago de los bosques. Congela el paso y el brazo de los enemigos.
+h_vedun_D,Healer who keeps the druzhina standing.,Curandeira que mantém a druzhina de pé.,Curandera que mantiene en pie a la druzhina.
+w_axe_D,Slow and almost impossible to budge.,Lento e quase impossível de mover do lugar.,Lento y casi imposible de mover del sitio.
+w_gun_D,A single devastating shot. Great against flyers.,Tiro único e devastador. Ótimo contra voadores.,Un único disparo devastador. Excelente contra voladores.
+l_scout_D,Nimble fox that dodges 30% of blows.,Raposa ligeira que esquiva 30% dos golpes.,Zorro ágil que esquiva el 30% de los golpes.
+l_witch_D,Her will-o'-the-wisp hypnotizes an enemy for a few seconds.,Seu fogo-fátuo hipnotiza um inimigo por alguns segundos.,Su fuego fatuo hipnotiza a un enemigo durante unos segundos.

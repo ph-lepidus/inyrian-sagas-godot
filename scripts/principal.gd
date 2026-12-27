@@ -1,11 +1,13 @@
 extends Node3D
-## Etapa 1: gera o mapa, monta a cena e liga os botões.
+## Gera o mapa, monta a cena e liga os botões.
 
 const IDIOMAS := ["en", "pt_BR", "es"]
 const PREFS := "user://preferencias.cfg"
 
 @onready var mapa: MapaVisual = $Mapa
-@onready var mostruario: Mostruario = $Mostruario
+@onready var cenario: Cenario = $Cenario
+@onready var tropas: Tropas = $Tropas
+@onready var comando: Comando = %Comando
 @onready var camera: CameraRTS = $Camera
 @onready var ceu: Ceu = $Ceu
 @onready var minimapa: Minimapa = %Minimapa
@@ -33,7 +35,9 @@ func _ready() -> void:
 	%Paisagem.item_selected.connect(_trocar_paisagem)
 	%Novo.pressed.connect(func(): gerar(randi_range(1, 100000)))
 	%Base.pressed.connect(ir_para_base)
-	%Nomes.toggled.connect(func(v: bool): mostruario.nomes_visiveis = v)
+	%Reforcos.pressed.connect(cenario.reforcar)
+	%Ataque.pressed.connect(cenario.atacar)
+	%Nomes.toggled.connect(func(v: bool): cenario.nomes_visiveis = v)
 	%TelaCheia.pressed.connect(_tela_cheia)
 	%Sair.pressed.connect(func(): get_tree().quit())
 	randomize()
@@ -52,11 +56,17 @@ func gerar(nova: int) -> void:
 
 func _process(_dt: float) -> void:
 	%Quadros.text = "%d FPS" % Engine.get_frames_per_second()
+	if tropas.sim:
+		%Contagem.text = tr("CONTAGEM").format({a = tropas.contar(Tropas.JOGADOR), b = tropas.contar(Tropas.RIVAL)})
 	if _tarefa and not _tarefa.is_alive():
 		_dados = _tarefa.wait_to_finish()
 		_tarefa = null
+		tropas.comecar(_dados)
+		mapa.dados = _dados
+		cenario.comecar()
+		comando.comecar()
 		_montar()
-		ir_para_base()
+		camera.pular(cenario.reuniao)
 		camera.dist = 34.0
 		camera.alvo_dist = 25.0
 		camera.ativa = true
@@ -68,10 +78,11 @@ func _exit_tree() -> void:
 		_tarefa.wait_to_finish()
 
 
+## Refaz só o que depende da paisagem. A luta continua de onde estava.
 func _montar() -> void:
 	ceu.paisagem = paisagem
 	mapa.montar(_dados, paisagem)
-	mostruario.montar(mapa)
+	cenario.montar()
 	minimapa.montar(_dados, paisagem)
 	_escrever()
 
@@ -82,7 +93,7 @@ func _escrever() -> void:
 
 func ir_para_base() -> void:
 	if _dados:
-		camera.pular(Vector2(_dados.bases[0][0], _dados.bases[0][1] + 1.5))
+		camera.pular(Vector2(_dados.bases[0][0], _dados.bases[0][1] + 3.0))
 
 
 func _trocar_paisagem(i: int) -> void:

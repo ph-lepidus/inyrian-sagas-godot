@@ -1,9 +1,13 @@
 class_name Minimapa
 extends Control
-## Mapa pequeno: mostra o relevo e o pedaço à vista. Clicar ou arrastar leva a câmera.
+## Mapa pequeno: mostra o relevo, as tropas e o pedaço à vista. Clicar ou arrastar leva a câmera;
+## o botão direito dá ordens.
 
 @export var camera: CameraRTS
+@export var comando: Comando
+@export var tropas: Tropas
 var _fundo: ImageTexture
+var _arrastando := false
 
 
 func montar(d: GeradorMapa.Mapa, paisagem: int) -> void:
@@ -38,6 +42,11 @@ func _draw() -> void:
 	draw_texture_rect(_fundo, Rect2(Vector2.ZERO, size), false)
 	var t := get_viewport().get_visible_rect().size
 	var k := size / GeradorMapa.N
+	if tropas.sim:
+		for u: Unidade in tropas.sim.unidades.values():
+			var c := Color(0.45, 0.75, 1) if u.dono == Tropas.JOGADOR else Color(1, 0.25, 0.2)
+			var lado := Vector2(4, 4)
+			draw_rect(Rect2(Vector2(u.x, u.z) * k - lado / 2.0, lado), Color.WHITE if u.id in tropas.selecao else c)
 	var pts := PackedVector2Array()
 	for c in [Vector2.ZERO, Vector2(t.x, 0), t, Vector2(0, t.y), Vector2.ZERO]:
 		pts.append(camera.no_chao(c) * k)
@@ -46,8 +55,21 @@ func _draw() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	var clique: bool = e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT
-	var arrasto: bool = e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT
-	if camera.ativa and (clique or arrasto):
+	if not camera.ativa:
+		return
+	if e is InputEventMouseButton and e.pressed:
+		var p: Vector2 = (e.position / size * GeradorMapa.N).clamp(Vector2.ONE, Vector2.ONE * (GeradorMapa.N - 1.01))
+		if e.button_index == MOUSE_BUTTON_RIGHT:
+			comando.ordem_automatica(p, null, e.shift_pressed)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if comando.modo:
+				comando.ordem_do_modo(p, null, e.shift_pressed)
+			else:
+				_arrastando = true
+				camera.pular(p)
+		accept_event()
+	elif e is InputEventMouseButton:
+		_arrastando = false
+	elif e is InputEventMouseMotion and _arrastando:
 		camera.pular(e.position / size * GeradorMapa.N)
 		accept_event()

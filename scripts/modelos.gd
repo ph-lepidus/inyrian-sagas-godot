@@ -18,14 +18,12 @@ static func malha(nome: String) -> Mesh:
 	return _malhas[nome]
 
 
-## Cria uma peça no mundo. "imovel" é para construções, que não respiram.
-static func criar(nome: String, pos: Vector3, giro: float, cor: Vector3, imovel: bool) -> MeshInstance3D:
+## Cria uma peça parada no mundo: construção ou mina.
+static func criar(nome: String, pos: Vector3, giro: float, cor: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = nome
 	mi.mesh = malha(nome)
 	mi.position = pos
 	mi.rotation.y = giro
 	mi.set_instance_shader_parameter("cor_time", cor)
-	mi.set_instance_shader_parameter("imovel", imovel)
-	mi.set_instance_shader_parameter("defasagem", fmod(absf(pos.x * 7.3 + pos.z * 3.1), 6.0))
 	return mi

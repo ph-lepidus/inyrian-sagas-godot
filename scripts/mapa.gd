@@ -139,19 +139,24 @@ func _plantar_grupos(titulo: String, grupos: Dictionary, sombra: bool) -> void:
 			mm.set_instance_transform(i, grupos[ch][i])
 		var no := MultiMeshInstance3D.new()
 		no.multimesh = mm
-		no.set_instance_shader_parameter("imovel", true)
 		if not sombra:
 			no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pai.add_child(no)
 
 
+## Centro de cada mina, já alinhado às casas do mapa. Cada uma ocupa 4 x 4.
+func lugares_das_minas() -> Array:
+	const C := GeradorMapa.CENTRO
+	return (dados.minas + dados.expansoes + dados.meios + [[C, C]]).map(func(p: Array) -> Array: return [roundf(p[0]), roundf(p[1])])
+
+
 func _minas() -> void:
 	const C := GeradorMapa.CENTRO
-	for p in dados.minas + dados.expansoes + dados.meios + [[C, C]]:
-		var x := roundf(p[0])
-		var z := roundf(p[1])
+	for p in lugares_das_minas():
+		var x: float = p[0]
+		var z: float = p[1]
 		var giro := 0.0 if Vector2(x - C, z - C).length() < 2.0 else atan2(C - x, C - z)
-		add_child(Modelos.criar("b_mine", Vector3(x, assento(x, z, 2.0), z), giro, COR_NEUTRA, true), true)
+		add_child(Modelos.criar("b_mine", Vector3(x, assento(x, z, 2.0), z), giro, COR_NEUTRA), true)
 
 
 ## Altura em que uma construção de raio r assenta sem afundar em nenhum canto.
