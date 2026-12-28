@@ -1,7 +1,8 @@
 extends SceneTree
 ## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
 ## economia, construções, altar e heróis, cartão de ordens, idiomas, vitória e derrota.
-## Uso: godot --path . -s testes/controles.gd [-- povos]   ("povos" são duas letras, a do jogador e a do rival; precisa de janela, por causa da borda da tela)
+## Uso: godot --path . -s testes/controles.gd [-- povos [partes [mapa]]]   ("povos" são duas letras, a do jogador e a do rival;
+## "partes" escolhe entre pausa, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
 
 const Lugares := preload("lugares.gd")
 
@@ -137,11 +138,9 @@ func _rodar() -> void:
 	await process_frame
 	_ok("espaço volta à base", c.alvo.distance_to(j.cenario.base + Vector2(0, 3)) < 0.1)
 
-	await _pausa(j)
-	await _economia(j)
-	await _herois(j)
-	await _tropas(j)
-	await _textos(j)
+	for parte: Callable in [_pausa, _economia, _herois, _criaturas, _tropas, _textos]:
+		if a.size() < 2 or parte.get_method().trim_prefix("_") in a[1].split(","):
+			await parte.call(j)
 
 	var chaves := FileAccess.open("res://textos/textos.csv", FileAccess.READ)
 	chaves.get_csv_line()
@@ -186,7 +185,7 @@ func _menu(j: Node) -> void:
 	var m: Menu = j.menu
 	var s: Partida = j.tropas.sim
 	_ok("abre no menu, sem o painel da partida", m.visible and not j.get_node("%PainelTropas").visible and not j.camera.ativa)
-	_ok("a IA joga atrás do menu", s.jogadores.all(func(l: Jogador) -> bool: return l.ia != null and l.treinadas > 0))
+	_ok("a IA joga atrás do menu", s.jogadores.slice(0, 2).all(func(l: Jogador) -> bool: return l.ia != null and l.treinadas > 0))
 	var t := s.tempo
 	await _espera(0.5)
 	_ok("a demonstração anda", s.tempo > t)
@@ -211,6 +210,10 @@ func _menu(j: Node) -> void:
 	j.comecar_partida() # segundo clique durante a geração deve ser ignorado
 	_ok("segundo clique em começar não conta", j.semente == semente)
 	await _pronto(j)
+	var a := OS.get_cmdline_user_args()
+	if a.size() > 2: # repete uma partida que falhou
+		j.gerar(int(a[2]), true)
+		await _pronto(j)
 	print("       mapa %d" % j.semente)
 	_ok("a partida começa", j.camera.ativa and not m.visible and j.get_node("%PainelTropas").visible and j.get_node("%PainelTeste").visible)
 	_ok("a partida anterior foi solta", j.tropas.sim != s and j.tropas.sim.jogadores[0].povo == povo and j.tropas.sim.jogadores[1].povo == rival and j.tropas.sim.em_disputa)
@@ -582,6 +585,9 @@ func _herois(j: Node) -> void:
 			s.ordenar(u, {t = "parar"})
 			u.golpe = 0.0
 			u.vida = u.vida_max
+			for e: Unidade in s.unidades.values(): # ninguém fica na frente do clique
+				if e.dono == Tropas.JOGADOR and e != u and not e.f.predio and not e.f.trabalhador:
+					_por(s, e, u.x - 9.0, u.z - 3.0)
 			var perto := s.caminhos.livre_perto(u.x + 1.5, u.z + 3.0)
 			var alvo := s.criar(rival + "_" + {h = "druz", a = "blade", o = "grunt", v = "pike"}[rival], Tropas.RIVAL, perto[0], perto[1])
 			alvo.vida_max = 5000.0
@@ -634,6 +640,109 @@ func _herois(j: Node) -> void:
 	_ok("volta com nível e habilidades", de_volta != h and de_volta.vida > 0.0 and de_volta.nivel == h.nivel and de_volta.aprendidas.size() == 4 and is_equal_approx(de_volta.vida_max, h.f.vida + (h.nivel - 1) * 85.0))
 	c.selecionar([])
 	await process_frame
+
+
+## Acampamentos e itens, com o herói que restou em campo e cliques de verdade.
+func _criaturas(j: Node) -> void:
+	var c: Comando = j.comando
+	var t: Tropas = j.tropas
+	var s := t.sim
+	var h := c.meus_herois()[0]
+	var a: Simulacao.Acampamento = s.acampamentos.filter(func(q: Simulacao.Acampamento) -> bool: return q.tipo == 0 and q.restam > 0)[0]
+	var lobos := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Simulacao.NEUTRO and u.acampamento == s.acampamentos.find(a))
+	_ok("acampamentos no mapa", s.acampamentos.size() > 10 and lobos.size() == a.restam)
+	var lobo: Unidade = lobos[0]
+	_por(s, h, lobo.x, lobo.z + 3.0)
+	h.vida = h.vida_max
+	c.selecionar([h.id])
+	j.camera.pular(Vector2(h.x, h.z))
+	await _espera(0.2)
+	_passos(j, 5.0)
+	await process_frame
+	_ok("criatura não provoca nem é atacada sozinha", h.vida == h.vida_max and lobo.vida == lobo.vida_max)
+	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, lobo))
+	await process_frame
+	_ok("clique mostra a criatura", _so(c.selecionadas(), lobo) and j.get_node("%Nome").text == "c_wolf" and not j.get_node("%Bolsa").visible)
+	c.selecionar([h.id])
+	await _clicar(MOUSE_BUTTON_RIGHT, _na_tela(j, lobo))
+	_ok("botão direito ataca a criatura", h.ordem.get("t") == "atacar")
+	for i in 40:
+		h.vida = h.vida_max
+		if a.restam:
+			var vivo: Unidade = lobos.filter(func(u: Unidade) -> bool: return u.vida > 0.0)[0]
+			s.ordenar(h, {t = "atacar", id = vivo.id})
+		_passos(j, 2.0)
+		if not a.restam:
+			break
+	_ok("o acampamento cai e deixa um item", a.restam == 0 and s.itens.any(func(q: Simulacao.ItemNoChao) -> bool: return Vector2(q.x - a.x, q.z - a.z).length() < 12.0))
+	await process_frame
+	for i in s.itens.duplicate():
+		s.recolheu.emit(h, i) # some da tela
+		s.itens.erase(i)
+	h.itens.clear()
+	await _espera(0.3)
+	await process_frame
+	_ok("bolsa vazia não ocupa espaço", not j.get_node("%Bolsa").visible)
+
+	j.get_node("%Item").pressed.emit()
+	await process_frame
+	var i: Simulacao.ItemNoChao = s.itens.back() # a IA também derruba acampamentos
+	_por(s, h, i.x + 3.0, i.z + 2.0)
+	j.camera.pular(Vector2(i.x, i.z))
+	await _espera(0.2)
+	for e in s.perto(i.x, i.z, 12.0): # um rival em cima do item receberia o clique
+		if e.dono == Tropas.RIVAL:
+			s.matar(e)
+	await process_frame
+	var p: Vector2 = j.camera.unproject_position(t.no_solo(i.x, i.z) + Tropas.BOLSA)
+	_mover(p)
+	await process_frame
+	await process_frame
+	var dica: Control = j.get_node("%DicaDoItem")
+	_ok("o ponteiro mostra o item, num texto pequeno", t.item_sobre == i and dica.visible and dica.size.y < 60.0 and dica.size.x < 400.0)
+	await _clicar(MOUSE_BUTTON_RIGHT, p)
+	_ok("botão direito manda recolher", h.ordem.get("t") == "recolher")
+	_passos(j, 5.0)
+	await _espera(0.3)
+	_ok("o item vai para a bolsa", i not in s.itens and h.itens.size() == 1 and h.itens[0].tipo == i.tipo and j.get_node("%Bolsa").visible and t.item_sobre == null and not dica.visible)
+
+	h.itens.clear()
+	h.guardar("potion", 2)
+	h.vida = 100.0
+	await _toque(KEY_KP_1)
+	_ok("teclado numérico usa a poção", h.vida == 350.0 and h.itens[0].cargas == 1)
+	await _toque(KEY_KP_1)
+	_ok("espera entre um uso e outro", h.itens[0].cargas == 1)
+	_passos(j, Item.RECARGA + 0.1)
+	await _espera(0.3)
+	h.vida = 100.0
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(j.get_node("%Bolsa").get_child(0)))
+	_ok("clique usa a última e a vaga se esvazia", h.vida == 350.0 and h.itens.is_empty())
+	var antes := [s.dano_a_mais(h), h.vida_max]
+	for k in ["crown", "claws", "ring", "boots", "heart", "amulet"]:
+		h.guardar(k, 0)
+	_ok("itens de vestir valem na hora", s.dano_a_mais(h) == antes[0] + 27.0 and h.vida_max == antes[1] + 550.0)
+	j.get_node("%Item").pressed.emit()
+	i = s.itens.back()
+	_por(s, h, i.x, i.z)
+	s.ordenar(h, {t = "recolher", id = i.id, x = i.x, z = i.z})
+	_passos(j, 2.0)
+	_ok("com a bolsa cheia, o item fica no chão", i in s.itens and h.itens.size() == Item.VAGAS)
+	h.itens.clear()
+	h.guardar("scroll", 1)
+	_passos(j, Item.RECARGA)
+	await _espera(0.3)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(j.get_node("%Bolsa").get_child(0)))
+	_ok("pergaminho cura", h.itens.is_empty())
+	c.selecionar([])
+	await process_frame
+
+
+func _por(s: Partida, u: Unidade, x: float, z: float) -> void:
+	var p := s.caminhos.livre_perto(x, z)
+	u.x = p[0]
+	u.z = p[1]
+	s.ordenar(u, {t = "parar"})
 
 
 ## Ergue pelo cartão a construção de uma posição da lista, com cliques de verdade.
@@ -735,6 +844,8 @@ func _tropas(j: Node) -> void:
 	await process_frame
 	_ok("retângulo pega tropas, não construções", c.selecionadas().size() > 10 and c.selecionadas().all(func(u: Unidade) -> bool: return not u.f.predio))
 	await _toque(KEY_QUOTELEFT)
+	# Conta de novo: quem luta com criaturas pode cair ou invocar.
+	soldados = sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and not u.f.predio and not u.f.trabalhador)
 	_ok("tecla do exército inteiro", c.selecionadas().size() == soldados.size())
 
 	await _toque(KEY_2, "alt")
@@ -785,9 +896,16 @@ func _tropas(j: Node) -> void:
 	await _clicar(MOUSE_BUTTON_RIGHT, mm.global_position + mm.size * 0.5)
 	_ok("ordem pelo minimapa", arqueira.ordem.get("t") == "mover")
 
-	var rival: Unidade = rivais[0]
-	j.camera.pular(Vector2(rival.x, rival.z))
-	await _espera(0.3)
+	# Um rival bem à vista: ele pode estar caçando criaturas, com uma delas na frente.
+	var rival: Unidade = null
+	for r: Unidade in rivais:
+		if r.vida <= 0.0 or r.escondida:
+			continue
+		j.camera.pular(Vector2(r.x, r.z))
+		await _espera(0.2)
+		if t.apontar(_na_tela(j, r)) == r:
+			rival = r
+			break
 	await _clicar(MOUSE_BUTTON_RIGHT, _na_tela(j, rival))
 	_ok("botão direito no inimigo ataca", arqueira.ordem.get("t") == "atacar" and sim.pegar(arqueira.ordem.id).dono == Tropas.RIVAL)
 	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, rival))

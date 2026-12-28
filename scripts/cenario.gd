@@ -24,6 +24,7 @@ const PRESENTE := 500
 var fortaleza: Construcao ## A primeira do jogador.
 var base: Vector2
 var base_rival: Vector2
+var _proximo_item := 0 ## Do botão de teste.
 
 
 func comecar(dificuldade: int) -> void:
@@ -50,6 +51,7 @@ static func preparar(dados: GeradorMapa.Mapa, povos: Array[String], para_jogar: 
 	for lado in 2:
 		s.jogadores[lado].povo = povos[lado]
 		s.por_base(lado, bases[lado])
+	s.por_acampamentos()
 	if not para_jogar:
 		for lado in 2:
 			s.por_ia(lado, 2)
@@ -103,6 +105,13 @@ func dar_experiencia() -> void:
 	for h in tropas.sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and u.f.heroi):
 		if h.nivel < Heroi.NIVEL_MAXIMO:
 			tropas.sim.ganhar_experiencia(h, Habilidade.experiencia(h.nivel) - h.experiencia)
+
+
+## Deixa cair na frente da base um item de cada vez, em ordem, para experimentar todos.
+func dar_item() -> void:
+	var p := _na_frente(base, base + Vector2(randf_range(-0.6, 0.6), 1))
+	tropas.sim.por_item(Item.todos()[_proximo_item], p.x, p.y)
+	_proximo_item = (_proximo_item + 1) % Item.todos().size()
 
 
 ## Põe uma tropa na base rival e manda a IA atacar já, com tudo o que tiver.

@@ -1,6 +1,6 @@
 class_name IA
-## Joga por um lado, com qualquer povo: economia, ordem de construção, recrutamento e ondas de ataque. Segue ai.js, do
-## jogo web, sem a parte dos acampamentos neutros e dos itens, que ainda não existem aqui.
+## Joga por um lado, com qualquer povo: economia, ordem de construção, recrutamento, caça às criaturas neutras e ondas de ataque. Segue ai.js, do
+## jogo web.
 ## testes/comparar_partidas.gd confere uma com a outra.
 
 ## Perfil de cada dificuldade.
@@ -19,6 +19,7 @@ class Nivel:
 	var herois: int
 	var distracao: float ## Chance de deixar passar a hora de usar uma habilidade.
 	var recua_ferido: bool ## Herói quase sem vida volta para casa.
+	var descanso: float ## Segundos entre um acampamento neutro e outro.
 
 	func _init(a: Array) -> void:
 		renda = a[0]
@@ -35,12 +36,13 @@ class Nivel:
 		herois = a[11]
 		distracao = a[12]
 		recua_ferido = a[13]
+		descanso = a[14]
 
 ## Fácil, Normal e Difícil.
 static var NIVEIS: Array[Nivel] = [
-	Nivel.new([0.55, 60, 1.7, 8, [250.0, 50.0], 660.0, 210.0, [700.0, 950.0, 1300.0, 1700.0], 9, 1, 1e9, 1, 0.6, false]),
-	Nivel.new([0.7, 36, 1.3, 10, [350.0, 65.0], 510.0, 150.0, [900.0, 1300.0, 1800.0, 2400.0], 5, 2, 960.0, 2, 0.3, true]),
-	Nivel.new([1.3, 14, 1.0, 10, [1e9, 0.0], 250.0, 25.0, [1250.0, 2500.0, 3900.0, 5200.0], 2, 4, 380.0, 3, 0.1, true]),
+	Nivel.new([0.55, 60, 1.7, 8, [250.0, 50.0], 660.0, 210.0, [700.0, 950.0, 1300.0, 1700.0], 9, 1, 1e9, 1, 0.6, false, 90.0]),
+	Nivel.new([0.7, 36, 1.3, 10, [350.0, 65.0], 510.0, 150.0, [900.0, 1300.0, 1800.0, 2400.0], 5, 2, 960.0, 2, 0.3, true, 40.0]),
+	Nivel.new([1.3, 14, 1.0, 10, [1e9, 0.0], 250.0, 25.0, [1250.0, 2500.0, 3900.0, 5200.0], 2, 4, 380.0, 3, 0.1, true, 8.0]),
 ]
 
 ## O jeito de cada povo.
@@ -68,6 +70,7 @@ static var JEITOS := {
 }
 const PODER_INVOCADA := 90.0
 const PASSOS_DO_HEROI := 8 ## Entre uma decisão dos heróis e outra, em qualquer dificuldade.
+const PODER_PARA_CACAR := [380.0, 620.0, 950.0, 1700.0, 2900.0] ## Exército que cada tipo de acampamento pede.
 const NUNCA := -1e9
 const N := GeradorMapa.N
 
@@ -90,7 +93,7 @@ var s: Partida
 var dono: int
 var nivel: Nivel
 var jeito: Jeito
-var estado := "reunir" ## Ou "atacar".
+var estado := "reunir" ## Ou "cacar", ou "atacar".
 var onda := 0
 var _j: Jogador
 var _casa: Vector2
@@ -100,6 +103,9 @@ var _atacada_em := NUNCA ## Última vez que a base apanhou, e de onde veio o gol
 var _agressor_x := 0.0 # floats soltos: os de Vector2 têm só 32 bits
 var _agressor_z := 0.0
 var _alvo := Vector2.ZERO
+var _caca: Simulacao.Acampamento
+var _cacando_desde := 0.0
+var _cacar_em := 0.0 ## Antes disto, não procura outro acampamento.
 var _poder_ao_sair := 0.0
 var _saiu_em := 0.0
 
@@ -518,9 +524,10 @@ func _exercito(r: Retrato) -> void:
 	var us: Array[Unidade] = r.tropas.filter(func(u: Unidade) -> bool: return not u.f.invocada or u.some_em > 5.0)
 	if us.is_empty():
 		return
-	for u in r.tropas:
-		if u.f.heroi:
-			_ensinar(u as Heroi)
+	var herois: Array[Unidade] = r.tropas.filter(func(u: Unidade) -> bool: return u.f.heroi)
+	for h: Heroi in herois:
+		_cuidar_dos_itens(h)
+		_ensinar(h)
 	var t := s.tempo
 	var dx := N / 2.0 - _casa.x
 	var dz := N / 2.0 - _casa.y
@@ -532,26 +539,47 @@ func _exercito(r: Retrato) -> void:
 		meio += Vector2(u.x, u.z) / us.size()
 	var forca := poder(us)
 
+	if estado != "atacar" and t - _atacada_em < 7.0:
+		if s._dist(_agressor_x, _agressor_z, meio.x, meio.y) > 4.0:
+			_mandar(us, _agressor_x, _agressor_z)
+		estado = "reunir"
+		return
 	if estado == "reunir":
-		if t - _atacada_em < 7.0:
-			if s._dist(_agressor_x, _agressor_z, meio.x, meio.y) > 4.0:
-				_mandar(us, _agressor_x, _agressor_z)
-			return
 		var juntos := us.filter(func(u: Unidade) -> bool: return s._dist(u.x, u.z, rx, rz) < 14.0).size() > us.size() * 0.7
 		if (forca > nivel.poder[mini(3, onda)] * jeito.paciencia or _j.suprimento > 88) and t > nivel.primeiro and t > _espera_ate and juntos:
 			var b := _alvo_perto(_casa)
 			if b:
 				_marchar(us, b)
 				return
+		if herois and t > 90.0 and t > _cacar_em and herois[0].vida > herois[0].vida_max * 0.6:
+			_caca = _acampamento_fraco(forca)
+			if _caca:
+				estado = "cacar"
+				_cacando_desde = t
+				_mandar(us, _caca.x, _caca.z, "avancar", true)
+				return
+			_cacar_em = t + 20.0
 		if not juntos:
 			_mandar(us, rx, rz)
+		return
+	if estado == "cacar":
+		var acabou := not s.perto(_caca.x, _caca.z, 9.0).any(func(e: Unidade) -> bool: return e.dono == Simulacao.NEUTRO)
+		var demorou := t - _cacando_desde > 75.0
+		var unidos: Array[Unidade] = us.filter(func(u: Unidade) -> bool: return s._dist(u.x, u.z, meio.x, meio.y) < 15.0)
+		if not (acabou and s._dist(meio.x, meio.y, _caca.x, _caca.z) < 9.0) and not demorou and poder(unidos) >= 260.0:
+			_mandar(us, _caca.x, _caca.z)
+			return
+		estado = "reunir"
+		_cacar_em = t + nivel.descanso
+		if demorou:
+			_mandar(us, rx, rz, "mover", true)
 		return
 
 	if t - _atacada_em < 5.0 and meio.distance_to(_casa) < 45.0 and forca > 0.0:
 		estado = "reunir"
 		_mandar(us, _agressor_x, _agressor_z, "avancar", true)
 		return
-	var inimigos := s.perto(meio.x, meio.y, 14.0).filter(func(e: Unidade) -> bool: return e.dono != dono and not e.f.predio and not e.f.trabalhador)
+	var inimigos := s.perto(meio.x, meio.y, 14.0).filter(func(e: Unidade) -> bool: return e.dono != dono and e.dono != Simulacao.NEUTRO and not e.f.predio and not e.f.trabalhador)
 	if forca < _poder_ao_sair * 0.33 or (poder(inimigos) > forca * 2.1 and forca < _poder_ao_sair * 0.7) or (onda <= nivel.recuam and t - _saiu_em > 80.0 + onda * 45.0):
 		estado = "reunir"
 		_espera_ate = t + nivel.tregua
@@ -582,6 +610,18 @@ func atacar_ja() -> void:
 		_marchar(us, b)
 
 
+## Acampamento mais próximo de casa que o exército consegue vencer.
+func _acampamento_fraco(forca: float) -> Simulacao.Acampamento:
+	var melhor: Simulacao.Acampamento = null
+	var menor := 48.0
+	for a in s.acampamentos:
+		var d := s._dist(a.x, a.z, _casa.x, _casa.y)
+		if a.restam > 0 and forca >= PODER_PARA_CACAR[a.tipo] and d < menor:
+			menor = d
+			melhor = a
+	return melhor
+
+
 ## Manda ao ponto quem ainda não está indo para lá; "todos" refaz até as ordens iguais.
 func _mandar(us: Array[Unidade], x: float, z: float, o_que := "avancar", todos := false) -> void:
 	var quem: Array[Unidade] = us.filter(func(u: Unidade) -> bool: return todos or u.ordem.get("t") != o_que or s._dist(u.ordem.x, u.ordem.z, x, z) > 7.0)
@@ -604,6 +644,22 @@ func _alvo_perto(p: Vector2) -> Construcao:
 
 
 # ---- heróis ----
+
+## Pega o que caiu por perto, se não está lutando, e usa os itens de cura na hora do aperto.
+func _cuidar_dos_itens(h: Heroi) -> void:
+	if h.itens.size() < Item.VAGAS and not s.em_combate(h):
+		for i in s.itens:
+			if s._dist(i.x, i.z, h.x, h.z) < 14.0:
+				s.ordenar(h, {t = "recolher", id = i.id, x = i.x, z = i.z})
+				break
+	var luta := s.em_combate(h)
+	for n in h.itens.size():
+		if n < h.itens.size():
+			match h.itens[n].tipo:
+				"potion" when h.vida < h.vida_max * 0.4: s.usar_item(h, n)
+				"mana" when luta and h.mana < h.mana_max * 0.25: s.usar_item(h, n)
+				"scroll" when luta and h.vida < h.vida_max * 0.6: s.usar_item(h, n)
+
 
 ## Gasta os pontos: a suprema assim que pode e, das outras, a de menor nível.
 func _ensinar(h: Heroi) -> void:
@@ -643,7 +699,7 @@ func _guiar_herois() -> void:
 func _aproveitar(h: Heroi, k: String, q: Habilidade) -> bool:
 	match q.uso:
 		"inimigo":
-			var t := s._melhor(h, q.alcance + 1.0, _e_tropa_inimiga,
+			var t := s._melhor(h, q.alcance + 1.0, _visa.bind(h),
 				func(e: Unidade) -> float: return (-50.0 if e.f.heroi else 0.0) + e.vida * 0.02 + s.vao(h, e))
 			if not t or t.vida <= 80.0:
 				return false
@@ -651,12 +707,12 @@ func _aproveitar(h: Heroi, k: String, q: Habilidade) -> bool:
 			h.fila = [{t = "avancar", x = t.x, z = t.z}]
 			return true
 		"em_volta":
-			if _contar(h.x, h.z, q.raio * 0.85) < (6 if q.suprema else 3):
+			if _contar(h.x, h.z, q.raio * 0.85, h) < (6 if q.suprema else 3):
 				return false
 		"luta":
 			if not s.em_combate(h) or not s._inimigo_perto(h, 9.0):
 				return false
-			if s.perto(h.x, h.z, 10.0).filter(_e_tropa_inimiga).size() < (5 if q.suprema else 1):
+			if s.perto(h.x, h.z, 10.0).filter(_visa.bind(h)).size() < (5 if q.suprema else 1):
 				return false
 		"aliados":
 			var feridos := s.perto(h.x, h.z, 8.0).filter(func(e: Unidade) -> bool: return e.dono == dono and not e.f.predio and e.vida < e.vida_max * 0.7)
@@ -666,7 +722,7 @@ func _aproveitar(h: Heroi, k: String, q: Habilidade) -> bool:
 			var melhor: Unidade = null
 			var mais := 0
 			for e in s.perto(h.x, h.z, q.alcance + 1.0):
-				if _e_tropa_inimiga(e):
+				if _visa(e, h):
 					var n := _contar(e.x, e.z, q.raio * 0.8)
 					if n > mais:
 						mais = n
@@ -681,14 +737,15 @@ func _aproveitar(h: Heroi, k: String, q: Habilidade) -> bool:
 	return true
 
 
-func _e_tropa_inimiga(e: Unidade) -> bool:
-	return e.dono != dono and not e.f.predio
+## Tropa que vale uma habilidade. Criaturas neutras, só depois de provocadas.
+func _visa(e: Unidade, h: Heroi) -> bool:
+	return e.dono != dono and not e.f.predio and not s.pacifica(h, e)
 
 
-## Tropas inimigas em volta de um ponto. Herói vale por duas.
-func _contar(x: float, z: float, r: float) -> int:
+## Tropas inimigas em volta de um ponto. Herói vale por duas. Com "h", só as que ele visaria.
+func _contar(x: float, z: float, r: float, h: Heroi = null) -> int:
 	var n := 0
 	for e in s.perto(x, z, r):
-		if _e_tropa_inimiga(e):
+		if _visa(e, h) if h else e.dono != dono and not e.f.predio:
 			n += 2 if e.f.heroi else 1
 	return n

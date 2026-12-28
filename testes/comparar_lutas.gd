@@ -13,7 +13,7 @@ func _init() -> void:
 	var erros := 0
 	var o_que := OS.get_cmdline_user_args()
 	for l in j.lutas if "placares" not in o_que else []:
-		var s := _montar(int(l.semente), l.a, l.b, int(l.melhoria))
+		var s := _montar(int(l.semente), l.a, l.b, int(l.melhoria), int(l.acampamento), l.itens)
 		var quando := 0
 		var maior := 0.0
 		for seg in l.fotos.size():
@@ -27,6 +27,9 @@ func _init() -> void:
 			if not igual or maior > 1e-4:
 				quando = seg + 1
 				break
+		if l.acampamento >= 0 and s.itens.map(func(i: Simulacao.ItemNoChao) -> String: return i.tipo) != l.caiu:
+			quando = l.fotos.size()
+			print("  caiu outro item")
 		print("luta %d: %s" % [l.semente, "igual por %d s (maior diferença %.7f)" % [l.fotos.size(), maior] if not quando else "DIVERGE no segundo %d (%.4f)" % [quando, maior]])
 		erros += 1 if quando else 0
 	for p in j.placares if "lutas" not in o_que else []:
@@ -75,10 +78,10 @@ func _segundo(s: Simulacao) -> void:
 		u.fila = [{t = "avancar", x = t.x, z = t.z}]
 
 
-func _montar(semente: int, a: Array, b: Array, melhoria: int) -> Simulacao:
+func _montar(semente: int, a: Array, b: Array, melhoria: int, acampamento := -1, itens := []) -> Simulacao:
 	var s := Simulacao.new(mapa, semente)
 	for lado in 2:
-		s.jogadores[lado].povo = Ficha.de([a, b][lado][0]).povo
+		s.jogadores[lado].povo = Ficha.de([a, b][lado][0]).povo if [a, b][lado] else "h"
 		s.jogadores[lado].melhorias[2] = melhoria
 	var bx: float = mapa.bases[0][0]
 	var bz: float = mapa.bases[0][1]
@@ -92,6 +95,10 @@ func _montar(semente: int, a: Array, b: Array, melhoria: int) -> Simulacao:
 	for u: Unidade in s.unidades.values():
 		if u.f.heroi:
 			_preparar(s, u as Heroi)
+			for k: String in itens:
+				(u as Heroi).guardar(k, Item.de(k).cargas)
+	if acampamento >= 0:
+		s.por_acampamento(bx, bz + 5.0, acampamento)
 	s.ordenar_grupo(times[0], "avancar", bx, bz + 5.0)
 	s.ordenar_grupo(times[1], "avancar", bx, bz - 5.0)
 	return s

@@ -21,11 +21,13 @@ func comecar(tropas: Tropas) -> void:
 	tropas.sim.avisou.connect(_avisou)
 	tropas.sim.sob_ataque.connect(_sob_ataque)
 	tropas.sim.subiu_de_nivel.connect(func(h: Heroi) -> void: _avisou(h.dono, "HEROI_SUBIU", {n = h.tipo, nivel = h.nivel}, true))
+	tropas.sim.recolheu.connect(func(h: Heroi, i: Simulacao.ItemNoChao) -> void: _avisou(h.dono, "ITEM_RECEBIDO", {n = h.tipo, item = "ITEM_" + i.tipo}, true))
+	tropas.sim.bolsa_cheia.connect(func(h: Heroi) -> void: _avisou(h.dono, "BOLSA_CHEIA", {n = h.tipo}, false))
 
 
 func _avisou(dono: int, chave: String, dados: Dictionary, bom: bool) -> void:
 	if dono == Tropas.JOGADOR:
-		mostrar(tr(chave).format({n = tr(dados.get("n", "")), altar = tr(dados.get("altar", "")), nivel = dados.get("nivel", 0)}), BOM if bom else RUIM)
+		mostrar(tr(chave).format({n = tr(dados.get("n", "")), altar = tr(dados.get("altar", "")), item = tr(dados.get("item", "")), nivel = dados.get("nivel", 0)}), BOM if bom else RUIM)
 
 
 func mostrar(texto: String, cor: Color) -> void:

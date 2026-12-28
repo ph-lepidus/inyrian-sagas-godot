@@ -122,6 +122,31 @@ tropas = NodePath("../../Tropas")
 efeitos = NodePath("../../Efeitos")
 camera = NodePath("../../Camera")
 
+[node name="DicaDoItem" type="PanelContainer" parent="Interface"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+theme = ExtResource("7")
+
+[node name="Linhas" type="VBoxContainer" parent="Interface/DicaDoItem"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="NomeDoItem" type="Label" parent="Interface/DicaDoItem/Linhas"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.8, 0.45, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="EfeitoDoItem" type="Label" parent="Interface/DicaDoItem/Linhas"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.87, 0.92, 1)
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+
 [node name="Topo" type="HBoxContainer" parent="Interface" groups=["jogo"]]
 visible = false
 offset_left = 16.0
@@ -204,6 +229,13 @@ layout_mode = 2
 focus_mode = 0
 text = "EXPERIENCIA"
 tooltip_text = "EXPERIENCIA_DICA"
+
+[node name="Item" type="Button" parent="Interface/Esquerda/PainelTeste/Lista"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "CAIR_ITEM"
+tooltip_text = "CAIR_ITEM_DICA"
 
 [node name="Ataque" type="Button" parent="Interface/Esquerda/PainelTeste/Lista"]
 unique_name_in_owner = true
@@ -443,6 +475,12 @@ auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
+
+[node name="Bolsa" type="HBoxContainer" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
 
 [node name="Descricao" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
 unique_name_in_owner = true

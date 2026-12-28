@@ -6,7 +6,7 @@ signal fechou
 signal pediu_menu
 signal pediu_tela_cheia
 
-const AJUDA := ["SELECIONAR", "BOTAO_DIREITO", "TECLAS", "FILA", "GRUPOS", "HEROIS", "CAMERA", "BASE"]
+const AJUDA := ["SELECIONAR", "BOTAO_DIREITO", "TECLAS", "FILA", "GRUPOS", "HEROIS", "CRIATURAS", "CAMERA", "BASE"]
 
 var _ao_voltar := Callable() ## O que Esc faz, ou vazio se não há para onde voltar.
 
@@ -34,7 +34,7 @@ func ajuda(volta := fechar) -> void:
 		_celula("AJUDA_" + a, Color(0.95, 0.8, 0.45))
 		var r := _celula("AJUDA_%s_D" % a, Color(0.88, 0.9, 0.94))
 		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		r.custom_minimum_size.x = 520
+		r.custom_minimum_size.x = 600
 	_botao("VOLTAR", volta)
 
 
@@ -45,7 +45,7 @@ func fim(s: Partida) -> void:
 	%Tabela.columns = 7
 	for c in ["", "TREINADAS", "ABATES", "PERDAS", "ARRASADAS", "OURO", "MADEIRA"]:
 		_celula(c, Color(0.95, 0.8, 0.45))
-	for i in s.jogadores.size():
+	for i in Partida.LADOS:
 		var j := s.jogadores[i]
 		_celula(nome_do_lado(s, i), Color.WHITE)
 		for n in [j.treinadas, j.abates, j.perdas, j.destruidas, j.ouro_colhido, j.madeira_colhida]:

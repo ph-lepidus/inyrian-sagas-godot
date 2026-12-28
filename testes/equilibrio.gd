@@ -38,6 +38,7 @@ func _jogar(semente: int, povos: String, dificuldade: int) -> Partida:
 		s.jogadores[i].povo = povos[i]
 		s.por_base(i, bases[i])
 		s.por_ia(i, dificuldade)
+	s.por_acampamentos()
 	s.em_disputa = true
 	while s.vencedor < 0 and s.tempo < LIMITE:
 		s.passo()

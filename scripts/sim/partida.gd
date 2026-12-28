@@ -14,6 +14,7 @@ signal sob_ataque(t: Unidade)
 signal terminou(vencedor: int)
 signal chegou(h: Heroi) ## Convocado ou de volta pelo altar.
 
+const LADOS := 2
 const POR_VIAGEM := 10
 const FILA_MAXIMA := 6
 const DEVOLUCAO_DE_OBRA := 0.75
@@ -35,14 +36,14 @@ func passo() -> void:
 
 ## Quem perdeu a última construção sai da partida, com tudo o que ainda tinha.
 func _conferir_fim() -> void:
-	for i in jogadores.size():
+	for i in LADOS:
 		if not jogadores[i].vivo or not construcoes(i).is_empty():
 			continue
 		jogadores[i].vivo = false
 		for u: Unidade in unidades.values():
 			if u.dono == i:
 				matar(u)
-	var vivos := range(jogadores.size()).filter(func(i: int) -> bool: return jogadores[i].vivo)
+	var vivos := range(LADOS).filter(func(i: int) -> bool: return jogadores[i].vivo)
 	if vivos.size() < 2:
 		em_disputa = false
 		vencedor = vivos[0] if vivos else -1
@@ -118,6 +119,15 @@ func por_minas() -> void:
 	for l in [mapa.minas, mapa.expansoes, mapa.meios, [[GeradorMapa.CENTRO, GeradorMapa.CENTRO]]]:
 		for p in l:
 			criar_mina(roundf(p[0]), roundf(p[1]), 9000 if l == mapa.meios else 11000 if l.size() > 1 else 20000)
+
+
+## Criaturas neutras perto das bases, nas expansões, no meio do caminho, nos cantos e no centro. Vem
+## depois das bases, como no jogo web.
+func por_acampamentos() -> void:
+	var lugares := [mapa.pequenos, mapa.expansoes, mapa.meios, mapa.distantes, [[GeradorMapa.CENTRO, GeradorMapa.CENTRO]]]
+	for tipo in lugares.size():
+		for p in lugares[tipo]:
+			por_acampamento(p[0], p[1], tipo)
 
 
 ## Começo de um lado: a fortaleza e cinco trabalhadores, quatro no ouro e um na madeira.
@@ -287,6 +297,8 @@ func pode_construir(tipo: String, dono: int, x: float, z: float) -> bool:
 		for m: Mina in minas.values():
 			if maxf(absf(m.x - x), absf(m.z - z)) < 7.0:
 				return false
+	if itens.any(func(i: ItemNoChao) -> bool: return absf(i.x - x) < f.lado / 2.0 and absf(i.z - z) < f.lado / 2.0):
+		return false
 	return not perto(x, z, f.lado / 2.0 + 0.2).any(func(e: Unidade) -> bool: return not e.f.predio and e.dono != dono and not e.f.voa)
 
 
@@ -295,7 +307,7 @@ func pode_construir(tipo: String, dono: int, x: float, z: float) -> bool:
 func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade, aos_poucos := false) -> float:
 	if de and de.dono != t.dono and t.vida > 0.0:
 		sob_ataque.emit(t)
-		if jogadores[t.dono].ia:
+		if jogadores[t.dono].ia and de.dono != NEUTRO:
 			jogadores[t.dono].ia.apanhou(t, de)
 	return super(t, a, tipo_dano, de, aos_poucos)
 

@@ -3,6 +3,8 @@ extends Control
 ## Mapa pequeno: mostra o relevo, as tropas e o pedaço à vista. Clicar ou arrastar leva a câmera;
 ## o botão direito dá ordens.
 
+const COR_DO_ACAMPAMENTO := [Color(0.66, 0.88, 0.38), Color(1, 0.84, 0.35), Color(1, 0.84, 0.35), Color(1, 0.6, 0.29), Color(1, 0.35, 0.23)] ## Dos lobos à serpente: quanto mais vermelho, mais forte.
+
 @export var camera: CameraRTS
 @export var comando: Comando
 @export var tropas: Tropas
@@ -52,8 +54,12 @@ func _draw() -> void:
 			return Color(v.x, v.y, v.z).lightened(0.25))
 		for m: Mina in tropas.sim.minas.values():
 			draw_rect(Rect2(Vector2(m.x, m.z) * k - Vector2(3, 3), Vector2(6, 6)), Color(1.0, 0.82, 0.3))
+		for a in tropas.sim.acampamentos:
+			if a.restam > 0:
+				draw_circle(Vector2(a.x, a.z) * k, 4.5, Color.BLACK)
+				draw_circle(Vector2(a.x, a.z) * k, 3.5, COR_DO_ACAMPAMENTO[a.tipo])
 		for u: Unidade in tropas.sim.unidades.values():
-			if u.escondida:
+			if u.escondida or u.dono == Simulacao.NEUTRO:
 				continue
 			var c: Color = cores[u.dono]
 			var lado := Vector2.ONE * (7.0 if u.f.heroi else 4.0 + u.f.lado * 1.4)

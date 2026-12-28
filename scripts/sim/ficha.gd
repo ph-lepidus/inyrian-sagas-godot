@@ -4,7 +4,7 @@ class_name Ficha
 ## equilíbrio.
 
 var tipo: String
-var povo: String ## h Varograd, a Dorchaion, o Nogoons, v Velachia.
+var povo: String ## h Varograd, a Dorchaion, o Nogoons, v Velachia; vazio para criaturas neutras.
 var vida: float
 var dano_min: float
 var dano_max: float
@@ -31,6 +31,7 @@ var regenera := 0.35 ## Vida por segundo.
 var roubo_de_vida: float ## Parte do dano que vira vida.
 var heroi: bool
 var habilidades: Array ## Dos heróis, a suprema por último.
+var nivel_de_criatura: int ## Das neutras, de 1 a 9: quanto valem em ouro e experiência.
 var saque: int ## Ouro por inimigo derrubado.
 var atordoa: float ## Chance de atordoar a cada golpe.
 var cabeca := 1.7 ## Altura da cabeça, para o retrato.

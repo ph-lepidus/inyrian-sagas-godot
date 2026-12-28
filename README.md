@@ -9,18 +9,18 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 3. **Economia:** trabalhadores, recursos e construções (aprovada)
 4. **Partida completa:** IA inimiga, vitória e derrota (aprovada)
 5. **Os quatro povos:** Dorchaion, Nogoons e Velachia, ainda sem heróis (aprovada)
-6. **Heróis e altar:** dois heróis por povo, com experiência, níveis e habilidades (esta etapa)
+6. **Heróis e altar:** dois heróis por povo, com experiência, níveis e habilidades (aprovada)
+7. **Criaturas neutras e itens:** acampamentos pelo mapa e uma bolsa para cada herói (esta etapa)
 
-## O que há na etapa 6
+## O que há na etapa 7
 
-- Cada povo ergue um altar e chama dois heróis. O primeiro é de graça.
-- Heróis ganham experiência nas lutas por perto e sobem até o nível 10. A cada nível aprendem uma habilidade, ou melhoram uma que já têm.
-- São 32 habilidades, com os mesmos números, alcances e recargas do jogo web, cada uma com o próprio efeito na tela.
-- Herói que cai renasce no altar, por um preço que cresce com o nível.
-- Os retratos dos heróis ficam embaixo do botão Menu, com vida, mana e pontos para gastar.
-- A IA também ergue o altar, chama heróis, aprende e usa as habilidades.
-- O **modo de teste** ganhou um botão que dá experiência aos heróis.
-- Ficam para depois: itens, criaturas neutras, névoa de guerra, sons e salvar a partida.
+- Acampamentos de criaturas neutras pelo mapa, dos lobos à Serpente do Gelo Antigo. Elas só brigam se forem atacadas, e voltam para casa se a briga se afasta.
+- As criaturas dão ouro e experiência. O acampamento vencido deixa um item, melhor quanto mais forte ele era.
+- São nove itens: três de usar (poções e pergaminho) e seis que valem enquanto estão na bolsa. Cada herói leva até seis e continua com eles depois de renascer.
+- A bolsa aparece no painel do herói só quando há algum item. No minimapa, cada acampamento é um ponto: quanto mais vermelho, mais forte.
+- A IA também caça criaturas, recolhe itens e usa as poções.
+- O **modo de teste** ganhou um botão que solta um item perto da base, um diferente a cada vez.
+- Ficam para depois: névoa de guerra, sons e salvar a partida.
 
 ## Controles
 
@@ -40,6 +40,9 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 | Usar habilidade do herói | Q, W, E e R; se ela pede alvo, clique nele |
 | Aprender habilidade | V e a letra da habilidade |
 | Alternar entre os heróis selecionados | Tab |
+| Pegar um item do chão | Botão direito no item, com um herói selecionado |
+| Usar um item da bolsa | Clique nele, ou 1 a 6 do teclado numérico |
+| Atacar um acampamento | Botão direito na criatura, ou A e clique no acampamento |
 | Avançar atacando | A e clique |
 | Parar / manter posição | S / D |
 | Patrulhar | F e clique |
@@ -71,7 +74,7 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 
 - `scripts/`: o código. `gerador_mapa.gd` faz as contas do mapa e `mapa.gd` monta a cena.
 - `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia e do fim da partida; `ia.gd`, do inimigo.
-- `dados/`: os números das tropas e construções, copiados do jogo web pela mesma ferramenta que gera os modelos.
+- `dados/`: os números das tropas, construções, habilidades e itens, copiados do jogo web pela mesma ferramenta que gera os modelos.
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.
 - `modelos/`, `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
 - `textos/textos.csv`: todos os textos, nos três idiomas.

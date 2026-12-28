@@ -18,10 +18,15 @@ signal invocou(u: Unidade, quem: Unidade, cadaver: int) ## cadaver é o id do mo
 signal usou(u: Heroi, habilidade: String, de: Vector2, x: float, z: float, alvo: Unidade) ## "de" é onde o herói estava.
 signal explodiu(q: Zona, x: float, z: float)
 signal subiu_de_nivel(h: Heroi)
-signal saqueou(u: Unidade, vitima: Unidade)
+signal saqueou(u: Unidade, vitima: Unidade, ouro: int) ## Ouro de quem saqueia ou por uma criatura neutra.
+signal caiu_item(i: ItemNoChao)
+signal recolheu(h: Heroi, i: ItemNoChao)
+signal bolsa_cheia(h: Heroi)
+signal usou_item(h: Heroi, tipo: String)
 
 const DT := 0.05
 const N := GeradorMapa.N
+const NEUTRO := 2 ## Dono das criaturas neutras, depois dos dois lados.
 const LADO := 32 ## Casas da grade de vizinhança, com 4 unidades de lado cada.
 
 class Projetil:
@@ -69,6 +74,20 @@ class Zona:
 	var intervalo: float
 	var proximo: float ## Segundos até o próximo pulso.
 
+## Criaturas que guardam um lugar do mapa.
+class Acampamento:
+	var x: float
+	var z: float
+	var tipo: int ## De 0, lobos, a 4, a serpente do centro.
+	var restam: int ## Criaturas vivas.
+
+class ItemNoChao:
+	var id: int
+	var tipo: String
+	var x: float
+	var z: float
+	var cargas: int
+
 ## Velocidade e altura do arco de cada projétil.
 const VOO := {arrow = [22.0, 1.1], bullet = [40.0, 0.0], star = [14.0, 0.0], ice = [15.0, 0.0], wisp = [12.0, 0.5], rock = [12.0, 5.0],
 	spear = [17.0, 1.2], moon = [15.0, 0.0], fire = [13.0, 0.3], skull = [13.0, 0.0], bomb = [11.0, 3.0], ball = [24.0, 2.0],
@@ -78,12 +97,15 @@ const MAGIAS := {heal = [14.0, 1.6, 7.0], frost = [45.0, 7.0, 7.0], wisp = [60.0
 	raise = [65.0, 7.0, 8.0], frenzy = [35.0, 3.0, 7.5], imp = [80.0, 12.0, 0.0], alch = [60.0, 9.0, 7.0]}
 const ALTURA_DO_VOO := 2.2
 const ALCANCE_DA_EXPERIENCIA := 16.0
+const NIVEL_SEM_EXPERIENCIA := 6 ## A partir dele, criaturas neutras não ensinam mais nada.
 
 var mapa: GeradorMapa.Mapa
 var caminhos: Caminhos
 var sorteio: GeradorMapa.Sorteio
 var unidades := {} ## id -> Unidade ou Construcao, na ordem em que nasceram.
-var jogadores: Array[Jogador] = [Jogador.new(), Jogador.new()]
+var jogadores: Array[Jogador] = [Jogador.new(), Jogador.new(), Jogador.new()] ## Os dois lados e o das criaturas neutras, que não joga.
+var acampamentos: Array[Acampamento] = []
+var itens: Array[ItemNoChao] = []
 var projeteis: Array[Projetil] = []
 var cadaveres: Array[Cadaver] = []
 var zonas: Array[Zona] = []
@@ -139,6 +161,24 @@ func melhoria_propria(u: Unidade) -> void:
 				u.alcance_extra = 1.0
 				u.ritmo_extra = 0.12
 	# O Pacto Abissal dos nogoons muda só o que os bruxos invocam: ver _invocar_demonio.
+
+
+## As criaturas ficam em roda, viradas para fora.
+func por_acampamento(x: float, z: float, tipo: int) -> void:
+	var a := Acampamento.new()
+	a.x = x
+	a.z = z
+	a.tipo = tipo
+	var quais := Item.criaturas(tipo)
+	a.restam = quais.size()
+	var r := 3.6 if tipo > 2 else 3.2
+	for i in quais.size():
+		var an := float(i) / quais.size() * TAU
+		var p := caminhos.livre_perto(x + cos(an) * r, z + sin(an) * r)
+		var u := criar(quais[i], NEUTRO, p[0], p[1])
+		u.acampamento = acampamentos.size()
+		u.giro = PI / 2.0 - an
+	acampamentos.append(a)
 
 
 ## Põe em campo uma tropa que some depois de um tempo.
@@ -223,7 +263,7 @@ func armadura(e: Unidade) -> float:
 	if e.f.predio:
 		return e.f.armadura
 	var a: float = e.f.armadura + jogadores[e.dono].melhorias[1] * 2.0 + e.soma("armadura")
-	return a + ((e as Heroi).nivel - 1) * 0.5 if e.f.heroi else a
+	return a + ((e as Heroi).nivel - 1) * 0.5 + e.dos_itens("armadura") if e.f.heroi else a
 
 
 func fator_ataque(u: Unidade) -> float:
@@ -232,13 +272,22 @@ func fator_ataque(u: Unidade) -> float:
 	return (1.0 + jogadores[u.dono].melhorias[0] * 0.12) * (1.0 + u.soma("dano") + (u.soma("dano_de_tiro") if u.f.a_distancia else 0.0)) * u.forca
 
 
-## Dano que o nível soma ao dos golpes de um herói.
-func dano_do_nivel(u: Unidade) -> float:
-	return ((u as Heroi).nivel - 1) * Heroi.DANO_POR_NIVEL if u.f.heroi else 0.0
+## Dano que o nível e os itens somam ao dos golpes de um herói.
+func dano_a_mais(u: Unidade) -> float:
+	return ((u as Heroi).nivel - 1) * Heroi.DANO_POR_NIVEL + u.dos_itens("dano") if u.f.heroi else 0.0
 
 
 func _inimigo(u: Unidade, t: Unidade) -> bool:
 	return t != null and t.vida > 0.0 and t.dono != u.dono and not t.escondida
+
+
+## Criatura neutra que u deve deixar em paz: ninguém do lado de u bateu nela, nem u está avançando
+## até o acampamento dela.
+func pacifica(u: Unidade, e: Unidade) -> bool:
+	if e.acampamento < 0 or e.provocada >> u.dono & 1:
+		return false
+	var a := acampamentos[e.acampamento]
+	return u.ordem.get("t") != "avancar" or _dist(u.ordem.x, u.ordem.z, a.x, a.z) >= 11.0
 
 
 ## Quem luta corpo a corpo e quem atira pedra não alcança quem voa.
@@ -269,18 +318,32 @@ func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade, aos_poucos := f
 	t.clarao = 0.25 if aos_poucos else 0.5
 	if de:
 		de.ultimo_combate = tempo
-		if de.vida > 0.0 and de.dono != t.dono and not t.f.predio and t.ordem.is_empty() and not t.alvo and not t.f.trabalhador and alcanca(t, de):
-			t.alvo = de.id
+		if de.vida > 0.0 and de.dono != t.dono and not t.f.predio:
+			if t.acampamento >= 0:
+				_provocar(t, de)
+			elif t.ordem.is_empty() and not t.alvo and not t.f.trabalhador and alcanca(t, de):
+				t.alvo = de.id
 	if t.vida <= 0.0:
 		matar(t, de)
 	return a
 
 
+## O acampamento todo passa a brigar com quem bateu.
+func _provocar(t: Unidade, de: Unidade) -> void:
+	for e: Unidade in [t] + perto(t.x, t.z, 9.0):
+		if e.acampamento == t.acampamento:
+			e.provocada |= 1 << de.dono
+			if not e.alvo and not e.voltando:
+				e.alvo = de.id
+
+
 func matar(t: Unidade, de: Unidade = null) -> void:
 	t.vida = 0.0
-	if de and de.f.saque and de.dono != t.dono:
-		jogadores[de.dono].ouro += de.f.saque
-		saqueou.emit(de, t)
+	if de and de.dono != t.dono and de.dono != NEUTRO:
+		var ouro := de.f.saque + (6 + t.f.nivel_de_criatura * 9 if t.dono == NEUTRO else 0)
+		if ouro:
+			jogadores[de.dono].ouro += ouro
+			saqueou.emit(de, t, ouro)
 	if de and de.dono != t.dono:
 		_dar_experiencia(t, de.dono)
 	if t.f.heroi:
@@ -292,8 +355,26 @@ func matar(t: Unidade, de: Unidade = null) -> void:
 		c.z = t.z
 		c.quando = tempo
 		cadaveres.append(c)
+	if t.acampamento >= 0:
+		var a := acampamentos[t.acampamento]
+		a.restam -= 1
+		if a.restam <= 0 and de and de.dono != NEUTRO:
+			var l := Item.quedas(a.tipo)
+			por_item(l[int(sorteio.prox() * l.size())], t.x, t.z)
 	unidades.erase(t.id)
 	morreu.emit(t)
+
+
+func por_item(tipo: String, x: float, z: float) -> void:
+	var i := ItemNoChao.new()
+	i.id = _prox_id
+	_prox_id += 1
+	i.tipo = tipo
+	i.x = x
+	i.z = z
+	i.cargas = Item.de(tipo).cargas
+	itens.append(i)
+	caiu_item.emit(i)
 
 
 ## Os heróis inimigos em volta de quem caiu dividem a experiência.
@@ -301,9 +382,10 @@ func _dar_experiencia(t: Unidade, dono: int) -> void:
 	var herois := perto(t.x, t.z, ALCANCE_DA_EXPERIENCIA).filter(func(e: Unidade) -> bool: return e.dono == dono and e.f.heroi)
 	if herois.is_empty():
 		return
-	var quanto := 60.0 if t.f.predio else 12.0 if t.f.invocada else 80.0 + (t as Heroi).nivel * 40.0 if t.f.heroi else 14.0 + t.f.suprimento * 16.0
+	var quanto := t.f.nivel_de_criatura * 24.0 if t.dono == NEUTRO else 60.0 if t.f.predio else 12.0 if t.f.invocada else 80.0 + (t as Heroi).nivel * 40.0 if t.f.heroi else 14.0 + t.f.suprimento * 16.0
 	for h: Heroi in herois:
-		ganhar_experiencia(h, quanto / sqrt(herois.size()))
+		if t.dono != NEUTRO or h.nivel < NIVEL_SEM_EXPERIENCIA:
+			ganhar_experiencia(h, quanto / sqrt(herois.size()))
 
 
 func ganhar_experiencia(h: Heroi, quanto: float) -> void:
@@ -337,7 +419,7 @@ func aplicar(t: Unidade, nome: String, tipo: String, duracao: float, valor: floa
 func _bater(u: Unidade, t: Unidade) -> void:
 	var f := u.f
 	var k := fator_ataque(u)
-	var a := dano_do_nivel(u)
+	var a := dano_a_mais(u)
 	var dano := (f.dano_min + a) * k + sorteio.prox() * ((f.dano_max + a) * k - (f.dano_min + a) * k)
 	u.ultimo_combate = tempo
 	if f.a_distancia:
@@ -620,6 +702,8 @@ func _escolher_alvo(u: Unidade, r: float) -> Unidade:
 	for e in perto(u.x, u.z, r):
 		if e.dono == u.dono or not alcanca(u, e):
 			continue
+		if (e.f.predio or not u.provocada >> e.dono & 1) if u.dono == NEUTRO else pacifica(u, e):
+			continue
 		var s := vao(u, e)
 		if s < u.f.alcance_min:
 			continue
@@ -691,7 +775,7 @@ func _passo_unidade(u: Unidade) -> void:
 	var h := u as Heroi
 	curar(u, (u.f.regenera + (0.0 if em_combate(u) else 0.7) + (0.7 + h.nivel * 0.1 if h else 0.0)) * DT)
 	if u.mana_max:
-		u.mana = minf(u.mana_max, u.mana + (1.0 + h.nivel * 0.1 if h else 0.85) * DT)
+		u.mana = minf(u.mana_max, u.mana + (1.0 + h.nivel * 0.1 + h.dos_itens("regenera_mana") if h else 0.85) * DT)
 	if u.escondida:
 		_ordem_de_trabalho(u)
 		return
@@ -717,6 +801,9 @@ func _passo_unidade(u: Unidade) -> void:
 	if o.is_empty():
 		if u.f.trabalhador:
 			_ocioso(u)
+			return
+		if u.acampamento >= 0:
+			_guardar_acampamento(u)
 			return
 		if not _engajar(u, u.posto_x, u.posto_z, 13.0) and _dist(u.x, u.z, u.posto_x, u.posto_z) > 5.0:
 			_ir(u, u.posto_x, u.posto_z, 1.0)
@@ -754,8 +841,31 @@ func _passo_unidade(u: Unidade) -> void:
 				_proxima_ordem(u)
 		"usar":
 			_ordem_de_habilidade(h)
+		"recolher":
+			_ordem_de_recolher(h)
 		_:
 			_ordem_de_trabalho(u)
+
+
+## Criatura neutra: persegue quem a provocou, mas não vai longe, e esquece a briga quando ela acaba.
+func _guardar_acampamento(u: Unidade) -> void:
+	var longe := _dist(u.x, u.z, u.posto_x, u.posto_z)
+	if u.voltando:
+		if _ir(u, u.posto_x, u.posto_z, 0.6):
+			u.voltando = false
+		curar(u, u.vida_max * 0.05 * DT)
+	elif longe > 15.0:
+		u.voltando = true
+		u.alvo = 0
+		u.provocada = 0
+	elif not u.provocada:
+		u.alvo = 0
+		if longe > 1.0:
+			_ir(u, u.posto_x, u.posto_z, 1.0)
+	elif not _engajar(u, u.posto_x, u.posto_z, 14.0):
+		if not em_combate(u):
+			u.provocada = 0
+		_ir(u, u.posto_x, u.posto_z, 1.0)
 
 
 ## Passa o tempo dos efeitos e aplica os que curam ou ferem aos poucos.
@@ -816,6 +926,46 @@ func _ordem_de_habilidade(u: Heroi) -> void:
 	_proxima_ordem(u)
 
 
+## Vai até o item do chão e o põe na bolsa.
+func _ordem_de_recolher(u: Heroi) -> void:
+	var item: ItemNoChao = null
+	for i in itens:
+		if i.id == u.ordem.id:
+			item = i
+	if item and not _ir(u, item.x, item.z, 0.9):
+		return
+	if item and u.itens.size() >= Item.VAGAS:
+		bolsa_cheia.emit(u)
+	elif item:
+		itens.erase(item)
+		u.guardar(item.tipo, item.cargas)
+		recolheu.emit(u, item)
+	_proxima_ordem(u)
+
+
+## Gasta uma carga de um item da bolsa. Falso se ele não é de usar ou se ainda é cedo.
+func usar_item(u: Heroi, vaga: int) -> bool:
+	if vaga >= u.itens.size() or u.vida <= 0.0 or u.item_volta_em > tempo:
+		return false
+	var meu := u.itens[vaga]
+	var i := Item.de(meu.tipo)
+	if not i.cargas:
+		return false
+	if i.cura_em_volta:
+		for e in perto(u.x, u.z, Item.RAIO_DA_CURA):
+			if e.dono == u.dono and not e.f.predio:
+				curar(e, i.cura)
+	else:
+		curar(u, i.cura)
+	u.mana = minf(u.mana_max, u.mana + i.da_mana)
+	u.item_volta_em = tempo + Item.RECARGA
+	meu.cargas -= 1
+	if meu.cargas <= 0:
+		u.itens.remove_at(vaga)
+	usou_item.emit(u, i.tipo)
+	return true
+
+
 ## Usa na hora, de onde está. Devolve falso se falta mana, a recarga não terminou ou não aprendeu.
 func usar_habilidade(u: Heroi, qual: String, x: float, z: float, t: Unidade = null) -> bool:
 	var nivel := u.nivel_de(qual)
@@ -860,7 +1010,7 @@ func _passo_construcao(b: Construcao) -> void:
 	var alvo: Unidade = null
 	var menor := 1e9
 	for e in perto(b.x, b.z, b.f.alcance + b.f.raio):
-		if not _inimigo(b, e) or (e.f.predio and b.f.papel != "tower"):
+		if not _inimigo(b, e) or (e.f.predio and b.f.papel != "tower") or pacifica(b, e):
 			continue
 		var d := _dist(e.x, e.z, b.x, b.z)
 		if e.f.predio: # a torre só atira em construção se não houver tropa no alcance
@@ -949,7 +1099,7 @@ func _melhor(u: Unidade, r: float, serve: Callable, nota: Callable) -> Unidade:
 
 ## Tropa inimiga mais próxima.
 func _inimigo_perto(u: Unidade, r: float, serve := Callable()) -> Unidade:
-	return _melhor(u, r, func(e: Unidade) -> bool: return e.dono != u.dono and not e.f.predio and (not serve or serve.call(e)),
+	return _melhor(u, r, func(e: Unidade) -> bool: return e.dono != u.dono and not e.f.predio and not pacifica(u, e) and (not serve or serve.call(e)),
 		func(e: Unidade) -> float: return _dist(e.x, e.z, u.x, u.z))
 
 
@@ -973,7 +1123,7 @@ func corrente(u: Unidade, t: Unidade, saltos: int, dano: float, perda: float, ha
 		ferir(t, dano, "m", u)
 		dano *= perda
 		de = t
-		t = _melhor(de, 6.0, func(e: Unidade) -> bool: return e.dono != u.dono and not e.f.predio and not atingidos.has(e.id),
+		t = _melhor(de, 6.0, func(e: Unidade) -> bool: return e.dono != u.dono and not e.f.predio and not atingidos.has(e.id) and not pacifica(u, e),
 			func(e: Unidade) -> float: return _dist(e.x, e.z, de.x, de.z))
 
 
