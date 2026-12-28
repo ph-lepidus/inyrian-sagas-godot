@@ -1,7 +1,7 @@
 extends SceneTree
 ## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
 ## economia, construções, altar e heróis, cartão de ordens, idiomas, vitória e derrota.
-## Uso: godot --path . -s testes/controles.gd [-- povos [partes]]   ("povos" são duas letras, a do jogador e a do rival;
+## Uso: godot --path . -s testes/controles.gd [-- povos [partes [mapa]]]   ("povos" são duas letras, a do jogador e a do rival;
 ## "partes" escolhe entre pausa, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
 
 const Lugares := preload("lugares.gd")
@@ -210,6 +210,10 @@ func _menu(j: Node) -> void:
 	j.comecar_partida() # segundo clique durante a geração deve ser ignorado
 	_ok("segundo clique em começar não conta", j.semente == semente)
 	await _pronto(j)
+	var a := OS.get_cmdline_user_args()
+	if a.size() > 2: # repete uma partida que falhou
+		j.gerar(int(a[2]), true)
+		await _pronto(j)
 	print("       mapa %d" % j.semente)
 	_ok("a partida começa", j.camera.ativa and not m.visible and j.get_node("%PainelTropas").visible and j.get_node("%PainelTeste").visible)
 	_ok("a partida anterior foi solta", j.tropas.sim != s and j.tropas.sim.jogadores[0].povo == povo and j.tropas.sim.jogadores[1].povo == rival and j.tropas.sim.em_disputa)
@@ -686,6 +690,10 @@ func _criaturas(j: Node) -> void:
 	_por(s, h, i.x + 3.0, i.z + 2.0)
 	j.camera.pular(Vector2(i.x, i.z))
 	await _espera(0.2)
+	for e in s.perto(i.x, i.z, 12.0): # um rival em cima do item receberia o clique
+		if e.dono == Tropas.RIVAL:
+			s.matar(e)
+	await process_frame
 	var p: Vector2 = j.camera.unproject_position(t.no_solo(i.x, i.z) + Tropas.BOLSA)
 	_mover(p)
 	await process_frame
@@ -835,6 +843,8 @@ func _tropas(j: Node) -> void:
 	await process_frame
 	_ok("retângulo pega tropas, não construções", c.selecionadas().size() > 10 and c.selecionadas().all(func(u: Unidade) -> bool: return not u.f.predio))
 	await _toque(KEY_QUOTELEFT)
+	# Conta de novo: quem luta com criaturas pode cair ou invocar.
+	soldados = sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and not u.f.predio and not u.f.trabalhador)
 	_ok("tecla do exército inteiro", c.selecionadas().size() == soldados.size())
 
 	await _toque(KEY_2, "alt")
@@ -885,9 +895,16 @@ func _tropas(j: Node) -> void:
 	await _clicar(MOUSE_BUTTON_RIGHT, mm.global_position + mm.size * 0.5)
 	_ok("ordem pelo minimapa", arqueira.ordem.get("t") == "mover")
 
-	var rival: Unidade = rivais[0]
-	j.camera.pular(Vector2(rival.x, rival.z))
-	await _espera(0.3)
+	# Um rival bem à vista: ele pode estar caçando criaturas, com uma delas na frente.
+	var rival: Unidade = null
+	for r: Unidade in rivais:
+		if r.vida <= 0.0 or r.escondida:
+			continue
+		j.camera.pular(Vector2(r.x, r.z))
+		await _espera(0.2)
+		if t.apontar(_na_tela(j, r)) == r:
+			rival = r
+			break
 	await _clicar(MOUSE_BUTTON_RIGHT, _na_tela(j, rival))
 	_ok("botão direito no inimigo ataca", arqueira.ordem.get("t") == "atacar" and sim.pegar(arqueira.ordem.id).dono == Tropas.RIVAL)
 	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, rival))
