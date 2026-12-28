@@ -1,5 +1,6 @@
 extends SceneTree
-## Simula teclado e mouse e confere câmera, minimapa, seleção, ordens, grupos, painel e idiomas.
+## Simula teclado e mouse e confere câmera, minimapa, seleção, ordens, grupos, economia,
+## construções, cartão de ordens e idiomas.
 ## Uso: godot --path . -s testes/controles.gd   (precisa de janela, por causa da borda da tela)
 
 var erros := 0
@@ -72,7 +73,7 @@ func _rodar() -> void:
 	root.warp_mouse(meio)
 	_mover(meio)
 	await _espera(0.5)
-	_ok("começa no exército, perto da base", c.alvo == j.cenario.reuniao and c.alvo.distance_to(j.cenario.base) < 22.0)
+	_ok("começa na base", c.alvo.distance_to(j.cenario.base) < 4.0)
 
 	for t in [[KEY_RIGHT, Vector2.RIGHT], [KEY_LEFT, Vector2.LEFT], [KEY_UP, Vector2.UP], [KEY_DOWN, Vector2.DOWN]]:
 		c.pular(Vector2(64, 64))
@@ -117,7 +118,9 @@ func _rodar() -> void:
 	await process_frame
 	_ok("espaço volta à base", c.alvo.distance_to(Vector2(j._dados.bases[0][0], j._dados.bases[0][1] + 3.0)) < 0.1)
 
+	await _economia(j)
 	await _tropas(j)
+	await _textos(j)
 
 	var chaves := FileAccess.open("res://textos/textos.csv", FileAccess.READ)
 	chaves.get_csv_line()
@@ -137,13 +140,13 @@ func _rodar() -> void:
 		j._trocar_paisagem(i)
 		await process_frame
 	_ok("a luta continua ao trocar a paisagem", j.tropas.sim == sim)
-	_ok("quatro paisagens", j.mapa.paisagem == 3 and j.cenario.get_child_count() == 9)
+	_ok("quatro paisagens", j.mapa.paisagem == 3 and j.tropas.figuras.size() == sim.unidades.size())
 	var antes: int = j.semente
 	j.gerar(antes + 1)
 	j.gerar(antes + 2) # segundo clique durante a geração deve ser ignorado
 	while not c.ativa:
 		await process_frame
-	_ok("novo mapa", j._dados.semente == antes + 1 and j.cenario.get_child_count() == 9)
+	_ok("novo mapa", j._dados.semente == antes + 1 and j.tropas.sim != sim and j.tropas.sim.unidades.size() == 27)
 	print("%d falha(s)" % erros)
 	quit(erros)
 
@@ -153,16 +156,252 @@ func _na_tela(j: Node, u: Unidade) -> Vector2:
 	return j.camera.unproject_position(j.tropas.figuras[u.id].no.position + Vector3(0, 0.9, 0))
 
 
+func _centro(b: Control) -> Vector2:
+	return b.global_position + b.size / 2.0
+
+
+func _passos(j: Node, segundos: float) -> void:
+	for i in int(segundos * 20.0):
+		j.tropas.sim.passo()
+
+
+## Aperta uma posição do cartão de ordens com o mouse.
+func _ordem(j: Node, i: int, shift := false) -> void:
+	if shift:
+		_tecla(KEY_SHIFT, true, "shift")
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(j.get_node("%Ordens").get_child(i)), shift)
+	if shift:
+		_tecla(KEY_SHIFT, false)
+	await process_frame
+
+
+func _economia(j: Node) -> void:
+	var c: Comando = j.comando
+	var t: Tropas = j.tropas
+	var s := t.sim
+	var eu := s.jogadores[Tropas.JOGADOR]
+	var centro := s.construcoes(Tropas.JOGADOR)[0]
+	var base := Vector2(centro.x, centro.z)
+	var meus := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and u.f.trabalhador)
+	j.camera.alvo_dist = 30.0
+	j.camera.pular(base + Vector2(0, 3))
+	await _espera(1.2)
+	_ok("base com fortaleza e cinco camponeses", meus.size() == 5 and centro.tipo == "b_h_hall")
+	_ok("rival com base e guarda", s.construcoes(Tropas.RIVAL).size() == 5 and t.contar(Tropas.RIVAL) == 16)
+
+	# Mina: clique mostra quanto tem; botão direito com camponeses manda coletar.
+	var mina := s.mina_perto(base.x, base.y)
+	var na_mina: Vector2 = j.camera.unproject_position(t.no_solo(mina.x, mina.z) + Vector3(0, 1.5, 0))
+	await _clicar(MOUSE_BUTTON_LEFT, na_mina)
+	_ok("clique na mina mostra o ouro", t.mina_escolhida == mina and j.get_node("%Caixa").visible and str(int(mina.ouro)) in j.get_node("%Numeros").text)
+	for u in meus:
+		s.ordenar(u, {t = "parar"})
+		u.ultima_coleta = {}
+	await process_frame
+	await process_frame
+	_ok("aviso de camponeses parados", j.get_node("%Ociosos").visible and c.ociosos().size() == 5)
+	await _toque(KEY_PERIOD)
+	_ok("tecla . acha um parado", c.selecionadas().size() == 1 and c.selecionadas()[0].f.trabalhador)
+	c.selecionar(meus.map(func(u: Unidade) -> int: return u.id))
+	j.camera.pular(base + Vector2(0, 3))
+	await process_frame
+	await _clicar(MOUSE_BUTTON_RIGHT, na_mina)
+	_ok("botão direito na mina coleta ouro", meus.all(func(u: Unidade) -> bool: return u.ordem.get("t") == "coletar" and u.ordem.id == mina.id))
+	var ouro: float = eu.ouro
+	_passos(j, 25.0)
+	await process_frame
+	await process_frame
+	_ok("o ouro entra (%d)" % (eu.ouro - ouro), eu.ouro > ouro and not j.get_node("%Ociosos").visible)
+
+	# Árvore: a mais próxima da base que dê para apontar.
+	var lenhador: Unidade = meus[0]
+	c.selecionar([lenhador.id])
+	var casa := -1
+	for z in range(int(base.y) - 14, int(base.y) + 14):
+		for x in range(int(base.x) - 14, int(base.x) + 14):
+			var i := z * GeradorMapa.N + x
+			if casa < 0 and x > 0 and z > 0 and x < GeradorMapa.N and z < GeradorMapa.N and s.mapa.arvores[i] > 0:
+				var p: Vector2 = j.camera.unproject_position(t.no_solo(x + 0.5, z + 0.8))
+				if Rect2(300, 80, 1000, 500).has_point(p) and not t.apontar(p) and not t.apontar_mina(p):
+					await _clicar(MOUSE_BUTTON_RIGHT, p)
+					if lenhador.ordem.get("t") == "coletar" and lenhador.ordem.id == 0:
+						casa = lenhador.ordem.casa
+	_ok("botão direito na árvore corta madeira", casa >= 0)
+	var madeira: float = eu.madeira
+	var pes: int = j.mapa._pe_da_arvore.size()
+	s.mapa.arvores[casa] = 1 # cai no primeiro corte
+	_passos(j, 60.0)
+	_ok("a madeira entra (%d) %s" % [eu.madeira - madeira, lenhador.ordem], eu.madeira > madeira)
+	_ok("árvore cortada cai no mapa", j.mapa._pe_da_arvore.size() < pes)
+
+	# Obra pelo cartão: Q abre a lista, W escolhe a izba, clique no lugar.
+	for i in 6:
+		j.cenario.dar_recursos()
+	c.selecionar(meus.slice(1, 4).map(func(u: Unidade) -> int: return u.id))
+	await _toque(KEY_Q)
+	_ok("Q abre a lista de construções", c.erguendo and j.get_node("%Ordens").get_child(7).ordem.nome == "b_h_ally2")
+	await _toque(KEY_ESCAPE)
+	_ok("Esc fecha a lista e mantém a seleção", not c.erguendo and c.selecionadas().size() == 3)
+	await _obra(j, 1, "b_h_house")
+	await _obra(j, 2, "b_h_barr")
+	await _ordem(j, 0)
+	await _ordem(j, 7)
+	_ok("construção que exige nível não abre", c.modo == "" and j.avisos.get_child_count() > 0)
+	c.erguendo = false
+	_passos(j, 70.0)
+	await process_frame
+	var quartel := s.construcoes(Tropas.JOGADOR, "b_h_barr")
+	_ok("izba e gridnitsa prontas", s.tem_pronta(Tropas.JOGADOR, "b_h_house") and s.tem_pronta(Tropas.JOGADOR, "b_h_barr"))
+	_ok("camponeses voltam à coleta depois da obra", c.ociosos().is_empty())
+	if quartel.is_empty():
+		return
+
+	# Treino, fila, cancelamento e ponto de reunião.
+	c.selecionar([centro.id])
+	await process_frame
+	ouro = eu.ouro
+	await _ordem(j, 0, true)
+	_ok("Shift treina cinco", centro.producao.size() == 5)
+	await _espera(0.2)
+	_ok("fila no painel", j.get_node("%Fila").get_child_count() == 5 and j.get_node("%Producao").visible)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(j.get_node("%Fila").get_child(4)))
+	_ok("clique na fila cancela", centro.producao.size() == 4)
+	await _toque(KEY_V)
+	_ok("V cancela o último", centro.producao.size() == 3)
+	await _clicar(MOUSE_BUTTON_RIGHT, na_mina)
+	_ok("ponto de reunião na mina", centro.reuniao.get("id") == mina.id)
+	_passos(j, 50.0)
+	var todos := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and u.f.trabalhador)
+	_ok("camponeses novos vão para a mina", todos.size() == 8 and todos.all(func(u: Unidade) -> bool: return not u.ultima_coleta.is_empty() or u.ordem.get("t") == "coletar"))
+	c.selecionar([quartel[0].id])
+	await _toque(KEY_Q)
+	_ok("tecla treina na gridnitsa", quartel[0].producao.size() == 1)
+	_passos(j, 40.0)
+	_ok("tropa treinada", t.contar(Tropas.JOGADOR) == 9)
+
+	# Nível da fortaleza e melhorias.
+	c.selecionar([centro.id])
+	await _toque(KEY_A)
+	_ok("A evolui a fortaleza", centro.producao.size() == 1 and centro.producao[0].k == "nivel")
+	_passos(j, 130.0)
+	await process_frame
+	_ok("fortaleza vira Kremlin", eu.nivel == 2 and t.figuras[centro.id].modelo == "b_h_hall2" and j.get_node("%Nome").text == "b_h_hall2")
+
+	# Conserto: o próximo clique com o botão direito em construção ferida.
+	quartel[0].vida = quartel[0].vida_max * 0.5
+	c.selecionar([meus[1].id, meus[2].id])
+	j.camera.pular(Vector2(quartel[0].x, quartel[0].z + 3.0))
+	await _espera(0.2)
+	var no_quartel: Vector2 = j.camera.unproject_position(t.figuras[quartel[0].id].no.position + Vector3(0, 1.0, 0))
+	await _clicar(MOUSE_BUTTON_RIGHT, no_quartel)
+	_ok("botão direito conserta", meus[1].ordem.get("t") == "reparar")
+	var antes := quartel[0].vida
+	_passos(j, 20.0)
+	_ok("a vida da construção sobe", quartel[0].vida > antes + 100.0)
+
+	# Obra cancelada devolve 75%.
+	j.cenario.dar_recursos()
+	c.selecionar([meus[3].id])
+	j.camera.pular(base + Vector2(0, 3))
+	await _espera(0.2)
+	await _obra(j, 4, "b_h_tower")
+	var torres := s.construcoes(Tropas.JOGADOR, "b_h_tower")
+	if torres:
+		c.selecionar([torres[0].id])
+		ouro = eu.ouro
+		await _toque(KEY_V)
+		_ok("cancelar a obra devolve 75%", s.construcoes(Tropas.JOGADOR, "b_h_tower").is_empty() and is_equal_approx(eu.ouro - ouro, torres[0].f.ouro * 0.75))
+
+	# Paisagem nova não refaz o que já foi cortado; mina vazia some.
+	var de_pe: int = j.mapa._pe_da_arvore.size()
+	j._trocar_paisagem(1)
+	await process_frame
+	_ok("árvores cortadas continuam cortadas", j.mapa._pe_da_arvore.size() <= de_pe)
+	j._trocar_paisagem(0)
+	mina.ouro = 10
+	_passos(j, 40.0)
+	await process_frame
+	_ok("mina esgotada some e libera os camponeses", not s.minas.has(mina.id) and not j.mapa._nos_das_minas.has(Vector2i(roundi(mina.x), roundi(mina.z))))
+
+
+## Ergue pelo cartão a construção de uma posição da lista, com cliques de verdade.
+func _obra(j: Node, i: int, tipo: String) -> void:
+	var c: Comando = j.comando
+	var s: Partida = j.tropas.sim
+	await _toque(KEY_Q)
+	await _ordem(j, i)
+	var onde := Vector2.INF
+	for r in range(6, 13):
+		for k in 24:
+			var p: Vector2 = Partida.alinhar(tipo, j.cenario.base.x + cos(k / 24.0 * TAU) * r, j.cenario.base.y + sin(k / 24.0 * TAU) * r)
+			var tela: Vector2 = j.camera.unproject_position(j.tropas.no_solo(p.x, p.y))
+			var chao: Vector2 = j.camera.no_relevo(tela)
+			if onde == Vector2.INF and Rect2(300, 80, 900, 480).has_point(tela) and Partida.alinhar(tipo, chao.x, chao.y) == p and j.cenario._com_folga(tipo, Tropas.JOGADOR, p):
+				onde = tela
+	_mover(onde)
+	await process_frame
+	await process_frame
+	_ok("%s aparece sob o ponteiro" % tipo, c.modo == "erguer" and c._modelo_da_obra != null)
+	var n := s.construcoes(Tropas.JOGADOR, tipo).size()
+	await _clicar(MOUSE_BUTTON_LEFT, onde)
+	await process_frame
+	_ok("%s: o clique fecha a lista" % tipo, c.modo == "" and not c.erguendo and c._modelo_da_obra == null)
+	for k in 20 * 12:
+		if s.construcoes(Tropas.JOGADOR, tipo).size() == n:
+			s.passo()
+	_ok("%s: a obra começa" % tipo, s.construcoes(Tropas.JOGADOR, tipo).size() == n + 1)
+
+
+## Dica de cada ordem do cartão, para achar texto sem tradução.
+func _textos(j: Node) -> void:
+	var c: Comando = j.comando
+	var s: Partida = j.tropas.sim
+	var sem := {}
+	var vistas := 0
+	var tipos := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR)
+	for t: String in Ficha.construcoes():
+		tipos.append(s.criar_construcao(t, Tropas.JOGADOR, 3, 3))
+	for idioma in 3:
+		j._trocar_idioma(idioma)
+		for u: Unidade in tipos:
+			if not s.unidades.has(u.id):
+				continue
+			c.selecionar([u.id])
+			for lista in [false, true] if u.f.trabalhador else [false]:
+				c.erguendo = lista
+				for b: BotaoOrdem in j.get_node("%Ordens").get_children():
+					if b.ordem.is_empty():
+						continue
+					vistas += 1
+					var dica: Control = b._make_custom_tooltip("")
+					for r in dica.find_children("*", "Label", true, false):
+						for p in r.text.replace("(", " ").replace(")", " ").split(" ", false):
+							if "_" in p or "{" in p or (p.length() > 3 and p == p.to_upper() and p.to_lower() != p):
+								sem[p] = true
+					dica.free()
+	c.selecionar([])
+	for t: String in Ficha.construcoes():
+		var l := s.construcoes(Tropas.JOGADOR, t)
+		s.matar(l[-1])
+	_ok("dicas sem texto cru (%d vistas)%s" % [vistas, "" if sem.is_empty() else ": " + ", ".join(sem.keys())], sem.is_empty() and vistas > 100)
+	await process_frame
+
+
 func _tropas(j: Node) -> void:
 	var c: Comando = j.comando
 	var t: Tropas = j.tropas
 	var sim := t.sim
-	j.camera.pular(j.cenario.reuniao)
+	var ja := t.contar(Tropas.JOGADOR)
+	j.get_node("%Reforcos").pressed.emit()
+	j.get_node("%Reforcos").pressed.emit()
+	_ok("reforços", t.contar(Tropas.JOGADOR) == ja + 16)
+	var meus := sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and not u.f.predio)
+	var soldados := meus.filter(func(u: Unidade) -> bool: return not u.f.trabalhador)
+	var rivais := sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.RIVAL and not u.f.predio and not u.f.trabalhador)
+	j.camera.alvo_dist = 26.0
+	j.camera.pular(Vector2(soldados[3].x, soldados[3].z + 3.0))
 	await _espera(1.0)
-	var meus := sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR)
-	var rivais := sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.RIVAL)
-	_ok("exércitos no mapa", meus.size() == 25 and rivais.size() == 12)
-	var soltas := meus.filter(func(u: Unidade) -> bool: return sim.caminhos.bloqueado(u.x, u.z))
+	var soltas := meus.filter(func(u: Unidade) -> bool: return not u.escondida and sim.caminhos.bloqueado(u.x, u.z))
 	_ok("nenhuma tropa nasce dentro de obstáculo", soltas.is_empty())
 
 	var arqueira: Unidade = meus.filter(func(u: Unidade) -> bool: return u.tipo == "h_archer")[0]
@@ -178,15 +417,15 @@ func _tropas(j: Node) -> void:
 	await process_frame
 	_botao(MOUSE_BUTTON_LEFT, Vector2(1580, 640), false)
 	await process_frame
-	_ok("retângulo pega só soldados", c.selecionadas().size() > 15 and c.selecionadas().all(func(u: Unidade) -> bool: return not u.f.trabalhador))
+	_ok("retângulo pega tropas, não construções", c.selecionadas().size() > 10 and c.selecionadas().all(func(u: Unidade) -> bool: return not u.f.predio))
 	await _toque(KEY_QUOTELEFT)
-	_ok("tecla do exército inteiro", c.selecionadas().size() == 23)
+	_ok("tecla do exército inteiro", c.selecionadas().size() == soldados.size())
 
 	await _toque(KEY_2, "alt")
 	await _toque(KEY_ESCAPE)
 	_ok("Esc tira a seleção", c.selecionadas().is_empty() and not j.get_node("%Caixa").visible)
 	await _toque(KEY_2)
-	_ok("grupo guardado e chamado", c.selecionadas().size() == 23)
+	_ok("grupo guardado e chamado", c.selecionadas().size() == soldados.size())
 	_ok("botão do grupo na tela", j.get_node("%Grupos").get_child_count() == 1)
 	c.selecionar([arqueira.id])
 	await _toque(KEY_5)
@@ -218,7 +457,7 @@ func _tropas(j: Node) -> void:
 	_ok("A espera o clique", c.modo == "avancar")
 	await _clicar(MOUSE_BUTTON_RIGHT, destino)
 	_ok("botão direito cancela", c.modo == "" and arqueira.ordem.get("t") == "patrulhar")
-	var bt: Button = j.get_node("%Ordens").get_child(1)
+	var bt: Button = j.get_node("%Ordens").get_child(5)
 	await _clicar(MOUSE_BUTTON_LEFT, bt.global_position + bt.size / 2.0)
 	_ok("botão Parar do painel", arqueira.ordem.is_empty() and c.selecionadas().size() == 1)
 
@@ -235,34 +474,41 @@ func _tropas(j: Node) -> void:
 	_ok("rival mostra números, sem ordens", c.selecionadas().size() == 1 and not j.get_node("%Ordens").visible)
 
 	# O ataque inimigo precisa chegar à base e a luta precisa ter mortos dos dois lados.
-	j.get_node("%Reforcos").pressed.emit()
-	_ok("reforços", t.contar(Tropas.JOGADOR) == 33)
+	c.selecionar([])
+	var antes_da_luta := t.contar(Tropas.RIVAL)
 	j.get_node("%Ataque").pressed.emit()
-	_ok("ataque inimigo", t.contar(Tropas.RIVAL) == 21)
+	_ok("ataque inimigo", t.contar(Tropas.RIVAL) == antes_da_luta + 9)
+	await _batalha(j, 120.0, "depois do ataque")
+	_ok("o ataque chegou e houve luta", t.contar(Tropas.RIVAL) < antes_da_luta + 9)
+	for i in 4:
+		j.get_node("%Reforcos").pressed.emit()
+	c.todo_o_exercito()
+	for i in 6: # insiste até a base rival cair
+		sim.ordenar_grupo(c.minhas(), "avancar", j.cenario.base_rival.x, j.cenario.base_rival.y)
+		await _batalha(j, 60.0, "no contra-ataque")
+		if sim.construcoes(Tropas.RIVAL).is_empty():
+			break
+		for b in sim.construcoes(Tropas.RIVAL).slice(0, 1):
+			for u in c.minhas():
+				sim.ordenar(u, {t = "atacar", id = b.id})
+		await _batalha(j, 30.0, "no cerco")
+	_ok("a base rival cai", sim.construcoes(Tropas.RIVAL).is_empty())
+	_ok("mortos saem da seleção", c.selecionadas().size() == t.selecao.size())
+	var n := t.contar(Tropas.RIVAL)
+	j.get_node("%Ataque").pressed.emit()
+	_ok("sem base, o rival não ataca", t.contar(Tropas.RIVAL) == n)
+
+
+func _batalha(j: Node, segundos: float, quando: String) -> void:
+	var t: Tropas = j.tropas
 	var pior := 0.0
 	var total := 0.0
-	for i in 20 * 90:
+	var n := int(20 * segundos)
+	for i in n:
 		var t0 := Time.get_ticks_usec()
-		sim.passo()
+		t.sim.passo()
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0
 		pior = maxf(pior, ms)
 		total += ms
 	await process_frame
-	print("       %d contra %d depois de 90 s; passo: %.2f ms em média, %.2f no pior" % [t.contar(Tropas.JOGADOR), t.contar(Tropas.RIVAL), total / 1800.0, pior])
-	_ok("o ataque chegou e houve luta", t.contar(Tropas.RIVAL) < 21)
-	c.todo_o_exercito()
-	j.get_node("%Ataque").pressed.emit()
-	sim.ordenar_grupo(c.minhas(), "avancar", j.cenario.acampamento.x, j.cenario.acampamento.y)
-	total = 0.0
-	pior = 0.0
-	for i in 20 * 90:
-		var t0 := Time.get_ticks_usec()
-		sim.passo()
-		var ms := (Time.get_ticks_usec() - t0) / 1000.0
-		pior = maxf(pior, ms)
-		total += ms
-	await process_frame
-	print("       %d contra %d depois do contra-ataque; passo: %.2f ms em média, %.2f no pior" % [t.contar(Tropas.JOGADOR), t.contar(Tropas.RIVAL), total / 1800.0, pior])
-	var no_campo := c.minhas().filter(func(u: Unidade) -> bool: return Vector2(u.x, u.z).distance_to(j.cenario.acampamento) < 8.0)
-	_ok("o exército vence e alcança o acampamento", t.contar(Tropas.RIVAL) == 0 and no_campo.size() == c.minhas().size())
-	_ok("mortos saem da seleção", c.selecionadas().size() == t.selecao.size())
+	print("       %d contra %d %s; passo: %.2f ms em média, %.2f no pior" % [t.contar(Tropas.JOGADOR), t.contar(Tropas.RIVAL), quando, total / n, pior])

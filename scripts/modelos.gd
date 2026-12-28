@@ -2,6 +2,7 @@ class_name Modelos
 ## Carrega as malhas de modelos/*.glb com o shader do jogo.
 
 const MATERIAL := preload("res://materiais/modelo.tres")
+static var _em_obra: ShaderMaterial
 static var _malhas := {}
 
 
@@ -27,3 +28,11 @@ static func criar(nome: String, pos: Vector3, giro: float, cor: Vector3) -> Mesh
 	mi.rotation.y = giro
 	mi.set_instance_shader_parameter("cor_time", cor)
 	return mi
+
+
+## Material de construção sendo erguida, que corta o modelo em altura_da_obra.
+static func em_obra() -> ShaderMaterial:
+	if not _em_obra:
+		_em_obra = ShaderMaterial.new()
+		_em_obra.shader = preload("res://shaders/modelo_em_obra.gdshader")
+	return _em_obra

@@ -1,5 +1,6 @@
 class_name Unidade
-## Estado de uma tropa na simulação. Quem mexe nela é a Simulacao; a cena só lê.
+## Estado de uma tropa na simulação, e a base de Construcao. Quem mexe nela é a Simulacao; a cena
+## só lê.
 
 var id: int
 var tipo: String
@@ -11,9 +12,11 @@ var ax: float ## Posição no passo anterior, para a cena desenhar o movimento s
 var az: float
 var giro: float
 var vida: float
+var vida_max: float
 var mana: float
 
-## Ordem atual, ou vazia. "t" é mover, avancar, patrulhar, atacar, manter ou seguir.
+## Ordem atual, ou vazia. "t" é mover, avancar, patrulhar, atacar, manter ou seguir e,
+## para trabalhadores, coletar, construir ou reparar.
 var ordem := {}
 var fila: Array[Dictionary] = []
 var alvo := 0 ## Quem ela decidiu combater por conta própria.
@@ -42,6 +45,19 @@ var ultimo_ponto := -1
 var preso := 0.0
 var vezes_preso := 0.0
 var andou := false
+
+# Só para trabalhadores.
+var carga := 0 ## Quanto traz nas costas.
+var carga_ouro := false ## Verdadeiro se for ouro, falso se for madeira.
+var escondida := false ## Dentro da mina.
+var trabalhando := false ## Coletando: passa pelos outros sem empurrar.
+var entregando := false
+var pronta_em := 0.0 ## Instante em que termina de minerar ou de cortar; 0 é não começou.
+var sede := 0 ## Fortaleza em que vai entregar.
+var ultima_coleta := {} ## Volta a ela depois de construir ou reparar.
+var ociosa_desde := 0.0
+var tentativas := 0
+var arvores_recusadas := {} ## Casas de árvores a que não conseguiu chegar.
 
 
 func soma(tipo_efeito: String) -> float:
