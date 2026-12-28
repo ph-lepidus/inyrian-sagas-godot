@@ -722,9 +722,11 @@ func _tropas(j: Node) -> void:
 	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, arqueira))
 	var uma := c.selecionadas()
 	_ok("clique seleciona uma", uma.size() == 1)
-	_ok("painel mostra a tropa", j.get_node("%Caixa").visible and j.get_node("%Nome").text == uma[0].tipo)
+	# O clique pega quem estiver na frente, que pode ser um herói: o painel mostra o nome e o título dele.
+	var nome: String = "%s, %s" % [tr(uma[0].tipo), tr(uma[0].tipo + "_T")] if uma[0].f.heroi else uma[0].tipo
+	_ok("painel mostra a tropa (%s, no painel %s)" % [nome, j.get_node("%Nome").text], j.get_node("%Caixa").visible and j.get_node("%Nome").text == nome)
 	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, uma[0]), false, true)
-	_ok("dois cliques pegam o tipo todo", c.selecionadas().size() == meus.filter(func(u: Unidade) -> bool: return u.tipo == uma[0].tipo).size())
+	_ok("dois cliques pegam o tipo todo", c.selecionadas().size() == meus.filter(func(u: Unidade) -> bool: return u.tipo == uma[0].tipo and c._a_vista(u)).size())
 	_botao(MOUSE_BUTTON_LEFT, Vector2(300, 60), true)
 	await process_frame
 	_mover(Vector2(1580, 640))

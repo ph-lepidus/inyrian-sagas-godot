@@ -130,7 +130,10 @@ func _vista(v: String) -> void:
 			root.warp_mouse(b.global_position + b.size / 2.0)
 		"heroi", "aprender", "mira":
 			var h := _heroi("", 6)
-			_heroi("", 3, 1)
+			var outro := _heroi("", 3, 1)
+			var com_alvo := func(k: String) -> bool: return Habilidade.de(k).modo in ["ponto", "alvo"]
+			if v == "mira" and not h.f.habilidades.any(com_alvo): # Grukh não mira em nada
+				h = outro
 			cenario.reforcar()
 			comando.selecionar([h.id])
 			comando.aprendendo = v == "aprender"
@@ -138,7 +141,7 @@ func _vista(v: String) -> void:
 			await process_frame
 			var b: Control = jogo.get_node("%Ordens").get_child(0)
 			if v == "mira":
-				comando.usar(h.f.habilidades.filter(func(k: String) -> bool: return Habilidade.de(k).modo in ["ponto", "alvo"])[0], false)
+				comando.usar(h.f.habilidades.filter(com_alvo)[0], false)
 			else:
 				root.warp_mouse(b.global_position + b.size / 2.0)
 		"pausa":
