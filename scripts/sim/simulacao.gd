@@ -616,8 +616,12 @@ func _passo_construcao(b: Construcao) -> void:
 	var alvo: Unidade = null
 	var menor := 1e9
 	for e in perto(b.x, b.z, b.f.alcance + b.f.raio):
+		if not _inimigo(b, e) or (e.f.predio and not b.tipo.ends_with("_tower")):
+			continue
 		var d := _dist(e.x, e.z, b.x, b.z)
-		if _inimigo(b, e) and not e.f.predio and d < menor:
+		if e.f.predio: # a torre só atira em construção se não houver tropa no alcance
+			d += 1000.0
+		if d < menor:
 			menor = d
 			alvo = e
 	if alvo:

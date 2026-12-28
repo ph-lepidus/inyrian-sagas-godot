@@ -139,6 +139,7 @@ func _rodar() -> void:
 		_idioma(i)
 		_ok("idioma %s" % Preferencias.ler("idioma"), j.tr("COMECAR") == ["Start battle", "Começar batalha", "Comenzar batalla"][i])
 	_idioma(0)
+	_torre()
 	await _derrota(j)
 	print("%d falha(s)" % erros)
 	quit(erros)
@@ -228,6 +229,34 @@ func _pausa(j: Node) -> void:
 	_ok("botão Menu pausa", j.janela.visible)
 	await _toque(KEY_F10)
 	_ok("F10 de novo volta ao jogo", not j.janela.visible and j.camera.ativa)
+
+
+## A torre atira nas tropas inimigas e, só se não houver nenhuma, nas construções.
+func _torre() -> void:
+	var s := Partida.new(GeradorMapa.gerar(42), 42)
+	var b := Vector2(s.mapa.bases[0][0], s.mapa.bases[0][1])
+	var alvo := s.criar_construcao("b_h_house", Tropas.RIVAL, b.x, b.y)
+	var fortaleza := s.criar_construcao("b_h_hall", Tropas.JOGADOR, b.x - 6.0, b.y)
+	for i in 100:
+		s.passo()
+	_ok("a fortaleza não atira em construção", alvo.vida == alvo.vida_max)
+	s.matar(fortaleza)
+	s.criar_construcao("b_h_tower", Tropas.JOGADOR, b.x + 5.0, b.y)
+	for i in 100:
+		s.passo()
+	_ok("a torre atira em construção", alvo.vida < alvo.vida_max)
+	var tropa := s.criar("h_druz", Tropas.RIVAL, b.x + 5.0, b.y + 6.0)
+	for i in 30: # deixa cair a flecha que já estava no ar
+		s.passo()
+	var antes := alvo.vida
+	for i in 100:
+		s.passo()
+	_ok("com tropa no alcance, a torre deixa a construção", tropa.vida < tropa.vida_max and tropa.vida > 0.0 and alvo.vida == antes)
+	s.matar(tropa)
+	for i in 100:
+		s.passo()
+	_ok("sem a tropa, a torre volta à construção", alvo.vida < antes)
+	s.encerrar()
 
 
 ## Outra partida, sem o modo de teste, em que o jogador perde tudo.

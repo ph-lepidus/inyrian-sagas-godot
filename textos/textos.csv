@@ -124,14 +124,14 @@ MAGIA_frost,Winter's Breath,Sopro de Inverno,Soplo de Invierno
 MAGIA_frost_D,Deals 35 damage in an area and slows enemies by 35% for 4 s. Automatic: click to turn on or off.,Causa 35 de dano em área e deixa os inimigos 35% mais lentos por 4 s. Uso automático: clique para ligar ou desligar.,Causa 35 de daño en área y ralentiza a los enemigos un 35% durante 4 s. Uso automático: haz clic para activarlo o desactivarlo.
 MAGIA_wisp,Will-o'-the-Wisp,Fogo-Fátuo,Fuego Fatuo
 MAGIA_wisp_D,Hypnotizes an enemy for 3.5 s. Automatic: click to turn on or off.,"Hipnotiza um inimigo por 3,5 s. Uso automático: clique para ligar ou desligar.","Hipnotiza a un enemigo durante 3,5 s. Uso automático: haz clic para activarlo o desactivarlo."
-b_h_hall_D,Wooden fortress and heart of the principality. Trains peasants and receives resources.,Fortaleza de madeira e centro do principado. Treina camponeses e recebe recursos.,Fortaleza de madera y centro del principado. Entrena campesinos y recibe recursos.
-b_h_house_D,Log house. Provides 10 supply.,Casa de toras. Fornece 10 de suprimento.,Casa de troncos. Proporciona 10 de suministros.
-b_h_barr_D,"Hall of the druzhina, where the army is trained.","Salão da druzhina, onde se treina o exército.","Salón de la druzhina, donde se entrena el ejército."
-b_h_forge_D,Smithy that improves weapons and armor.,Ferraria que melhora armas e armaduras.,Herrería que mejora armas y armaduras.
-b_h_tower_D,Watchtower manned by archers.,Torre de vigia com arqueiros.,Torre de vigilancia con arqueros.
-b_h_magic_D,Golden-domed sanctuary. Trains mages and healers.,Santuário de cúpula dourada. Treina magos e curandeiras.,Santuario de cúpula dorada. Entrena magos y curanderas.
-b_h_ally1_D,Dwarves whose mines were looted by Velachia. Recruits axemen and arquebusiers.,Anões que tiveram as minas saqueadas por Velachia. Recruta machadeiros e arcabuzeiros.,Enanos cuyas minas fueron saqueadas por Velachia. Recluta hacheros y arcabuceros.
-b_h_ally2_D,Fox folk whose valley was attacked by Velachia. Recruits scouts and witches.,Povo raposa que teve seu vale atacado por Velachia. Recruta batedores e feiticeiras.,Pueblo zorro cuyo valle fue atacado por Velachia. Recluta exploradores y hechiceras.
+b_h_hall_D,Trains peasants and receives resources. Shoots at enemy troops.,Treina camponeses e recebe recursos. Atira em tropas inimigas.,Entrena campesinos y recibe recursos. Dispara a las tropas enemigas.
+b_h_house_D,Provides 10 supply.,Fornece 10 de suprimento.,Proporciona 10 de suministros.
+b_h_barr_D,"Trains warriors, archers, horsemen and siege engines.","Treina guerreiros, arqueiros, cavaleiros e engenhos de cerco.","Entrena guerreros, arqueros, jinetes y máquinas de asedio."
+b_h_forge_D,Researches upgrades for the whole army.,Pesquisa melhorias para todo o exército.,Investiga mejoras para todo el ejército.
+b_h_tower_D,"Shoots at enemy troops in range. With none, shoots at buildings.","Atira nas tropas inimigas no alcance. Sem nenhuma, atira nas construções.","Dispara a las tropas enemigas a su alcance. Si no hay, dispara a los edificios."
+b_h_magic_D,Trains mages and healers.,Treina magos e curandeiras.,Entrena magos y curanderas.
+b_h_ally1_D,Recruits axemen and arquebusiers.,Recruta machadeiros e arcabuzeiros.,Recluta hacheros y arcabuceros.
+b_h_ally2_D,Recruits scouts and witches.,Recruta batedores e feiticeiras.,Recluta exploradores y hechiceras.
 MENU,Menu,Menu,Menú
 MENU_DICA,Pause (F10),Pausar (F10),Pausar (F10)
 LADO_VAROGRAD,Principality of Varograd,Principado de Varograd,Principado de Varograd
