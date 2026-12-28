@@ -193,6 +193,7 @@ func _menu(j: Node) -> void:
 	j.comecar_partida() # segundo clique durante a geração deve ser ignorado
 	_ok("segundo clique em começar não conta", j.semente == semente)
 	await _pronto(j)
+	print("       mapa %d" % j.semente)
 	_ok("a partida começa", j.camera.ativa and not m.visible and j.get_node("%PainelTropas").visible and j.get_node("%PainelTeste").visible)
 	_ok("a partida anterior foi solta", j.tropas.sim != s and j.tropas.sim.em_disputa)
 	_ok("a IA só joga do outro lado", j.tropas.sim.jogadores[Tropas.JOGADOR].ia == null and j.tropas.sim.jogadores[Tropas.RIVAL].ia != null)
@@ -494,6 +495,7 @@ func _tropas(j: Node) -> void:
 	var t: Tropas = j.tropas
 	var sim := t.sim
 	var ja := t.contar(Tropas.JOGADOR)
+	var antigas := sim.unidades.keys()
 	j.get_node("%Reforcos").pressed.emit()
 	j.get_node("%Reforcos").pressed.emit()
 	_ok("reforços", t.contar(Tropas.JOGADOR) == ja + 16)
@@ -503,8 +505,8 @@ func _tropas(j: Node) -> void:
 	j.camera.alvo_dist = 26.0
 	j.camera.pular(Vector2(soldados[3].x, soldados[3].z + 3.0))
 	await _espera(1.0)
-	var soltas := meus.filter(func(u: Unidade) -> bool: return not u.escondida and sim.caminhos.bloqueado(u.x, u.z))
-	_ok("nenhuma tropa nasce dentro de obstáculo", soltas.is_empty())
+	var presas := soldados.filter(func(u: Unidade) -> bool: return u.id not in antigas and sim.caminhos.bloqueado(u.x, u.z))
+	_ok("nenhuma tropa nasce dentro de obstáculo", presas.is_empty())
 
 	var arqueira: Unidade = meus.filter(func(u: Unidade) -> bool: return u.tipo == "h_archer")[0]
 	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, arqueira))
