@@ -8,10 +8,22 @@ const COR_DO_ACAMPAMENTO := [Color(0.66, 0.88, 0.38), Color(1, 0.84, 0.35), Colo
 @export var camera: CameraRTS
 @export var comando: Comando
 @export var tropas: Tropas
-var _fundo: ImageTexture
+var _fundo := TextureRect.new() ## O relevo, com a névoa por cima dele e por baixo dos sinais.
 var _arrastando := false
 var _alerta := Vector2.ZERO
 var _alerta_ate := 0
+
+
+func _ready() -> void:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/minimapa.gdshader")
+	m.set_shader_parameter("nevoa_mapa", tropas.nevoa.imagem)
+	_fundo.material = m
+	_fundo.show_behind_parent = true
+	_fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	add_child(_fundo)
+	_fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func montar(d: GeradorMapa.Mapa, paisagem: int) -> void:
@@ -29,7 +41,7 @@ func montar(d: GeradorMapa.Mapa, paisagem: int) -> void:
 			elif d.estrada[v] > 0.45: c = Paisagens.rgb(p.cores[2])
 			c *= 0.8 + clampf(h, 0.0, 4.0) * 0.08
 			img.set_pixel(x, z, Color(c.x, c.y, c.z))
-	_fundo = ImageTexture.create_from_image(img)
+	_fundo.texture = ImageTexture.create_from_image(img)
 
 
 ## Círculo que pisca por alguns segundos onde há ataque.
@@ -43,23 +55,25 @@ func _process(_dt: float) -> void:
 
 
 func _draw() -> void:
-	if not _fundo:
+	if not _fundo.texture:
 		return
-	draw_texture_rect(_fundo, Rect2(Vector2.ZERO, size), false)
 	var t := get_viewport().get_visible_rect().size
 	var k := size / GeradorMapa.N
 	if tropas.sim:
 		var cores := [0, 1].map(func(dono: int) -> Color: # claras, para aparecer sobre o terreno
 			var v := tropas.cor(dono)
 			return Color(v.x, v.y, v.z).lightened(0.25))
+		var nevoa := tropas.nevoa
 		for m: Mina in tropas.sim.minas.values():
+			if not nevoa.conhece_mina(m):
+				continue
 			draw_rect(Rect2(Vector2(m.x, m.z) * k - Vector2(3, 3), Vector2(6, 6)), Color(1.0, 0.82, 0.3))
 		for a in tropas.sim.acampamentos:
-			if a.restam > 0:
+			if a.restam > 0 and nevoa.explorou(a.x, a.z):
 				draw_circle(Vector2(a.x, a.z) * k, 4.5, Color.BLACK)
 				draw_circle(Vector2(a.x, a.z) * k, 3.5, COR_DO_ACAMPAMENTO[a.tipo])
 		for u: Unidade in tropas.sim.unidades.values():
-			if u.escondida or u.dono == Simulacao.NEUTRO:
+			if u.escondida or u.dono == Simulacao.NEUTRO or not nevoa.mostra(u):
 				continue
 			var c: Color = cores[u.dono]
 			var lado := Vector2.ONE * (7.0 if u.f.heroi else 4.0 + u.f.lado * 1.4)
@@ -96,4 +110,4 @@ func _gui_input(e: InputEvent) -> void:
 
 func _mina_em(p: Vector2) -> Mina:
 	var m := tropas.sim.mina_perto(p.x, p.y)
-	return m if m and Vector2(m.x, m.z).distance_to(p) < 3.0 else null
+	return m if m and tropas.nevoa.conhece_mina(m) and Vector2(m.x, m.z).distance_to(p) < 3.0 else null

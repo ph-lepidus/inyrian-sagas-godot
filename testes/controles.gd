@@ -2,7 +2,7 @@ extends SceneTree
 ## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
 ## economia, construções, altar e heróis, cartão de ordens, idiomas, vitória e derrota.
 ## Uso: godot --path . -s testes/controles.gd [-- povos [partes [mapa]]]   ("povos" são duas letras, a do jogador e a do rival;
-## "partes" escolhe entre pausa, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
+## "partes" escolhe entre pausa, nevoa, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
 
 const Lugares := preload("lugares.gd")
 
@@ -138,8 +138,10 @@ func _rodar() -> void:
 	await process_frame
 	_ok("espaço volta à base", c.alvo.distance_to(j.cenario.base + Vector2(0, 3)) < 0.1)
 
-	for parte: Callable in [_pausa, _economia, _herois, _criaturas, _tropas, _textos]:
+	for parte: Callable in [_pausa, _nevoa, _economia, _herois, _criaturas, _tropas, _textos]:
 		if a.size() < 2 or parte.get_method().trim_prefix("_") in a[1].split(","):
+			if parte in [_criaturas, _tropas]: # mexem com quem está longe
+				await _sem_nevoa(j)
 			await parte.call(j)
 
 	var chaves := FileAccess.open("res://textos/textos.csv", FileAccess.READ)
@@ -640,6 +642,73 @@ func _herois(j: Node) -> void:
 	_ok("volta com nível e habilidades", de_volta != h and de_volta.vida > 0.0 and de_volta.nivel == h.nivel and de_volta.aprendidas.size() == 4 and is_equal_approx(de_volta.vida_max, h.f.vida + (h.nivel - 1) * 85.0))
 	c.selecionar([])
 	await process_frame
+
+
+## Desliga a névoa pelo botão do modo de teste.
+func _sem_nevoa(j: Node) -> void:
+	var b: CheckButton = j.get_node("%Nevoa")
+	b.button_pressed = false
+	await process_frame
+	_ok("o botão de teste tira a névoa", not j.tropas.nevoa.ativa)
+
+
+## O que a névoa esconde, o que ela lembra e o que não se pode clicar nem construir.
+func _nevoa(j: Node) -> void:
+	var c: Comando = j.comando
+	var t: Tropas = j.tropas
+	var s := t.sim
+	var n := t.nevoa
+	await _espera(0.3)
+	var ela := s.construcoes(Tropas.RIVAL, "hall")[0]
+	var rival_ali: Unidade = s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.RIVAL and u.f.trabalhador)[0]
+	_ok("a partida começa com névoa", n.ativa and n.ve_ponto(j.cenario.base.x, j.cenario.base.y) and not n.explorou(ela.x, ela.z))
+	_ok("a base rival não aparece", not t.figuras[ela.id].no.visible and not t.figuras[rival_ali.id].no.visible)
+	j.camera.pular(Vector2(ela.x, ela.z))
+	await _espera(0.2)
+	_ok("nem se deixa apontar", t.apontar(_na_tela(j, ela)) == null)
+	var mina_dela := s.mina_perto(ela.x, ela.z)
+	var na_mina: Vector2 = j.camera.unproject_position(t.no_solo(mina_dela.x, mina_dela.z) + Vector3(0, 1, 0))
+	_ok("a mina de lá também não", t.apontar_mina(na_mina) == null)
+	var antes: int = t.efeitos._prox
+	t.efeitos.explosao(t.no_solo(ela.x, ela.z), 2.0)
+	_ok("efeito sob a névoa não nasce", t.efeitos._prox == antes)
+
+	# Um batedor chega perto, vê a base e morre.
+	var p := s.caminhos.livre_perto(ela.x, ela.z + 7.0)
+	var batedor := s.criar(povo + "_worker", Tropas.JOGADOR, p[0], p[1])
+	await _espera(0.4)
+	_ok("quem chega perto revela", n.ve(ela) and t.figuras[ela.id].no.visible and t.apontar(_na_tela(j, ela)) == ela and t.apontar_mina(na_mina) == mina_dela)
+	c.obra = _b("tower")
+	var livre := Vector2.INF
+	for i in 40: # um lugar vazio, à vista
+		var q := Partida.alinhar(c.obra, p[0] + cos(i * 0.7) * (2.0 + i * 0.15), p[1] + sin(i * 0.7) * (2.0 + i * 0.15))
+		if s.pode_construir(c.obra, Tropas.JOGADOR, q.x, q.y):
+			livre = q
+			break
+	_ok("dá para construir onde já se viu", livre == Vector2.INF or c._cabe(livre))
+	var escuro := Vector2.INF
+	for z in range(4, 124, 3):
+		for x in range(4, 124, 3):
+			if escuro == Vector2.INF and not n.explorou(x, z) and s.pode_construir(c.obra, Tropas.JOGADOR, x, z):
+				escuro = Vector2(x, z)
+	_ok("não dá onde nunca se viu", escuro != Vector2.INF and not c._cabe(escuro))
+	var inimigo := s.criar(rival + "_worker", Tropas.RIVAL, p[0] + 2.0, p[1] + 2.0)
+	await _espera(0.3)
+	c.selecionar([inimigo.id])
+	await process_frame
+	_ok("o inimigo à vista pode ser selecionado", _so(c.selecionadas(), inimigo) and t.figuras[inimigo.id].no.visible)
+	s.matar(batedor)
+	await _espera(0.4)
+	_ok("sem o batedor, o inimigo some e sai da seleção", not t.figuras[inimigo.id].no.visible and c.selecionadas().is_empty())
+	_ok("a construção vista continua na lembrança", not n.ve(ela) and n.explorou(ela.x, ela.z) and t.figuras[ela.id].no.visible and t.apontar(_na_tela(j, ela)) == ela)
+	s.matar(inimigo)
+	var b: CheckButton = j.get_node("%Nevoa")
+	b.button_pressed = false
+	await _espera(0.1)
+	_ok("sem névoa, tudo aparece", t.figuras[rival_ali.id].no.visible or rival_ali.escondida or not s.pegar(rival_ali.id))
+	b.button_pressed = true
+	await _espera(0.1)
+	_ok("e a névoa volta", n.ativa and not n.ve(ela))
 
 
 ## Acampamentos e itens, com o herói que restou em campo e cliques de verdade.

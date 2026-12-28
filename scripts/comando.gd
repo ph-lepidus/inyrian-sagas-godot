@@ -387,7 +387,7 @@ func _arvore_em(chao: Vector2) -> int:
 	for z in range(maxi(0, int(chao.y) - 2), mini(N, int(chao.y) + 3)):
 		for x in range(maxi(0, int(chao.x) - 2), mini(N, int(chao.x) + 3)):
 			var d := Vector2(x + 0.5, z + 0.8).distance_to(chao)
-			if tropas.sim.mapa.arvores[z * N + x] > 0 and d < menor:
+			if tropas.sim.mapa.arvores[z * N + x] > 0 and d < menor and tropas.nevoa.explorou(x, z):
 				menor = d
 				melhor = z * N + x
 	return tropas.sim.caminhos.arvore_perto(chao.x, chao.y, 12) if melhor >= 0 else -1
@@ -446,7 +446,7 @@ func _erguer(chao: Vector2, na_fila: bool) -> bool:
 	var tr := trabalhadores()
 	if tr.is_empty():
 		return true
-	if not s.pode_construir(obra, Tropas.JOGADOR, p.x, p.y):
+	if not _cabe(p):
 		s.avisou.emit(Tropas.JOGADOR, "LUGAR_RUIM", {}, false)
 		return false
 	var f := Ficha.de(obra)
@@ -485,6 +485,8 @@ func _process(_dt: float) -> void:
 		%DicaDoItem.hide()
 		return
 	tropas.todas_as_barras = Input.is_key_pressed(KEY_ALT)
+	if selecionadas().any(func(e: Unidade) -> bool: return not tropas.nevoa.mostra(e)):
+		selecionar(_ids(minhas())) # um inimigo que entrou na névoa
 	var m := get_viewport().get_mouse_position()
 	var u := tropas.apontar(m) if _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
 	tropas.item_sobre = _item_em(m, u) if modo == "" and _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
@@ -524,6 +526,16 @@ func _mostrar_mira(m: Vector2) -> void:
 		efeitos.marca(tropas.no_solo(chao.x, chao.y) + Vector3(0, 0.25, 0), maxf(q.raio, 0.8), Efeitos.SELECAO, Color(1, 0.55, 0.2))
 
 
+## A obra escolhida cabe aqui? Só em terreno que o jogador já viu.
+func _cabe(p: Vector2) -> bool:
+	var f := Ficha.de(obra)
+	for z in f.lado:
+		for x in f.lado:
+			if not tropas.nevoa.explorou(p.x - f.raio + x + 0.5, p.y - f.raio + z + 0.5):
+				return false
+	return tropas.sim.pode_construir(obra, Tropas.JOGADOR, p.x, p.y)
+
+
 ## Construção transparente sob o ponteiro, com as casas livres em verde e as ocupadas em vermelho.
 func _mostrar_obra(chao: Vector2) -> void:
 	if chao == Vector2.INF:
@@ -537,11 +549,12 @@ func _mostrar_obra(chao: Vector2) -> void:
 	if not _modelo_da_obra:
 		_modelo_da_obra = Modelos.criar(obra, Vector3.ZERO, 0.0, Vector3.ONE)
 		_modelo_da_obra.set_meta("tipo", obra)
+		_modelo_da_obra.material_override = Modelos.sem_nevoa()
 		_modelo_da_obra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tropas.add_child(_modelo_da_obra)
 	var f := Ficha.de(obra)
 	var p := Partida.alinhar(obra, chao.x, chao.y)
-	var pode := tropas.sim.pode_construir(obra, Tropas.JOGADOR, p.x, p.y)
+	var pode := _cabe(p)
 	_modelo_da_obra.position = Vector3(p.x, tropas.mapa.assento(p.x, p.y, f.raio), p.y)
 	_modelo_da_obra.set_instance_shader_parameter("cor_time", Vector3(0.4, 1, 0.5) if pode else Vector3(1, 0.25, 0.2))
 	_modelo_da_obra.set_instance_shader_parameter("estado", Vector3(5.0, 0.15 if pode else 0.6, 0.0))

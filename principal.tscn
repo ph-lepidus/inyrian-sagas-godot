@@ -244,6 +244,13 @@ focus_mode = 0
 text = "ATAQUE"
 tooltip_text = "ATAQUE_DICA"
 
+[node name="Nevoa" type="CheckButton" parent="Interface/Esquerda/PainelTeste/Lista"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "NEVOA"
+
 [node name="Nomes" type="CheckButton" parent="Interface/Esquerda/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2

@@ -26,6 +26,7 @@ func _fotografar(tipo: String, cor: Vector3) -> Texture2D:
 	v.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(v)
 	var peca := Modelos.criar(tipo, Vector3.ZERO, 0.45, cor)
+	peca.material_override = Modelos.sem_nevoa()
 	v.add_child(peca)
 	var sol := DirectionalLight3D.new()
 	v.add_child(sol)

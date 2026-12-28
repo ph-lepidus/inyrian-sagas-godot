@@ -1,4 +1,5 @@
 #include "comum.gdshaderinc"
+#include "nevoa.gdshaderinc"
 
 // Um só shader para tropas, construções e cenário. O formato dos vértices está explicado em
 // ferramentas/exportar_do_jogo_web.js: COLOR.a = material / 3; UV e UV2 = pivô e parte animada.
@@ -18,6 +19,7 @@ varying float alto;
 varying vec3 mundo;
 varying vec3 normal_mundo;
 varying flat float material;
+varying float claro; // quanto a névoa deixa ver, para a luz
 
 mat3 gira_x(float a) { float c = cos(a), s = sin(a); return mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, c, s), vec3(0.0, -s, c)); }
 mat3 gira_y(float a) { float c = cos(a), s = sin(a); return mat3(vec3(c, 0.0, -s), vec3(0.0, 1.0, 0.0), vec3(s, 0.0, c)); }
@@ -88,7 +90,9 @@ void fragment() {
 	if (alto > altura_da_obra) discard;
 #endif
 	int m = int(material + 0.5);
-	vec3 c = linear(m == 1 ? cor_time * (0.55 + 0.6 * COLOR.r) : COLOR.rgb);
+	float f = a_vista(mundo.xz);
+	claro = f;
+	vec3 c = sob_nevoa(linear(m == 1 ? cor_time * (0.55 + 0.6 * COLOR.r) : COLOR.rgb), f);
 	vec3 n = normalize(normal_mundo);
 	float clarao = clamp(estado.y, 0.0, 1.0) * 0.42;
 	float borda = pow(1.0 - max(0.0, dot(n, normalize(CAMERA_POSITION_WORLD - mundo))), 3.0);
@@ -98,15 +102,15 @@ void fragment() {
 		EMISSION = saida(c * (1.5 + 0.35 * sin(TIME * 3.0 + mundo.x * 2.0)), OUTPUT_IS_SRGB);
 	} else {
 		ALBEDO = saida(c * (1.0 - clarao), OUTPUT_IS_SRGB);
-		EMISSION = saida(mix(c * ambiente(n) + ceu_cor * borda * (m == 3 ? 0.51 : 0.16), vec3(1.3, 1.05, 0.85), clarao), OUTPUT_IS_SRGB);
+		EMISSION = saida(mix(c * ambiente(n) + sob_nevoa(ceu_cor, f) * borda * (m == 3 ? 0.51 : 0.16), vec3(1.3, 1.05, 0.85), clarao), OUTPUT_IS_SRGB);
 	}
 #ifdef EM_OBRA
-	if (alto > altura_da_obra - 0.09) EMISSION += saida(vec3(1.2, 0.8, 0.3), OUTPUT_IS_SRGB);
+	if (alto > altura_da_obra - 0.09) EMISSION += saida(sob_nevoa(vec3(1.2, 0.8, 0.3), f), OUTPUT_IS_SRGB);
 #endif
 }
 
 void light() {
 	vec3 l = LIGHT_COLOR / PI * ATTENUATION;
 	DIFFUSE_LIGHT += soma_sol(l * max(0.0, dot(NORMAL, LIGHT)), ambiente(normalize(normal_mundo)), OUTPUT_IS_SRGB);
-	SPECULAR_LIGHT += (material > 2.5 ? 1.0 : 0.0) * l * pow(max(0.0, dot(NORMAL, normalize(VIEW + LIGHT))), 24.0) * 0.8;
+	SPECULAR_LIGHT += (material > 2.5 ? smoothstep(0.4, 1.0, claro) : 0.0) * l * pow(max(0.0, dot(NORMAL, normalize(VIEW + LIGHT))), 24.0) * 0.8;
 }
