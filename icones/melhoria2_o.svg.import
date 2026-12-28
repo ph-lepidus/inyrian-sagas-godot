@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtfbf7tug4ewy"
-path="res://.godot/imported/melhoria2.svg-e7dfe29318d4dd5fbb2554b923380b27.ctex"
+uid="uid://bmutma13qoo4y"
+path="res://.godot/imported/melhoria2_o.svg-b03a3ae840171eb38e75f18d5a55a051.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://icones/melhoria2.svg"
-dest_files=["res://.godot/imported/melhoria2.svg-e7dfe29318d4dd5fbb2554b923380b27.ctex"]
+source_file="res://icones/melhoria2_o.svg"
+dest_files=["res://.godot/imported/melhoria2_o.svg-b03a3ae840171eb38e75f18d5a55a051.ctex"]
 
 [params]
 

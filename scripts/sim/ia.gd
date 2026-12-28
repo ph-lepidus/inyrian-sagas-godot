@@ -1,5 +1,5 @@
 class_name IA
-## Joga por um lado: economia, ordem de construção, recrutamento e ondas de ataque. Segue ai.js, do
+## Joga por um lado, com qualquer povo: economia, ordem de construção, recrutamento e ondas de ataque. Segue ai.js, do
 ## jogo web, sem a parte dos heróis e dos acampamentos neutros, que ainda não existem aqui.
 ## testes/comparar_partidas.gd confere uma com a outra.
 
@@ -36,9 +36,29 @@ static var NIVEIS: Array[Nivel] = [
 	Nivel.new([0.7, 36, 1.3, 10, [350.0, 65.0], 510.0, 150.0, [900.0, 1300.0, 1800.0, 2400.0], 5, 2, 960.0]),
 	Nivel.new([1.3, 14, 1.0, 10, [1e9, 0.0], 250.0, 25.0, [1250.0, 2500.0, 3900.0, 5200.0], 2, 4, 380.0]),
 ]
-const FATOR_DO_TETO := 1.12 ## O de Varograd. Cada povo tem o seu no jogo web.
-## Proporção de cada tropa no exército.
-const MISTURA := {h_druz = 4.0, h_archer = 3.5, h_vityaz = 2.0, h_porok = 0.7, h_volkhv = 1.8, h_vedun = 1.5, w_axe = 2.0, w_gun = 2.0, l_scout = 1.5, l_witch = 1.2}
+
+## O jeito de cada povo.
+class Jeito:
+	var mistura: Dictionary ## Proporção de cada tropa no exército.
+	var teto: float ## Multiplica o poder máximo das tropas no Fácil e no Normal.
+	var paciencia: float ## Multiplica o exército que junta antes de marchar.
+	var renda: float ## Compensação no Fácil e no Normal.
+	var nucleo: float ## Com muitos tipos de tropa, insiste nos da linha de frente.
+
+	func _init(m: Dictionary, t: float, p: float, r := 1.0, n := 0.0) -> void:
+		mistura = m
+		teto = t
+		paciencia = p
+		renda = r
+		nucleo = n
+
+static var JEITOS := {
+	h = Jeito.new({h_druz = 4.0, h_archer = 3.5, h_vityaz = 2.0, h_porok = 0.7, h_volkhv = 1.8, h_vedun = 1.5, w_axe = 2.0, w_gun = 2.0, l_scout = 1.5, l_witch = 1.2}, 1.12, 1.0),
+	a = Jeito.new({a_archer = 4.0, a_blade = 3.0, a_mage = 2.5, a_priest = 1.0, a_elk = 1.2, a_serpe = 2.0, g_raider = 2.5, g_bomber = 1.0, n_necro = 1.4, n_knight = 2.0}, 1.0, 1.35),
+	o = Jeito.new({o_grunt = 4.5, o_berserk = 2.5, o_boar = 1.4, o_cata = 0.7, o_warlock = 2.2, o_shaman = 1.0, t_spear = 3.5, t_healer = 1.2, y_hill = 1.0, y_war = 1.8}, 0.88, 1.0),
+	v = Jeito.new({v_pike = 5.0, v_strel = 4.5, v_strad = 0.8, v_carab = 1.1, v_gren = 1.8, v_cannon = 0.8, v_organ = 1.1, v_duel = 1.2, v_guard = 1.8, v_alch = 1.8, v_surg = 1.5}, 1.4, 1.15, 1.08, 0.5),
+}
+const PODER_INVOCADA := 90.0
 const NUNCA := -1e9
 const N := GeradorMapa.N
 
@@ -47,19 +67,20 @@ class Retrato:
 	var trabalhadores: Array[Unidade] = []
 	var tropas: Array[Unidade] = []
 	var predios: Array[Construcao] = []
-	var por_tipo := {} ## Tipo -> construções, prontas ou não.
+	var por_papel := {} ## Papel -> construções, prontas ou não.
 	var conta := {} ## Tipo -> tropas, contando as que estão em treino.
-	var pedidas := {} ## Tipo -> obras que alguém já foi começar.
+	var pedidas := {} ## Papel -> obras que alguém já foi começar.
 
-	func do_tipo(t: String) -> Array:
-		return por_tipo.get(t, [])
+	func do_papel(p: String) -> Array:
+		return por_papel.get(p, [])
 
-	func quantas(t: String) -> int:
-		return do_tipo(t).size() + pedidas.get(t, 0)
+	func quantas(p: String) -> int:
+		return do_papel(p).size() + pedidas.get(p, 0)
 
 var s: Partida
 var dono: int
 var nivel: Nivel
+var jeito: Jeito
 var estado := "reunir" ## Ou "atacar".
 var onda := 0
 var _j: Jogador
@@ -79,7 +100,8 @@ func _init(partida: Partida, qual: int, dificuldade: int) -> void:
 	dono = qual
 	nivel = NIVEIS[dificuldade]
 	_j = s.jogadores[dono]
-	_j.renda = nivel.renda
+	jeito = JEITOS[_j.povo]
+	_j.renda = nivel.renda * (jeito.renda if dificuldade < 2 else 1.0)
 	_casa = _j.casa
 
 
@@ -112,16 +134,17 @@ func _olhar() -> Retrato:
 			continue
 		var b := e as Construcao
 		r.predios.append(b)
-		if not r.por_tipo.has(b.tipo):
-			r.por_tipo[b.tipo] = []
-		r.por_tipo[b.tipo].append(b)
+		if not r.por_papel.has(b.f.papel):
+			r.por_papel[b.f.papel] = []
+		r.por_papel[b.f.papel].append(b)
 		for p in b.producao:
 			if p.k == "tropa":
 				r.conta[p.o_que] = r.conta.get(p.o_que, 0) + 1
 	for w in r.trabalhadores:
 		for o: Dictionary in [w.ordem] + w.fila:
 			if o.get("t") == "construir":
-				r.pedidas[o.tipo] = r.pedidas.get(o.tipo, 0) + 1
+				var papel := Ficha.de(o.tipo).papel
+				r.pedidas[papel] = r.pedidas.get(papel, 0) + 1
 	return r
 
 
@@ -129,14 +152,14 @@ func _olhar() -> Retrato:
 func poder(us: Array[Unidade]) -> float:
 	var p := 0.0
 	for u in us:
-		p += (u.f.ouro + u.f.madeira) * (u.vida / u.vida_max * 0.7 + 0.3)
+		p += PODER_INVOCADA if u.f.invocada else (u.f.ouro + u.f.madeira) * (u.vida / u.vida_max * 0.7 + 0.3)
 	return p
 
 
 # ---- economia ----
 
 func _economia(r: Retrato) -> void:
-	var casas := r.do_tipo("b_h_hall").filter(func(b: Construcao) -> bool: return b.pronta())
+	var casas := r.do_papel("hall").filter(func(b: Construcao) -> bool: return b.pronta())
 	if casas.is_empty():
 		return
 	var minas: Array[Mina] = []
@@ -193,7 +216,7 @@ func _economia(r: Retrato) -> void:
 	if r.trabalhadores.size() < quer and _j.suprimento < _j.limite:
 		for h: Construcao in casas:
 			if h.producao.is_empty():
-				s.produzir(h, "tropa", "h_worker")
+				s.produzir(h, "tropa", _j.povo + "_worker")
 				break
 	for b in r.predios:
 		var largada := not b.pronta() and s.tempo - _atacada_em >= 6.0 \
@@ -239,10 +262,10 @@ func _lugar(tipo: String, perto_de: Vector2) -> Vector2:
 	var f := Ficha.de(tipo)
 	var base := atan2(N / 2.0 - perto_de.x, N / 2.0 - perto_de.y)
 	var meia := 0.5 if f.lado % 2 else 0.0
-	var raio := 7.0 if tipo == "b_h_hall" else 5.5 + f.lado / 2.0
+	var raio := 7.0 if f.papel == "hall" else 5.5 + f.lado / 2.0
 	while raio < 21.0:
 		for i in 16:
-			var a := base + (1 if i % 2 else -1) * ceilf(i / 2.0) * 0.39 + (1.9 if tipo == "b_h_house" else 0.0)
+			var a := base + (1 if i % 2 else -1) * ceilf(i / 2.0) * 0.39 + (1.9 if f.papel == "house" else 0.0)
 			var x := floorf(perto_de.x + sin(a) * raio) + meia
 			var z := floorf(perto_de.y + cos(a) * raio) + meia
 			if s.mapa.alcance[Caminhos.casa(clampf(x, 1, N - 2), clampf(z, 1, N - 2))] and s.pode_construir(tipo, dono, x, z) \
@@ -273,8 +296,14 @@ func _fora_do_caminho(x: float, z: float, lado: int, casa: Vector2) -> bool:
 	return true
 
 
+## A construção do povo que cumpre um papel.
+func _tipo(papel: String) -> String:
+	return "b_%s_%s" % [_j.povo, papel]
+
+
 ## Manda erguer. Devolve "ok", "esperar" se falta recurso ou "pular" se não dá agora.
-func _erguer(r: Retrato, tipo: String, perto_de := _casa) -> String:
+func _erguer(r: Retrato, papel: String, perto_de := _casa) -> String:
+	var tipo := _tipo(papel)
 	var f := Ficha.de(tipo)
 	if s.falta(dono, f):
 		return "pular"
@@ -285,21 +314,21 @@ func _erguer(r: Retrato, tipo: String, perto_de := _casa) -> String:
 	if not w:
 		return "pular"
 	s.ordenar(w, {t = "construir", tipo = tipo, x = p.x, z = p.y})
-	r.pedidas[tipo] = 1
+	r.pedidas[papel] = 1
 	return "ok"
 
 
 func _construir(r: Retrato) -> void:
 	_guardar = Vector2.ZERO
-	if r.do_tipo("b_h_hall").is_empty():
-		if r.trabalhadores and _j.ouro >= 380.0 and not r.pedidas.has("b_h_hall"):
-			_erguer(r, "b_h_hall")
+	if r.do_papel("hall").is_empty():
+		if r.trabalhadores and _j.ouro >= 380.0 and not r.pedidas.has("hall"):
+			_erguer(r, "hall")
 		return
 	if r.pedidas.size() >= 2 or (s.tempo - _atacada_em < 8.0 and r.tropas.size() < 4):
 		return
-	var casas_vindo: int = r.do_tipo("b_h_house").filter(func(b: Construcao) -> bool: return not b.pronta()).size() + r.pedidas.get("b_h_house", 0)
+	var casas_vindo: int = r.do_papel("house").filter(func(b: Construcao) -> bool: return not b.pronta()).size() + r.pedidas.get("house", 0)
 	if _j.limite < Jogador.LIMITE_MAXIMO and _j.suprimento + 4 + _j.nivel * 2 > _j.limite + casas_vindo * 10:
-		if _erguer(r, "b_h_house") == "esperar":
+		if _erguer(r, "house") == "esperar":
 			_guardar = Vector2(80, 25)
 			return
 
@@ -307,32 +336,34 @@ func _construir(r: Retrato) -> void:
 	var seca := not _rica(r)
 	var evoluindo := s.na_producao(dono, "nivel")
 	var lista: Array[String] = []
-	var querer := func(tipo: String, quantas: int, desde: float) -> void:
-		if r.quantas(tipo) < quantas and t > desde:
-			lista.append(tipo)
-	querer.call("b_h_barr", 1, 20.0)
-	querer.call("b_h_ally1", 1, 105.0)
-	querer.call("b_h_forge", 1, 200.0)
-	if _j.nivel == 1 and t > 150.0 and r.quantas("b_h_barr") and r.tropas.size() > 3 and not evoluindo:
+	var querer := func(papel: String, quantas: int, desde: float) -> void:
+		if r.quantas(papel) < quantas and t > desde:
+			lista.append(papel)
+	querer.call("barr", 1, 20.0)
+	if _j.povo == "a": # a força dos dorchai é a magia
+		querer.call("magic", 1, 130.0)
+	querer.call("ally1", 1, 170.0 if _j.povo == "a" else 105.0)
+	querer.call("forge", 1, 200.0)
+	if _j.nivel == 1 and t > 150.0 and r.quantas("barr") and r.tropas.size() > 3 and not evoluindo:
 		lista.append("nivel")
 	if _j.nivel > 1:
-		querer.call("b_h_magic", 1, 200.0)
-		querer.call("b_h_ally2", 1, 260.0)
-		querer.call("b_h_barr", 2, 330.0)
-		querer.call("b_h_tower", 2, 240.0)
-	if _j.nivel == 2 and t > 380.0 and r.quantas("b_h_forge") and r.quantas("b_h_magic") and not evoluindo:
+		querer.call("magic", 1, 200.0)
+		querer.call("ally2", 1, 260.0)
+		querer.call("barr", 2, 330.0)
+		querer.call("tower", 2, 240.0)
+	if _j.nivel == 2 and t > 380.0 and r.quantas("forge") and r.quantas("magic") and not evoluindo:
 		lista.push_front("nivel")
-	querer.call("b_h_tower", nivel.torres, 620.0)
-	if (s.tempo > nivel.expandir or seca) and r.quantas("b_h_hall") < (3 if t > 900.0 else 2) and r.tropas.size() > (0 if seca else 7) and estado != "atacar":
+	querer.call("tower", nivel.torres, 620.0)
+	if (s.tempo > nivel.expandir or seca) and r.quantas("hall") < (3 if t > 900.0 else 2) and r.tropas.size() > (0 if seca else 7) and estado != "atacar":
 		lista.push_front("expandir")
-	if _j.ouro > 600.0 and t > 60.0 and r.quantas("b_h_barr") == 1:
-		lista.push_front("b_h_barr")
+	if _j.ouro > 600.0 and t > 60.0 and r.quantas("barr") == 1:
+		lista.push_front("barr")
 
 	for q in lista.slice(0, 2):
 		if q == "nivel":
 			var preco := Ficha.preco("niveis", _j.nivel - 1)
 			var h: Construcao = null
-			for x: Construcao in r.do_tipo("b_h_hall"):
+			for x: Construcao in r.do_papel("hall"):
 				if not h and x.pronta() and x.producao.size() < 2:
 					h = x
 			if h and _j.ouro >= preco.ouro and _j.madeira >= preco.madeira:
@@ -346,19 +377,20 @@ func _construir(r: Retrato) -> void:
 			var m := _mina_livre()
 			if not m:
 				continue
-			var f := Ficha.de("b_h_hall")
+			var f := Ficha.de(_tipo("hall"))
 			if _j.ouro < f.ouro or _j.madeira < f.madeira:
 				if seca or r.tropas.size() > 8:
 					_guardar = Vector2(f.ouro, f.madeira)
 					return
-			elif _erguer(r, "b_h_hall", Vector2(m.x, m.z)) == "ok":
+			elif _erguer(r, "hall", Vector2(m.x, m.z)) == "ok":
 				return
 			continue
 		match _erguer(r, q):
 			"ok":
 				return
 			"esperar":
-				_guardar = Vector2(Ficha.de(q).ouro, Ficha.de(q).madeira)
+				var f := Ficha.de(_tipo(q))
+				_guardar = Vector2(f.ouro, f.madeira)
 				return
 
 
@@ -366,7 +398,7 @@ func _construir(r: Retrato) -> void:
 func _rica(r: Retrato) -> bool:
 	var ouro := 0
 	for m: Mina in s.minas.values():
-		if r.do_tipo("b_h_hall").any(func(h: Construcao) -> bool: return s._dist(m.x, m.z, h.x, h.z) < 15.0):
+		if r.do_papel("hall").any(func(h: Construcao) -> bool: return s._dist(m.x, m.z, h.x, h.z) < 15.0):
 			ouro += m.ouro
 	return ouro > 3500
 
@@ -377,7 +409,7 @@ func _mina_livre() -> Mina:
 	var menor := 60.0
 	for m: Mina in s.minas.values():
 		var d := s._dist(m.x, m.z, _casa.x, _casa.y)
-		if m.ouro >= 2000 and d < menor and not s.perto(m.x, m.z, 13.0).any(func(e: Unidade) -> bool: return e.dono != dono or e.tipo == "b_h_hall"):
+		if m.ouro >= 2000 and d < menor and not s.perto(m.x, m.z, 13.0).any(func(e: Unidade) -> bool: return e.dono != dono or e.f.papel == "hall"):
 			menor = d
 			melhor = m
 	return melhor
@@ -387,10 +419,10 @@ func _mina_livre() -> Mina:
 
 func _recrutar(r: Retrato) -> void:
 	# Espaço até o teto de poder, contando as tropas em treino.
-	var espaco: float = (nivel.teto[0] + nivel.teto[1] * s.tempo / 60.0) * FATOR_DO_TETO - poder(r.tropas)
+	var espaco: float = (nivel.teto[0] + nivel.teto[1] * s.tempo / 60.0) * jeito.teto - poder(r.tropas)
 	for b in r.predios:
 		for p in b.producao:
-			if p.k == "tropa" and MISTURA.has(p.o_que):
+			if p.k == "tropa" and jeito.mistura.has(p.o_que):
 				espaco -= p.ouro + p.madeira
 	if _j.suprimento >= _j.limite or espaco <= 0.0:
 		return
@@ -399,16 +431,16 @@ func _recrutar(r: Retrato) -> void:
 	var opcoes := []
 	var mais_em_falta := 1e9
 	for b in r.predios:
-		if not b.pronta() or b.tipo == "b_h_hall":
+		if not b.pronta() or b.f.papel == "hall":
 			continue
 		for t: String in b.f.treina:
 			var f := Ficha.de(t)
-			if not MISTURA.has(t) or s.falta(dono, f):
+			if not jeito.mistura.has(t) or s.falta(dono, f):
 				continue
-			var parte: float = r.conta.get(t, 0) / MISTURA[t]
+			var parte: float = r.conta.get(t, 0) / jeito.mistura[t]
 			mais_em_falta = minf(mais_em_falta, parte)
 			if b.producao.size() < (3 if _j.ouro > 700.0 else 1) and _j.suprimento + f.suprimento <= _j.limite:
-				opcoes.append([b, f, parte, parte + s.sorteio.prox() * 0.25])
+				opcoes.append([b, f, parte, (r.conta.get(t, 0) + jeito.nucleo) / jeito.mistura[t] + s.sorteio.prox() * 0.25])
 	opcoes.sort_custom(func(a: Array, b: Array) -> bool: return a[3] < b[3])
 	var usadas := {}
 	for o in opcoes:
@@ -423,7 +455,7 @@ func _recrutar(r: Retrato) -> void:
 			usadas[b.id] = true
 			espaco -= f.ouro + f.madeira
 
-	for forja: Construcao in r.do_tipo("b_h_forge"):
+	for forja: Construcao in r.do_papel("forge"):
 		if not forja.pronta():
 			continue
 		if forja.producao.is_empty() and r.tropas.size() > 7:
@@ -437,7 +469,7 @@ func _recrutar(r: Retrato) -> void:
 
 
 func _exercito(r: Retrato) -> void:
-	var us := r.tropas
+	var us: Array[Unidade] = r.tropas.filter(func(u: Unidade) -> bool: return not u.f.invocada or u.some_em > 5.0)
 	if us.is_empty():
 		return
 	var t := s.tempo
@@ -457,7 +489,7 @@ func _exercito(r: Retrato) -> void:
 				_mandar(us, _agressor_x, _agressor_z)
 			return
 		var juntos := us.filter(func(u: Unidade) -> bool: return s._dist(u.x, u.z, rx, rz) < 14.0).size() > us.size() * 0.7
-		if (forca > nivel.poder[mini(3, onda)] or _j.suprimento > 88) and t > nivel.primeiro and t > _espera_ate and juntos:
+		if (forca > nivel.poder[mini(3, onda)] * jeito.paciencia or _j.suprimento > 88) and t > nivel.primeiro and t > _espera_ate and juntos:
 			var b := _alvo_perto(_casa)
 			if b:
 				_marchar(us, b)
@@ -515,7 +547,7 @@ func _alvo_perto(p: Vector2) -> Construcao:
 	for e: Unidade in s.unidades.values():
 		if not e.f.predio or e.dono == dono:
 			continue
-		var d := s._dist(e.x, e.z, p.x, p.y) + (6.0 if e.tipo == "b_h_house" else 0.0)
+		var d := s._dist(e.x, e.z, p.x, p.y) + (6.0 if e.f.papel == "house" else 0.0)
 		if d < menor:
 			menor = d
 			melhor = e

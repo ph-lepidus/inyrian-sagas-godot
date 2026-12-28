@@ -4,13 +4,18 @@ extends Control
 
 signal comecou
 signal mudou_paisagem
+signal mudou_povo
 signal pediu_ajuda
 signal pediu_tela_cheia
 
 const DIFICULDADES := ["FACIL", "NORMAL", "DIFICIL"]
 
 
+var _botoes := {} ## Povo -> botão.
+
+
 func _ready() -> void:
+	_listar_povos()
 	for d in DIFICULDADES:
 		%Dificuldade.add_item(d)
 	for i in Paisagens.LISTA.size():
@@ -30,12 +35,64 @@ func _ready() -> void:
 
 ## Na pausa dá para mudar a velocidade e o idioma, então o menu relê tudo quando volta.
 func _mostrar_escolhas() -> void:
+	var povo: String = Preferencias.ler("povo")
+	for p in _botoes:
+		_botoes[p].set_pressed_no_signal(p == povo)
+	%Povo.text = "POVO_%s_0" % povo
+	%SobrePovo.text = "POVO_%s_D" % povo
+	for i in Preferencias.POVOS.size():
+		# O mesmo povo dos dois lados é possível, com um reino rival.
+		var p: String = Preferencias.POVOS[i]
+		%Rival.set_item_text(i + 1, tr("RIVAL").format({n = tr("POVO_" + p)}) if p == povo else tr("POVO_" + p))
+	%Rival.select(Preferencias.POVOS.find(Preferencias.ler("rival")) + 1)
 	%Dificuldade.select(Preferencias.ler("dificuldade"))
 	%Paisagem.select(Preferencias.ler("paisagem"))
 	%Velocidade.select(Preferencias.ler("velocidade"))
 	%Idioma.select(Preferencias.IDIOMAS.keys().find(StringName(Preferencias.ler("idioma"))))
 	%Teste.set_pressed_no_signal(Preferencias.ler("teste"))
 	%SobreDificuldade.text = DIFICULDADES[Preferencias.ler("dificuldade")] + "_D"
+
+
+## Um botão por povo, com a cor dele.
+func _listar_povos() -> void:
+	var grupo := ButtonGroup.new()
+	%Rival.add_item("SORTEAR")
+	for p: String in Preferencias.POVOS:
+		var c: Vector3 = Tropas.COR_DO_POVO[p]
+		var cor := Color(c.x, c.y, c.z)
+		var b := Button.new()
+		b.text = "POVO_" + p
+		b.toggle_mode = true
+		b.button_group = grupo
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 44
+		for s in ["normal", "hover", "pressed", "hover_pressed"]:
+			var caixa: StyleBoxFlat = get_theme_stylebox(s, "Button").duplicate()
+			var escolhido: bool = s.ends_with("pressed")
+			caixa.bg_color = cor.darkened(0.35 if escolhido else 0.72 if s == "normal" else 0.6)
+			caixa.border_color = Color(1, 0.85, 0.4) if escolhido else cor
+			caixa.set_border_width_all(2 if escolhido else 1)
+			caixa.content_margin_left = 6
+			caixa.content_margin_right = 6
+			b.add_theme_stylebox_override(s, caixa)
+		b.pressed.connect(_mudar_povo.bind("povo", p))
+		%Povos.add_child(b)
+		_botoes[p] = b
+		%Rival.add_item("")
+	%Rival.item_selected.connect(func(i: int) -> void: _mudar_povo("rival", Preferencias.POVOS[i - 1] if i else ""))
+
+
+func _mudar_povo(lado: String, p: String) -> void:
+	if Preferencias.ler(lado) != p:
+		Preferencias.mudar(lado, p)
+		_mostrar_escolhas()
+		mudou_povo.emit()
+
+
+func _notification(o_que: int) -> void:
+	if o_que == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_mostrar_escolhas()
 
 
 func _mudar_dificuldade(i: int) -> void:

@@ -88,7 +88,7 @@ func _make_custom_tooltip(_texto: String) -> Object:
 	if ordem.has("numeros"):
 		var f: Ficha = ordem.numeros
 		_linha(v, "%s %d  ·  %s %d–%d (%s)" % [tr("VIDA"), f.vida, tr("DANO"), f.dano_min, f.dano_max, tr("DANO_" + f.tipo_dano)], Color(0.7, 0.75, 0.85), 13)
-		_linha(v, "%s %d (%s)  ·  %s %s" % [tr("ARMADURA"), f.armadura, tr("ARMADURA_" + f.tipo_armadura), tr("ALCANCE"), str(int(f.alcance)) if f.a_distancia else tr("CURTO")], Color(0.7, 0.75, 0.85), 13)
+		_linha(v, "%s %d (%s)  ·  %s %s" % [tr("ARMADURA"), f.armadura, tr("ARMADURA_" + f.tipo_armadura), tr("ALCANCE"), str(int(f.alcance)) if f.a_distancia else tr("CURTO")] + ("  ·  " + tr("VOADORA") if f.voa else ""), Color(0.7, 0.75, 0.85), 13)
 	var falta: String = ordem.get("falta", "")
 	if falta:
 		_linha(v, tr("REQUER").format({n = tr(falta)}) if falta.begins_with("b_") else tr(falta), Color(1, 0.45, 0.35), 14)

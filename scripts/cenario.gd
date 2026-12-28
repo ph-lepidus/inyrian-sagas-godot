@@ -2,8 +2,20 @@ class_name Cenario
 extends Node
 ## Começo da partida: as minas, as duas bases e a IA. Também atende aos botões do modo de teste.
 
-const REFORCO := {h_druz = 3, h_vityaz = 1, h_archer = 2, h_vedun = 1, h_volkhv = 1}
-const ATAQUE := {h_druz = 3, w_axe = 1, h_vityaz = 1, h_archer = 2, l_scout = 1, h_porok = 1}
+## Tropas dos botões de teste: 8 de reforço e 9 no ataque.
+const REFORCO := {
+	h = {h_druz = 3, h_vityaz = 1, h_archer = 2, h_vedun = 1, h_volkhv = 1},
+	a = {a_blade = 2, a_elk = 1, a_archer = 2, a_serpe = 1, a_priest = 1, a_mage = 1},
+	o = {o_grunt = 3, o_boar = 1, t_spear = 2, o_shaman = 1, o_warlock = 1},
+	v = {v_pike = 3, v_carab = 1, v_strel = 2, v_surg = 1, v_alch = 1},
+}
+const ATAQUE := {
+	h = {h_druz = 3, w_axe = 1, h_vityaz = 1, h_archer = 2, l_scout = 1, h_porok = 1},
+	a = {a_blade = 2, g_raider = 2, n_knight = 1, a_archer = 2, n_necro = 1, g_bomber = 1},
+	o = {o_grunt = 3, o_berserk = 1, y_war = 1, t_spear = 2, o_warlock = 1, o_cata = 1},
+	v = {v_pike = 3, v_guard = 1, v_strad = 1, v_strel = 2, v_organ = 1, v_cannon = 1},
+}
+const PASSOS_DA_DEMONSTRACAO := 110 * 20
 const LIMITE := 80 ## Tropas de cada lado que os botões de teste respeitam.
 const PRESENTE := 500
 
@@ -15,7 +27,7 @@ var base_rival: Vector2
 
 
 func comecar(dificuldade: int) -> void:
-	_por_bases()
+	_achar_bases()
 	var s := tropas.sim
 	var mina := s.mina_perto(base.x, base.y)
 	fortaleza.reuniao = {x = mina.x, z = mina.z, id = mina.id}
@@ -23,22 +35,32 @@ func comecar(dificuldade: int) -> void:
 	s.em_disputa = true
 
 
-## Partida que a IA joga sozinha atrás do menu, já com alguns minutos andados.
+## Partida que a IA joga sozinha atrás do menu.
 func demonstrar() -> void:
-	_por_bases()
-	for lado in 2:
-		tropas.sim.por_ia(lado, 2)
-	for i in 110 * 20:
-		tropas.sim.passo()
+	_achar_bases()
 	tropas.efeitos.limpar()
 
 
-func _por_bases() -> void:
-	var s := tropas.sim
+## Monta uma partida entre dois povos. A do menu já vem com alguns minutos jogados pela IA. Não toca
+## na cena, para poder rodar em outra thread.
+static func preparar(dados: GeradorMapa.Mapa, povos: Array[String], para_jogar: bool) -> Partida:
+	var s := Partida.new(dados, dados.semente)
 	s.por_minas()
-	var bases := Partida.sortear_bases(s.mapa.semente)
-	fortaleza = s.por_base(Tropas.JOGADOR, bases[0])
-	s.por_base(Tropas.RIVAL, bases[1])
+	var bases := Partida.sortear_bases(dados.semente)
+	for lado in 2:
+		s.jogadores[lado].povo = povos[lado]
+		s.por_base(lado, bases[lado])
+	if not para_jogar:
+		for lado in 2:
+			s.por_ia(lado, 2)
+		for i in PASSOS_DA_DEMONSTRACAO:
+			s.passo()
+	return s
+
+
+func _achar_bases() -> void:
+	var s := tropas.sim
+	fortaleza = s.construcoes(Tropas.JOGADOR, "hall")[0]
 	base = s.jogadores[Tropas.JOGADOR].casa
 	base_rival = s.jogadores[Tropas.RIVAL].casa
 
@@ -68,7 +90,7 @@ func _por_tropas(quais: Dictionary, dono: int, centro: Vector2, frente: Vector2)
 
 
 func reforcar() -> void:
-	_por_tropas(REFORCO, Tropas.JOGADOR, _na_frente(base, base + Vector2(0, 1)), Vector2.DOWN)
+	_por_tropas(REFORCO[tropas.sim.jogadores[Tropas.JOGADOR].povo], Tropas.JOGADOR, _na_frente(base, base + Vector2(0, 1)), Vector2.DOWN)
 
 
 func dar_recursos() -> void:
@@ -80,5 +102,5 @@ func dar_recursos() -> void:
 func atacar() -> void:
 	var rival := tropas.sim.jogadores[Tropas.RIVAL]
 	if rival.vivo:
-		_por_tropas(ATAQUE, Tropas.RIVAL, _na_frente(base_rival, base), base_rival.direction_to(base))
+		_por_tropas(ATAQUE[rival.povo], Tropas.RIVAL, _na_frente(base_rival, base), base_rival.direction_to(base))
 		rival.ia.atacar_ja()

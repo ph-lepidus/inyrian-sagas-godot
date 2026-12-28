@@ -22,6 +22,7 @@ func _comparar(e: Dictionary) -> void:
 	s.por_minas()
 	var bases := Partida.sortear_bases(semente)
 	for i in 2:
+		s.jogadores[i].povo = e.povos[i]
 		s.por_base(i, bases[i])
 		s.por_ia(i, int(e.niveis[i]))
 	s.em_disputa = true
@@ -49,6 +50,6 @@ func _comparar(e: Dictionary) -> void:
 					if absf(aqui[k] - web[k]) > (0.01 if k > 1 else 25.0) and juntas < 0.0:
 						juntas = s.tempo
 						print("  %d: lado %d, %s %s, no jogo web %s" % [semente, i, CAMPOS[k], aqui[k], web[k]])
-	print("partida %d (%d contra %d): juntas até %s. Vence %d em %d s; no jogo web, %d em %d s" % [semente, e.niveis[0], e.niveis[1], "o fim" if juntas < 0.0 else "%d s" % juntas, s.vencedor, s.tempo, e.vencedor, e.segundos])
+	print("partida %d (%s %d contra %s %d): juntas até %s. Vence %d em %d s; no jogo web, %d em %d s" % [semente, e.povos[0], e.niveis[0], e.povos[1], e.niveis[1], "o fim" if juntas < 0.0 else "%d s" % juntas, s.vencedor, s.tempo, e.vencedor, e.segundos])
 	print("  ondas em %s; no jogo web, %s. Passo: %.2f ms em média, %.1f no pior" % [ondas, str(e.ondas).replace(".0", ""), float(Time.get_ticks_msec() - inicio) / s.passo_n, pior])
 	s.encerrar()

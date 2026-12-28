@@ -4,6 +4,7 @@ class_name Ficha
 ## equilíbrio.
 
 var tipo: String
+var povo: String ## h Varograd, a Dorchaion, o Nogoons, v Velachia.
 var vida: float
 var dano_min: float
 var dano_max: float
@@ -22,6 +23,15 @@ var esquiva: float
 var trabalhador: bool
 var maquina: bool
 var habilidade: String
+var voa: bool ## Só atiradores, conjuradores e torres alcançam.
+var invocada: bool ## Dura pouco, não deixa corpo e não conta nas perdas.
+var polvora: bool ## Melhora com a Pólvora Granulada.
+var furia: bool ## Ataca mais rápido quanto mais ferida.
+var regenera := 0.35 ## Vida por segundo.
+var roubo_de_vida: float ## Parte do dano que vira vida.
+var saque: int ## Ouro por inimigo derrubado.
+var atordoa: float ## Chance de atordoar a cada golpe.
+var cabeca := 1.7 ## Altura da cabeça, para o retrato.
 var estilo: int ## Animação do golpe, usada por shaders/modelo.gdshader.
 var a_distancia: bool
 var ouro: int ## Custo.
@@ -31,6 +41,7 @@ var suprimento: int ## O que a tropa ocupa, ou o que a construção fornece.
 var nivel: int ## Nível da fortaleza exigido.
 
 var predio := false
+var papel: String ## hall, house, barr, forge, tower, magic, ally1 ou ally2.
 var lado: int ## Casas que a construção ocupa, de cada lado.
 var requer: Array ## Construções que precisam existir antes.
 var treina: Array ## Tropas que saem dela.
@@ -46,15 +57,22 @@ static func de(qual: String) -> Ficha:
 	return _todas[qual]
 
 
-## Tipos de construção, na ordem do arquivo.
-static func construcoes() -> Array:
+## Construções de um povo, na ordem do arquivo.
+static func construcoes(de_povo: String) -> Array:
 	if _todas.is_empty():
 		_carregar()
-	return _todas.keys().filter(func(t: String) -> bool: return _todas[t].predio)
+	return _todas.keys().filter(func(t: String) -> bool: return _todas[t].predio and _todas[t].povo == de_povo)
+
+
+## O que o nível da fortaleza libera para um povo: tropas e construções.
+static func liberadas(de_povo: String, no_nivel: int) -> Array:
+	if _todas.is_empty():
+		_carregar()
+	return _todas.keys().filter(func(t: String) -> bool: return _todas[t].povo == de_povo and _todas[t].nivel == no_nivel)
 
 
 ## Preço de um nível da fortaleza ("niveis", 0 é o segundo nível), de uma melhoria da forja
-## ("forja") ou dos celeiros. Traz ouro, madeira e tempo.
+## ("forja") ou da melhoria própria de cada povo ("propria"). Traz ouro, madeira e tempo.
 static func preco(de_que: String, i := 0) -> Dictionary:
 	if _todas.is_empty():
 		_carregar()
@@ -75,7 +93,7 @@ static func _carregar() -> void:
 		var f := _ler(t, j.construcoes[t])
 		f.predio = true
 		f.raio = f.lado / 2.0
-	_precos = {niveis = j.niveis, forja = j.forja, celeiros = [j.celeiros]}
+	_precos = {niveis = j.niveis, forja = j.forja, propria = [j.propria]}
 
 
 static func _ler(t: String, o: Dictionary) -> Ficha:

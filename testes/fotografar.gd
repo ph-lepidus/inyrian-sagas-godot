@@ -1,11 +1,13 @@
 extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
-## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma]
-## Vistas: menu, inicio, vila, erguer, dica, volkhv, muitas, luta, ataque, noite, pausa, ajuda, vitoria, derrota.
+## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma] [povos]
+## "povos" são duas letras, a do jogador e a do rival: h, a, o ou v.
+## Vistas: menu, inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, ajuda, vitoria, derrota.
 
 const Lugares := preload("lugares.gd")
 
 var jogo: Node
+var povo := "h"
 
 
 func _init() -> void:
@@ -27,6 +29,10 @@ func _rodar() -> void:
 	root.add_child(jogo)
 	Preferencias.mudar("idioma", str(Preferencias.IDIOMAS.keys()[int(a[4]) if a.size() > 4 else 0]))
 	Preferencias.mudar("teste", false)
+	var povos := a[5] if a.size() > 5 else "hh"
+	povo = povos[0]
+	Preferencias.mudar("povo", povo)
+	Preferencias.mudar("rival", povos[1])
 	await _pronto()
 	root.warp_mouse(Vector2(800, 400)) # longe da borda, que move a câmera
 	for q in quais:
@@ -40,7 +46,7 @@ func _rodar() -> void:
 			RenderingServer.render_loop_enabled = true
 			for i in 2:
 				await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_jpg("%s/%s_%s.jpg" % [pasta, q, v], 0.9)
+			root.get_texture().get_image().save_jpg("%s/%s_%s_%s.jpg" % [pasta, povos, q, v], 0.9)
 			RenderingServer.render_loop_enabled = false
 			print("%s_%s: %d ms desde o início" % [q, v, Time.get_ticks_msec()])
 	quit()
@@ -70,25 +76,25 @@ func _vista(v: String) -> void:
 	comando.selecionar([])
 	match v:
 		"inicio":
-			comando.selecionar(_meus("h_worker").slice(0, 1))
+			comando.selecionar(_meus(povo + "_worker").slice(0, 1))
 		"vila", "noite":
-			var centro := s.construcoes(Tropas.JOGADOR, "b_h_hall")[0]
+			var centro := s.construcoes(Tropas.JOGADOR, "hall")[0]
 			for i in 3:
-				s.produzir(centro, "tropa", "h_worker")
+				s.produzir(centro, "tropa", povo + "_worker")
 			_andar(4.0)
 			comando.selecionar([centro.id])
 		"erguer":
-			comando.selecionar(_meus("h_worker").slice(0, 3))
+			comando.selecionar(_meus(povo + "_worker").slice(0, 3))
 			comando.erguendo = true
-			comando.preparar_obra("b_h_magic")
-		"dica": # ponteiro parado sobre a primeira ordem da gridnitsa
-			comando.selecionar([s.construcoes(Tropas.JOGADOR, "b_h_barr")[0].id])
+			comando.preparar_obra("b_%s_magic" % povo)
+		"dica": # ponteiro parado sobre a primeira ordem do quartel
+			comando.selecionar([s.construcoes(Tropas.JOGADOR, "barr")[0].id])
 			await process_frame
 			var b: Control = jogo.get_node("%Ordens").get_child(0)
 			root.warp_mouse(b.global_position + b.size / 2.0)
-		"volkhv": # a tropa com mais números no painel
+		"mago": # a tropa com mais números no painel
 			cenario.reforcar()
-			comando.selecionar(_meus("h_volkhv"))
+			comando.selecionar(_meus({h = "h_volkhv", a = "a_mage", o = "o_warlock", v = "v_alch"}[povo]))
 		"muitas": # um botão por tipo e três grupos
 			cenario.reforcar()
 			comando.selecionar(s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and not u.f.predio).map(func(u: Unidade) -> int: return u.id))
@@ -100,7 +106,7 @@ func _vista(v: String) -> void:
 			comando.todo_o_exercito()
 			comando.guardar_grupo(1)
 			s.ordenar_grupo(comando.minhas(), "avancar", cenario.base_rival.x, cenario.base_rival.y)
-			while not s.construcoes(Tropas.RIVAL).any(func(b: Construcao) -> bool: return b.vida < b.vida_max * 0.55) and s.tempo < 260.0:
+			while not s.construcoes(Tropas.RIVAL).any(func(b: Construcao) -> bool: return b.pronta() and b.vida < b.vida_max * 0.55) and s.tempo < 260.0:
 				s.passo()
 			jogo.camera.pular(cenario.base_rival)
 		"ataque":
@@ -137,8 +143,9 @@ func _povoar() -> void:
 	var s: Partida = jogo.tropas.sim
 	for i in 4:
 		c.dar_recursos()
-	var gente := _meus("h_worker").map(func(i: int) -> Unidade: return s.pegar(i))
-	for tipo in ["b_h_barr", "b_h_house", "b_h_forge", "b_h_tower"]:
+	var gente := _meus(povo + "_worker").map(func(i: int) -> Unidade: return s.pegar(i))
+	for papel in ["barr", "house", "forge", "tower"]:
+		var tipo := "b_%s_%s" % [povo, papel]
 		var p := Lugares.achar(s, tipo, Tropas.JOGADOR, c.base)
 		s.ordenar(gente.pop_back(), {t = "construir", tipo = tipo, x = p.x, z = p.y})
 		_andar(8.0) # a próxima só procura lugar depois que esta começou

@@ -1,11 +1,13 @@
 extends SceneTree
 ## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
 ## economia, construções, cartão de ordens, idiomas, vitória e derrota.
-## Uso: godot --path . -s testes/controles.gd   (precisa de janela, por causa da borda da tela)
+## Uso: godot --path . -s testes/controles.gd [-- povos]   ("povos" são duas letras, a do jogador e a do rival; precisa de janela, por causa da borda da tela)
 
 const Lugares := preload("lugares.gd")
 
 var erros := 0
+var povo := "h"
+var rival := "h"
 
 
 func _init() -> void:
@@ -58,6 +60,11 @@ func _toque(k: Key, mod := "") -> void:
 	await process_frame
 
 
+## Construção do povo do jogador com um papel.
+func _b(papel: String) -> String:
+	return "b_%s_%s" % [povo, papel]
+
+
 func _espera(s: float) -> void:
 	await create_timer(s).timeout
 
@@ -69,6 +76,10 @@ func _rodar() -> void:
 	Preferencias.arquivo = "user://testes.cfg"
 	if FileAccess.file_exists(Preferencias.arquivo):
 		DirAccess.remove_absolute(Preferencias.arquivo)
+	var a := OS.get_cmdline_user_args()
+	if a:
+		povo = a[0][0]
+		rival = a[0][1]
 	var j: Node = load("res://principal.tscn").instantiate()
 	root.add_child(j)
 	await _menu(j)
@@ -183,6 +194,7 @@ func _menu(j: Node) -> void:
 		await process_frame
 	_ok("quatro paisagens no fundo", j.mapa.paisagem == 3 and j.tropas.figuras.size() == s.unidades.size())
 	m.get_node("%Paisagem").item_selected.emit(0)
+	await _povos(j)
 	m.get_node("%Dificuldade").item_selected.emit(0)
 	_ok("a dificuldade tem descrição", m.get_node("%SobreDificuldade").text == "FACIL_D")
 	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Teste")))
@@ -196,9 +208,36 @@ func _menu(j: Node) -> void:
 	await _pronto(j)
 	print("       mapa %d" % j.semente)
 	_ok("a partida começa", j.camera.ativa and not m.visible and j.get_node("%PainelTropas").visible and j.get_node("%PainelTeste").visible)
-	_ok("a partida anterior foi solta", j.tropas.sim != s and j.tropas.sim.em_disputa)
+	_ok("a partida anterior foi solta", j.tropas.sim != s and j.tropas.sim.jogadores[0].povo == povo and j.tropas.sim.jogadores[1].povo == rival and j.tropas.sim.em_disputa)
 	_ok("a IA só joga do outro lado", j.tropas.sim.jogadores[Tropas.JOGADOR].ia == null and j.tropas.sim.jogadores[Tropas.RIVAL].ia != null)
-	_ok("começa com a fortaleza escolhida", j.comando.selecionadas().size() == 1 and j.comando.selecionadas()[0].tipo == "b_h_hall")
+	_ok("começa com a fortaleza escolhida", j.comando.selecionadas().size() == 1 and j.comando.selecionadas()[0].tipo == _b("hall"))
+
+
+## Troca os povos no menu, com cliques, enquanto a luta de trás é refeita.
+func _povos(j: Node) -> void:
+	var m: Menu = j.menu
+	for p: String in ["v", "o", "a", "h", povo]:
+		await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Povos").get_child(Preferencias.POVOS.find(p))))
+		_ok("botão do povo %s" % p, Preferencias.ler("povo") == p and m.get_node("%Povo").text == "POVO_%s_0" % p
+			and m.get_node("%Povos").get_children().filter(func(b: Button) -> bool: return b.button_pressed).size() == 1)
+	m.get_node("%Rival").select(0)
+	m.get_node("%Rival").item_selected.emit(0)
+	_ok("rival sorteado é sempre outro povo", range(40).all(func(_i: int) -> bool: return Preferencias.povos()[1] != povo))
+	var qual := Preferencias.POVOS.find(rival) + 1
+	m.get_node("%Rival").item_selected.emit(qual)
+	_ok("lista de rivais", m.get_node("%Rival").item_count == 5 and m.get_node("%Rival").selected == qual)
+	var antes: Partida = j.tropas.sim
+	var t := antes.tempo
+	while j._tarefa:
+		await process_frame
+		if j.tropas.sim == antes and antes.tempo > t:
+			t = -1.0 # a luta antiga continua enquanto a nova não chega
+	await process_frame
+	var s: Partida = j.tropas.sim
+	_ok("a luta do menu passa a ser dos povos escolhidos", s != antes and s.jogadores[0].povo == povo and s.jogadores[1].povo == rival and not j.carregando.visible)
+	_ok("a troca não para o menu", t < 0.0 or DisplayServer.get_name() == "headless")
+	_ok("menu sem a linha de comandos do jogo", not j.get_node("%Ajuda").visible)
+	_ok("times de cores diferentes", (j.tropas.cor(0) - j.tropas.cor(1)).length() > 0.3)
 
 
 func _pausa(j: Node) -> void:
@@ -235,13 +274,13 @@ func _pausa(j: Node) -> void:
 func _torre() -> void:
 	var s := Partida.new(GeradorMapa.gerar(42), 42)
 	var b := Vector2(s.mapa.bases[0][0], s.mapa.bases[0][1])
-	var alvo := s.criar_construcao("b_h_house", Tropas.RIVAL, b.x, b.y)
-	var fortaleza := s.criar_construcao("b_h_hall", Tropas.JOGADOR, b.x - 6.0, b.y)
+	var alvo := s.criar_construcao(_b("house"), Tropas.RIVAL, b.x, b.y)
+	var fortaleza := s.criar_construcao(_b("hall"), Tropas.JOGADOR, b.x - 6.0, b.y)
 	for i in 100:
 		s.passo()
 	_ok("a fortaleza não atira em construção", alvo.vida == alvo.vida_max)
 	s.matar(fortaleza)
-	s.criar_construcao("b_h_tower", Tropas.JOGADOR, b.x + 5.0, b.y)
+	s.criar_construcao(_b("tower"), Tropas.JOGADOR, b.x + 5.0, b.y)
 	for i in 100:
 		s.passo()
 	_ok("a torre atira em construção", alvo.vida < alvo.vida_max)
@@ -315,8 +354,8 @@ func _economia(j: Node) -> void:
 	j.camera.alvo_dist = 30.0
 	j.camera.pular(base + Vector2(0, 3))
 	await _espera(1.2)
-	_ok("base com fortaleza e cinco camponeses", meus.size() == 5 and centro.tipo == "b_h_hall")
-	_ok("o rival começa igual", t.contar(Tropas.RIVAL) >= 5 and s.construcoes(Tropas.RIVAL)[0].tipo == "b_h_hall")
+	_ok("base com fortaleza e cinco camponeses", meus.size() == 5 and centro.tipo == _b("hall"))
+	_ok("o rival começa igual", t.contar(Tropas.RIVAL) >= 5 and s.construcoes(Tropas.RIVAL)[0].tipo == "b_%s_hall" % rival)
 
 	# Mina: clique mostra quanto tem; botão direito com camponeses manda coletar.
 	var mina := s.mina_perto(base.x, base.y)
@@ -368,19 +407,19 @@ func _economia(j: Node) -> void:
 		j.cenario.dar_recursos()
 	c.selecionar(meus.slice(1, 4).map(func(u: Unidade) -> int: return u.id))
 	await _toque(KEY_Q)
-	_ok("Q abre a lista de construções", c.erguendo and j.get_node("%Ordens").get_child(7).ordem.nome == "b_h_ally2")
+	_ok("Q abre a lista de construções", c.erguendo and j.get_node("%Ordens").get_child(7).ordem.nome == _b("ally2"))
 	await _toque(KEY_ESCAPE)
 	_ok("Esc fecha a lista e mantém a seleção", not c.erguendo and c.selecionadas().size() == 3)
-	await _obra(j, 1, "b_h_house")
-	await _obra(j, 2, "b_h_barr")
+	await _obra(j, 1, _b("house"))
+	await _obra(j, 2, _b("barr"))
 	await _ordem(j, 0)
 	await _ordem(j, 7)
 	_ok("construção que exige nível não abre", c.modo == "" and j.avisos.get_child_count() > 0)
 	c.erguendo = false
 	_passos(j, 70.0)
 	await process_frame
-	var quartel := s.construcoes(Tropas.JOGADOR, "b_h_barr")
-	_ok("izba e gridnitsa prontas", s.tem_pronta(Tropas.JOGADOR, "b_h_house") and s.tem_pronta(Tropas.JOGADOR, "b_h_barr"))
+	var quartel := s.construcoes(Tropas.JOGADOR, _b("barr"))
+	_ok("izba e gridnitsa prontas", s.tem_pronta(Tropas.JOGADOR, _b("house")) and s.tem_pronta(Tropas.JOGADOR, _b("barr")))
 	_ok("camponeses voltam à coleta depois da obra", c.ociosos().is_empty())
 	if quartel.is_empty():
 		return
@@ -414,7 +453,7 @@ func _economia(j: Node) -> void:
 	_ok("A evolui a fortaleza", centro.producao.size() == 1 and centro.producao[0].k == "nivel")
 	_passos(j, 130.0)
 	await process_frame
-	_ok("fortaleza vira Kremlin", eu.nivel == 2 and t.figuras[centro.id].modelo == "b_h_hall2" and j.get_node("%Nome").text == "b_h_hall2")
+	_ok("fortaleza vira Kremlin", eu.nivel == 2 and t.figuras[centro.id].modelo == _b("hall2") and j.get_node("%Nome").text == _b("hall2"))
 
 	# Conserto: o próximo clique com o botão direito em construção ferida.
 	quartel[0].vida = quartel[0].vida_max * 0.5
@@ -433,13 +472,13 @@ func _economia(j: Node) -> void:
 	c.selecionar([meus[3].id])
 	j.camera.pular(base + Vector2(0, 3))
 	await _espera(0.2)
-	await _obra(j, 4, "b_h_tower")
-	var torres := s.construcoes(Tropas.JOGADOR, "b_h_tower")
+	await _obra(j, 4, _b("tower"))
+	var torres := s.construcoes(Tropas.JOGADOR, _b("tower"))
 	if torres:
 		c.selecionar([torres[0].id])
 		ouro = eu.ouro
 		await _toque(KEY_V)
-		_ok("cancelar a obra devolve 75%", s.construcoes(Tropas.JOGADOR, "b_h_tower").is_empty() and is_equal_approx(eu.ouro - ouro, torres[0].f.ouro * 0.75))
+		_ok("cancelar a obra devolve 75%", s.construcoes(Tropas.JOGADOR, _b("tower")).is_empty() and is_equal_approx(eu.ouro - ouro, torres[0].f.ouro * 0.75))
 
 	# Paisagem nova não refaz o que já foi cortado; mina vazia some.
 	var de_pe: int = j.mapa._pe_da_arvore.size()
@@ -491,7 +530,7 @@ func _textos(j: Node) -> void:
 	var sem := {}
 	var vistas := 0
 	var tipos := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR)
-	for t: String in Ficha.construcoes():
+	for t: String in Ficha.construcoes(povo):
 		tipos.append(s.criar_construcao(t, Tropas.JOGADOR, 3, 3))
 	for idioma in 3:
 		_idioma(idioma)
@@ -512,7 +551,7 @@ func _textos(j: Node) -> void:
 								sem[p] = true
 					dica.free()
 	c.selecionar([])
-	for t: String in Ficha.construcoes():
+	for t: String in Ficha.construcoes(povo):
 		var l := s.construcoes(Tropas.JOGADOR, t)
 		s.matar(l[-1])
 	_ok("dicas sem texto cru (%d vistas)%s" % [vistas, "" if sem.is_empty() else ": " + ", ".join(sem.keys())], sem.is_empty() and vistas > 100)
@@ -534,10 +573,10 @@ func _tropas(j: Node) -> void:
 	j.camera.alvo_dist = 26.0
 	j.camera.pular(Vector2(soldados[3].x, soldados[3].z + 3.0))
 	await _espera(1.0)
-	var presas := soldados.filter(func(u: Unidade) -> bool: return u.id not in antigas and sim.caminhos.bloqueado(u.x, u.z))
+	var presas := soldados.filter(func(u: Unidade) -> bool: return u.id not in antigas and not u.f.voa and sim.caminhos.bloqueado(u.x, u.z))
 	_ok("nenhuma tropa nasce dentro de obstáculo", presas.is_empty())
 
-	var arqueira: Unidade = meus.filter(func(u: Unidade) -> bool: return u.tipo == "h_archer")[0]
+	var arqueira: Unidade = meus.filter(func(u: Unidade) -> bool: return u.tipo == {h = "h_archer", a = "a_archer", o = "t_spear", v = "v_strel"}[povo])[0]
 	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, arqueira))
 	var uma := c.selecionadas()
 	_ok("clique seleciona uma", uma.size() == 1)
@@ -578,9 +617,11 @@ func _tropas(j: Node) -> void:
 	await _clicar(MOUSE_BUTTON_RIGHT, _na_tela(j, arqueira), true)
 	_ok("Shift enfileira", arqueira.fila.size() == 1)
 	var ate := sim.tempo + 1.5 # pelo relógio do jogo, que atrasa num computador ocupado
+	var longe := 0.0 # a maior distância, porque a segunda ordem traz a tropa de volta
 	while sim.tempo < ate:
 		await process_frame
-	_ok("a tropa andou", antes.distance_to(Vector2(arqueira.x, arqueira.z)) > 1.5)
+		longe = maxf(longe, antes.distance_to(Vector2(arqueira.x, arqueira.z)))
+	_ok("a tropa andou", longe > 1.5)
 	await _toque(KEY_S)
 	_ok("S para", arqueira.ordem.is_empty() and arqueira.fila.is_empty())
 	await _toque(KEY_D)

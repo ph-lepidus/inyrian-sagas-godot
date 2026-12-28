@@ -63,7 +63,7 @@ func refazer() -> void:
 	var us := comando.selecionadas()
 	var mina := comando.tropas.mina_escolhida
 	%Caixa.visible = not us.is_empty() or mina != null
-	%Ajuda.visible = not %Caixa.visible # ocupam o mesmo lugar
+	%Ajuda.visible = visible and not %Caixa.visible # ocupam o mesmo lugar
 	%Ordens.visible = not comando.minhas().is_empty()
 	%Uma.visible = us.size() == 1 or mina != null
 	%Varias.visible = us.size() > 1
@@ -90,7 +90,7 @@ func _numeros() -> void:
 			%Numeros.text = tr("OURO_RESTANTE").format({n = int(mina.ouro)})
 		elif us.is_empty():
 			%Caixa.hide() # a mina escolhida acabou
-			%Ajuda.show()
+			%Ajuda.visible = visible
 		return
 	var u := us[0]
 	%Vida.max_value = u.vida_max
@@ -106,7 +106,11 @@ func _numeros() -> void:
 		partes.append("%s %d–%d (%s)" % [tr("DANO"), roundi(u.f.dano_min * k), roundi(u.f.dano_max * k), tr("DANO_" + u.f.tipo_dano)])
 	partes.append("%s %d (%s)" % [tr("ARMADURA"), comando.tropas.sim.armadura(u), tr("ARMADURA_" + u.f.tipo_armadura)])
 	if u.f.a_distancia:
-		partes.append("%s %d" % [tr("ALCANCE"), u.f.alcance])
+		partes.append("%s %d" % [tr("ALCANCE"), u.alcance()])
+	if u.f.voa:
+		partes.append(tr("VOADORA"))
+	if u.f.invocada:
+		partes.append(tr("SOME_EM").format({n = ceili(u.some_em)}))
 	if u.carga:
 		partes.append("%s: %d" % [tr("OURO" if u.carga_ouro else "MADEIRA"), u.carga])
 	%Numeros.text = "  ·  ".join(partes)
@@ -134,9 +138,9 @@ func _producao(b: Construcao) -> void:
 	_esvaziar(%Fila)
 	for i in b.producao.size():
 		var p := b.producao[i]
-		var bt := _botao(p.o_que if p.k == "tropa" else "b_h_hall", "", "", 34.0)
+		var bt := _botao(p.o_que if p.k == "tropa" else b.tipo, "", "", 34.0)
 		if p.k == "melhoria":
-			bt.icon = Cartao.ICONES["melhoria%d" % p.o_que]
+			bt.icon = Cartao.icone_da_melhoria(b.f.povo, p.o_que)
 		elif p.k == "nivel":
 			bt.icon = Cartao.ICONES.nivel
 		bt.tooltip_text = "%s\n%s" % [tr(_nome_do_pedido(b, p)), tr("CANCELAR_PEDIDO")]
@@ -147,8 +151,8 @@ func _producao(b: Construcao) -> void:
 func _nome_do_pedido(b: Construcao, p: Dictionary) -> String:
 	match p.k:
 		"tropa": return p.o_que
-		"melhoria": return "MELHORIA_%d" % p.o_que
-	return "b_h_hall%d" % (comando.tropas.sim.jogadores[b.dono].nivel + 1)
+		"melhoria": return comando.tropas.sim.nome_da_melhoria(b.dono, p.o_que)
+	return comando.tropas.sim.nome_do_nivel(b.dono, comando.tropas.sim.jogadores[b.dono].nivel + 1)
 
 
 ## Um botão por tipo: clique deixa só aquele tipo, Shift + clique tira.

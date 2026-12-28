@@ -47,7 +47,7 @@ func fim(s: Partida) -> void:
 		_celula(c, Color(0.95, 0.8, 0.45))
 	for i in s.jogadores.size():
 		var j := s.jogadores[i]
-		_celula("LADO_%d" % i, Color.WHITE)
+		_celula(nome_do_lado(s, i), Color.WHITE)
 		for n in [j.treinadas, j.abates, j.perdas, j.destruidas, j.ouro_colhido, j.madeira_colhida]:
 			_celula(str(int(n)), Color(0.88, 0.9, 0.94)).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var duracao := Label.new()
@@ -56,6 +56,14 @@ func fim(s: Partida) -> void:
 	_botao("VOLTAR_AO_MENU", _ir_para_menu)
 	if venceu:
 		_botao("CONTINUAR_OLHANDO", fechar)
+
+
+## Nome do reino de um lado. Se os dois são do mesmo povo, o rival é outro reino dele.
+func nome_do_lado(s: Partida, i: int) -> String:
+	var povo := s.jogadores[i].povo
+	if i == Tropas.JOGADOR:
+		return tr("VOCE").format({n = tr("POVO_%s_0" % povo)})
+	return tr("POVO_%s_%d" % [povo, 1 if povo == s.jogadores[Tropas.JOGADOR].povo else 0])
 
 
 static func relogio(segundos: float) -> String:

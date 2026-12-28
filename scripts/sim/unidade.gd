@@ -29,7 +29,10 @@ var alvo_golpe := 0
 var recarga := 0.0
 var recarga_magia := 0.0 ## Instante em que a habilidade volta.
 var magia_ligada := true
-var efeitos: Array[Dictionary] = [] ## nome, tipo (lento ou atordoado), tempo, valor.
+var alcance_extra := 0.0 ## Da melhoria própria do povo.
+var ritmo_extra := 0.0
+var some_em := 0.0 ## Segundos que restam a uma tropa invocada; 0 para as outras.
+var efeitos: Array[Dictionary] = [] ## nome, tipo (lento, atordoado ou veloz), tempo, valor.
 var ultimo_combate := -99.0
 var clarao := 0.0 ## Brilho de quem acabou de apanhar.
 
@@ -68,20 +71,27 @@ func soma(tipo_efeito: String) -> float:
 	return s
 
 
+func tem_efeito(nome: String) -> bool:
+	return efeitos.any(func(e: Dictionary) -> bool: return e.nome == nome)
+
+
 func atordoada() -> bool:
 	return soma("atordoado") > 0.0
 
 
 func velocidade() -> float:
-	return f.velocidade * maxf(0.2, 1.0 - soma("lento")) if efeitos else f.velocidade
+	return f.velocidade * maxf(0.2, 1.0 + soma("veloz") * 0.5 - soma("lento")) if efeitos else f.velocidade
 
 
 func ritmo_ataque() -> float:
-	return maxf(0.25, 1.0 - soma("lento") * 0.8) if efeitos else 1.0
+	var r := 1.0 + soma("veloz") - soma("lento") * 0.8 + ritmo_extra
+	if f.furia:
+		r += 0.7 * (1.0 - vida / vida_max)
+	return maxf(0.25, r)
 
 
 func alcance() -> float:
-	return f.alcance if f.a_distancia else f.alcance + 0.25
+	return f.alcance + alcance_extra if f.a_distancia else f.alcance + 0.25
 
 
 func parar_caminho() -> void:

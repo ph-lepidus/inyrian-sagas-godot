@@ -7,16 +7,18 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 1. **Mapa:** terreno, câmera e os primeiros modelos (aprovada)
 2. **Tropas de Varograd:** seleção, movimento e combate (aprovada)
 3. **Economia:** trabalhadores, recursos e construções (aprovada)
-4. **Partida completa:** IA inimiga, vitória e derrota (esta etapa)
+4. **Partida completa:** IA inimiga, vitória e derrota (aprovada)
+5. **Os quatro povos:** Dorchaion, Nogoons e Velachia, ainda sem heróis (esta etapa)
 
-## O que há na etapa 4
+## O que há na etapa 5
 
-- Uma partida do começo ao fim: cada lado parte de uma fortaleza e cinco camponeses, e vence quem destruir todas as construções do outro.
-- A IA do jogo web, em três dificuldades. Ela coleta, constrói, treina, pesquisa, ataca em ondas, recua quando perde e volta para defender a base.
-- Menu inicial com dificuldade, paisagem, velocidade e idioma, e duas IAs lutando ao fundo. As escolhas ficam guardadas.
-- Pausa, ajuda e um resumo dos dois lados no fim.
+- Quatro povos para escolher no menu, para o jogador e para o inimigo, que também pode ser sorteado. A luta ao fundo mostra os povos escolhidos.
+- Dorchaion, Nogoons e Velachia têm as mesmas tropas, construções, melhorias e números do jogo web.
+- Habilidades novas: tropas que voam, pólvora com dano em área, demônios e esqueletos invocados, corrente estelar, fogo que fica no chão, frenesi, regeneração, saque e outras.
+- A IA joga com os quatro povos, cada um com o próprio jeito de montar o exército.
+- Quando os dois lados são do mesmo povo, o inimigo muda de nome e de cor.
 - O **modo de teste**, ligado no menu, mostra os botões que trazem tropas e recursos ou fazem o inimigo atacar na hora.
-- Ficam para depois: heróis, criaturas neutras, névoa de guerra, sons, salvar a partida e as outras facções.
+- Ficam para depois: heróis, criaturas neutras, névoa de guerra, sons e salvar a partida.
 
 ## Controles
 
@@ -26,12 +28,12 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 | Selecionar o tipo todo à vista | Dois cliques, ou Ctrl + clique |
 | Selecionar todo o exército | A tecla à esquerda do 1 |
 | Mover, atacar ou seguir | Botão direito, no mapa ou no minimapa |
-| Coletar, consertar ou entregar a carga | Botão direito na mina, na árvore ou na construção, com camponeses |
+| Coletar, consertar ou entregar a carga | Botão direito na mina, na árvore ou na construção, com trabalhadores |
 | Construir | Q, a letra da construção e clique. Shift põe outra na fila |
 | Treinar, melhorar e evoluir | A letra que aparece no botão. Shift treina cinco |
 | Cancelar o último da fila, ou a obra | V |
 | Marcar o ponto de reunião | Botão direito, com a construção selecionada |
-| Próximo camponês parado | . |
+| Próximo trabalhador parado | . |
 | Avançar atacando | A e clique |
 | Parar / manter posição | S / D |
 | Patrulhar | F e clique |
