@@ -188,11 +188,11 @@ func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade) -> float:
 		if de.vida > 0.0 and de.dono != t.dono and not t.f.predio and t.ordem.is_empty() and not t.alvo and not t.f.trabalhador:
 			t.alvo = de.id
 	if t.vida <= 0.0:
-		matar(t)
+		matar(t, de)
 	return a
 
 
-func matar(t: Unidade) -> void:
+func matar(t: Unidade, _de: Unidade = null) -> void:
 	t.vida = 0.0
 	unidades.erase(t.id)
 	morreu.emit(t)

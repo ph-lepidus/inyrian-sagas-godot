@@ -9,3 +9,15 @@ var suprimento := 0 ## Ocupado pelas tropas, contando as que estão em treino.
 var limite := 0
 var nivel := 1 ## Nível da fortaleza, de 1 a 3.
 var melhorias := [0, 0, 0] ## Armas, armaduras (até 3) e celeiros (1).
+var casa := Vector2.ZERO ## Onde ficava a primeira fortaleza.
+var renda := 1.0 ## Quanto rende cada carga entregue.
+var vivo := true ## Cai quando perde a última construção.
+var ia: IA ## Nula para quem joga com as mãos.
+
+# Para o resumo do fim da partida.
+var treinadas := 0
+var abates := 0
+var perdas := 0
+var destruidas := 0
+var ouro_colhido := 0.0
+var madeira_colhida := 0.0

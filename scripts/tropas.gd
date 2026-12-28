@@ -37,6 +37,7 @@ var nomes_visiveis := false:
 			if f.rotulo:
 				f.rotulo.visible = v
 var todas_as_barras := false
+var velocidade := 1.0 ## Do jogo; 0 é pausa.
 var ms_passo := 0.0 ## Tempo médio de um passo da simulação, em milissegundos.
 var _corpos: Array[Figura] = []
 var _projeteis := {} ## Projetil -> MeshInstance3D, ou null se for só brilho.
@@ -56,6 +57,8 @@ func comecar(dados: GeradorMapa.Mapa) -> void:
 	mina_sobre = null
 	_sobra = 0.0
 	efeitos.limpar()
+	if sim:
+		sim.encerrar()
 	sim = Partida.new(dados, dados.semente)
 	sim.nasceu.connect(_nasceu)
 	sim.morreu.connect(_morreu)
@@ -72,6 +75,11 @@ func comecar(dados: GeradorMapa.Mapa) -> void:
 	sim.mina_acabou.connect(_mina_acabou)
 
 
+func _exit_tree() -> void:
+	if sim:
+		sim.encerrar()
+
+
 func contar(dono: int) -> int:
 	var n := 0
 	for u: Unidade in sim.unidades.values():
@@ -85,7 +93,8 @@ func no_solo(x: float, z: float) -> Vector3:
 
 
 func _process(dt: float) -> void:
-	if not sim or not camera.ativa:
+	dt *= velocidade
+	if not sim or not dt:
 		return
 	efeitos.comecar_quadro(dt)
 	# Se o computador travar por um instante, a luta atrasa em vez de pular.

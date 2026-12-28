@@ -4,6 +4,7 @@ extends Control
 
 signal selecao_mudou
 signal modo_mudou
+signal pediu_pausa
 signal apertou_ordem(i: int, shift: bool) ## Tecla de uma posição do cartão.
 
 const MAXIMO := 40
@@ -466,8 +467,10 @@ func _tecla(e: InputEventKey) -> void:
 			modo = ""
 		elif erguendo:
 			erguendo = false
-		else:
+		elif tropas.selecao or tropas.mina_escolhida:
 			selecionar([])
+		else:
+			pediu_pausa.emit()
 	elif e.keycode >= KEY_A and e.keycode <= KEY_Z:
 		var i := Cartao.TECLAS.find(OS.get_keycode_string(e.keycode))
 		if i >= 0:
