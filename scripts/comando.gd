@@ -218,7 +218,7 @@ func ordem_automatica(chao: Vector2, e: Unidade, na_fila: bool, mina: Mina = nul
 		_todas(tr, {t = "reparar", id = e.id}, na_fila)
 		tropas.sim.ordenar_grupo(outras, "mover", chao.x, chao.y, na_fila)
 		_sinal(chao, VERDE)
-	elif e and e.tipo == "b_h_hall" and tr.any(func(u: Unidade) -> bool: return u.carga > 0):
+	elif e and e.f.papel == "hall" and tr.any(func(u: Unidade) -> bool: return u.carga > 0):
 		_voltar_com_a_carga(tr)
 		tropas.sim.ordenar_grupo(outras, "mover", chao.x, chao.y, na_fila)
 		_sinal(chao, VERDE)

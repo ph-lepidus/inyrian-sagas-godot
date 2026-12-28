@@ -10,14 +10,18 @@ enum {DE_FRENTE, NO_CHAO, ESTICADA, EM_BARRA}
 const PARTICULAS := 3000 ## As mais antigas dão lugar às novas.
 const POR_QUADRO := 900
 const RUIDO := preload("res://texturas/ruido.png")
-## Cor do brilho de cada projétil mágico.
-const COR_MAGIA := {star = Color(0.65, 0.6, 1.0), ice = Color(0.5, 0.82, 1.0), wisp = Color(0.4, 0.85, 1.0)}
+## Cor do brilho de cada projétil mágico e, abaixo, o tamanho.
+const COR_MAGIA := {star = Color(0.65, 0.6, 1.0), ice = Color(0.5, 0.82, 1.0), wisp = Color(0.4, 0.85, 1.0),
+	moon = Color(0.7, 0.85, 1.0), fire = Color(1.0, 0.45, 0.12), skull = Color(0.4, 1.0, 0.55)}
+const TAMANHO_MAGIA := {star = 0.42, ice = 0.42, wisp = 0.4, moon = 0.75, fire = 0.45, skull = 0.45}
+const DURACAO_DO_RAIO := 0.32
 
 var agora := 0.0
 var _particulas: MultiMesh
 var _marcas: MultiMesh
 var _barras: MultiMesh
 var _prox := 0
+var _raios := [] ## [de, até, cor, quando some]
 var _n_marcas := 0
 var _n_barras := 0
 var _mat := ShaderMaterial.new()
@@ -57,6 +61,7 @@ func _malha(n: int, mat: Material) -> MultiMesh:
 
 
 func limpar() -> void:
+	_raios.clear()
 	for i in PARTICULAS:
 		_escrever(_particulas, i, Vector3(0, -1000, 0), Vector3.ZERO, Vector3.ZERO, Vector3(0.001, -9, 0), Color.BLACK, Color(0, 0, 0, 0))
 	comecar_quadro(0.0)
@@ -73,6 +78,12 @@ func comecar_quadro(dt: float) -> void:
 	agora += dt
 	_n_marcas = 0
 	_n_barras = 0
+	if _raios:
+		_raios = _raios.filter(func(r: Array) -> bool: return r[3] > agora)
+		for r in _raios:
+			var c: Color = r[2]
+			c.a = (r[3] - agora) / DURACAO_DO_RAIO
+			feixe(r[0], r[1], 0.04 + 0.2 * c.a, c)
 
 
 func terminar_quadro() -> void:
@@ -143,8 +154,8 @@ func cura(p: Vector3) -> void:
 	particula(p + Vector3(0, 0.1, 0), ONDA, 0.3, 0.6, c, {fim = 1.1, orienta = NO_CHAO})
 
 
-func gelo(p: Vector3, r: float) -> void:
-	var c := Color(0.5, 0.82, 1)
+## Onda que se abre no chão e joga cacos para cima: gelo, ou o que a cor disser.
+func onda(p: Vector3, r: float, c: Color) -> void:
 	p.y += 0.15
 	particula(p, ONDA, r * 0.2, 0.55, c, {fim = r * 1.08, orienta = NO_CHAO})
 	particula(p, CLARAO, r * 0.4, 0.7, c, {fim = r, orienta = NO_CHAO, alfa = 0.8})
@@ -160,18 +171,77 @@ func hipnose(p: Vector3) -> void:
 		particula(p + Vector3(_r(0.6), 1 + _r(0.6), _r(0.6)), BRILHO, 0.22, 1.2, COR_MAGIA.wisp, {vel = Vector3(0, 0.5, 0)})
 
 
-func conjurou(p: Vector3) -> void:
+## Relâmpago quebrado entre dois pontos.
+func raio(de: Vector3, ate: Vector3, c: Color) -> void:
+	var antes := de
+	for i in range(1, 7):
+		var q := de.lerp(ate, i / 6.0)
+		if i < 6:
+			q += Vector3(_r(0.45), _r(0.45), _r(0.45))
+		_raios.append([antes, q, c, agora + DURACAO_DO_RAIO])
+		antes = q
+	faiscas(ate, 9, c, 3.5, 0.16, 0.4)
+
+
+func explosao(p: Vector3, r: float) -> void:
+	var c := Color(1, 0.55, 0.15)
+	for i in 16 + int(r * 10):
+		var a := randf() * TAU
+		var q := randf() * r
+		var d := Vector3(cos(a), 0, sin(a)) * q
+		particula(p + d * 0.3, BRILHO, 0.35 + r * 0.16, randf_range(0.4, 0.9), c, {vel = d * 2.0 + Vector3(0, 1 + randf() * r * 1.6, 0), peso = 3.0, fim = 0.1})
+	fumaca(p, 5 + int(r * 3), Color(0.2, 0.17, 0.16), 0.7 + r * 0.25, r * 0.6, 1.8)
+	particula(p, ONDA, r * 0.3, 0.4, Color(1, 0.85, 0.6), {fim = r * 1.15, orienta = NO_CHAO})
+	particula(p + Vector3(0, 0.4, 0), BRILHO, r * 1.3, 0.22, Color(1, 0.9, 0.7), {fim = r * 0.6})
+
+
+## Chamas em roda por onde um demônio chega.
+func portal(p: Vector3) -> void:
+	particula(p + Vector3(0, 0.12, 0), SELECAO, 1.4, 1.2, Color(1, 0.4, 0.1), {fim = 1.5, orienta = NO_CHAO})
+	for i in 26:
+		var a := randf() * TAU
+		particula(p + Vector3(cos(a), 0, sin(a)), BRILHO, 0.4, 0.9, Color(1, 0.4, 0.08), {vel = Vector3(-cos(a) * 0.6, 1.5 + randf() * 3.0, -sin(a) * 0.6)})
+	fumaca(p + Vector3(0, 0.3, 0), 6, Color(0.12, 0.05, 0.05), 0.9)
+
+
+## Tropa invocada que se desfaz.
+func sumiu(p: Vector3) -> void:
+	fumaca(p + Vector3(0, 0.6, 0), 7, Color(0.55, 0.5, 0.6), 0.7)
+	faiscas(p + Vector3(0, 1, 0), 8, Color(0.7, 0.6, 1), 2.0)
+
+
+func frenesi(p: Vector3) -> void:
+	for i in 12:
+		var a := i / 12.0 * TAU
+		particula(p + Vector3(cos(a) * 0.7, 0.1, sin(a) * 0.7), BRILHO, 0.18, 0.8, Color(1, 0.3, 0.15), {vel = Vector3(0, 1.8, 0)})
+
+
+## Um tanto do fogo alquímico que arde num círculo do chão, a cada quadro.
+func chamas(p: Vector3, r: float, dt: float) -> void:
+	for i in int(dt * 30.0 * r + randf()):
+		var a := randf() * TAU
+		var q := sqrt(randf()) * r
+		particula(p + Vector3(cos(a) * q, 0.3, sin(a) * q), BRILHO, 0.5, 0.6, Color(0.5, 1, 0.25) if randf() < 0.5 else Color(1, 0.75, 0.2), {vel = Vector3(0, 1.2, 0)})
+
+
+func conjurou(p: Vector3, c: Color) -> void:
 	for i in 6:
-		particula(p + Vector3(_r(0.4), 1.2, _r(0.4)), BRILHO, 0.16, 0.5, Color(0.6, 0.8, 1), {vel = Vector3(0, 1.4, 0)})
+		particula(p + Vector3(_r(0.4), 1.2, _r(0.4)), BRILHO, 0.16, 0.5, c, {vel = Vector3(0, 1.4, 0)})
 
 
-func disparo(p: Vector3) -> void:
+func disparo(p: Vector3, canhao := false) -> void:
+	if canhao:
+		fumaca(p, 9, Color(0.75, 0.75, 0.75), 0.9, 1.2)
+		faiscas(p, 8, Color(1, 0.7, 0.3), 4.0)
+		return
 	fumaca(p, 3, Color(0.7, 0.7, 0.7), 0.5)
 	particula(p, ESTRELA, 0.6, 0.1, Color(1, 0.8, 0.4))
 
 
 func impacto(p: Vector3, projetil: String) -> void:
-	if projetil == "rock":
+	if projetil in ["bomb", "ball"]:
+		explosao(p, 1.5)
+	elif projetil == "rock":
 		fumaca(p - Vector3(0, 0.6, 0), 7, Color(0.5, 0.43, 0.35), 0.9)
 		faiscas(p, 10, Color(0.8, 0.6, 0.4), 4.0, 0.12)
 	elif COR_MAGIA.has(projetil):

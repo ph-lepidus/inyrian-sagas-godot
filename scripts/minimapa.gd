@@ -47,12 +47,15 @@ func _draw() -> void:
 	var t := get_viewport().get_visible_rect().size
 	var k := size / GeradorMapa.N
 	if tropas.sim:
+		var cores := [0, 1].map(func(dono: int) -> Color: # claras, para aparecer sobre o terreno
+			var v := tropas.cor(dono)
+			return Color(v.x, v.y, v.z).lightened(0.25))
 		for m: Mina in tropas.sim.minas.values():
 			draw_rect(Rect2(Vector2(m.x, m.z) * k - Vector2(3, 3), Vector2(6, 6)), Color(1.0, 0.82, 0.3))
 		for u: Unidade in tropas.sim.unidades.values():
 			if u.escondida:
 				continue
-			var c := Color(0.45, 0.75, 1) if u.dono == Tropas.JOGADOR else Color(1, 0.25, 0.2)
+			var c: Color = cores[u.dono]
 			var lado := Vector2.ONE * (4.0 + u.f.lado * 1.4)
 			draw_rect(Rect2(Vector2(u.x, u.z) * k - lado / 2.0, lado), Color.WHITE if u.id in tropas.selecao else c)
 	if Time.get_ticks_msec() < _alerta_ate:

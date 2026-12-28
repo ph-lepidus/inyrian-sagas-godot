@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dyfisi6gj6dvh"
-path="res://.godot/imported/b_h_altar.glb-d840db752d408a074e54c75a3da5abda.scn"
+uid="uid://epojmg32qavp"
+path="res://.godot/imported/b_o_hall3.glb-2118bed2a2d057beffa63f76ff901e5d.scn"
 
 [deps]
 
-source_file="res://modelos/b_h_altar.glb"
-dest_files=["res://.godot/imported/b_h_altar.glb-d840db752d408a074e54c75a3da5abda.scn"]
+source_file="res://modelos/b_o_hall3.glb"
+dest_files=["res://.godot/imported/b_o_hall3.glb-2118bed2a2d057beffa63f76ff901e5d.scn"]
 
 [params]
 

@@ -5,7 +5,11 @@ extends Node3D
 
 const JOGADOR := 0
 const RIVAL := 1
-const CORES := [Vector3(0.17, 0.4, 0.9), Vector3(0.8, 0.09, 0.1)]
+const COR_DO_POVO := {h = Vector3(0.17, 0.4, 0.9), a = Vector3(0.61, 0.3, 1.0), o = Vector3(0.86, 0.2, 0.12), v = Vector3(0.04, 0.52, 0.36)}
+## Do rival, quando os dois lados são do mesmo povo.
+const COR_REPETIDA := {h = Vector3(0.8, 0.09, 0.1), a = Vector3(0.8, 0.09, 0.1), o = Vector3(0.9, 0.6, 0.08), v = Vector3(0.8, 0.09, 0.1)}
+const COR_DA_MAGIA := {h = Color(0.6, 0.8, 1), a = Color(0.7, 0.6, 1), o = Color(1, 0.4, 0.15), v = Color(0.5, 1, 0.7)}
+const COM_MODELO := {arrow = "p_arrow", rock = "p_rock", spear = "p_spear", bomb = "p_bomb", ball = "p_ball"} ## Projéteis que são objetos.
 const TEMPO_CORPO := 24.0 ## Segundos até o corpo começar a afundar.
 
 class Figura:
@@ -44,7 +48,8 @@ var _projeteis := {} ## Projetil -> MeshInstance3D, ou null se for só brilho.
 var _sobra := 0.0
 
 
-func comecar(dados: GeradorMapa.Mapa) -> void:
+## Mostra uma partida, que pode já ter começado.
+func comecar(partida: Partida) -> void:
 	for f in get_children():
 		remove_child(f)
 		f.queue_free()
@@ -59,7 +64,7 @@ func comecar(dados: GeradorMapa.Mapa) -> void:
 	efeitos.limpar()
 	if sim:
 		sim.encerrar()
-	sim = Partida.new(dados, dados.semente)
+	sim = partida
 	sim.nasceu.connect(_nasceu)
 	sim.morreu.connect(_morreu)
 	sim.golpeou.connect(_golpeou)
@@ -67,17 +72,28 @@ func comecar(dados: GeradorMapa.Mapa) -> void:
 	sim.atirou.connect(_atirou)
 	sim.acertou.connect(_acertou)
 	sim.lancou.connect(_lancou)
+	sim.saltou.connect(func(de: Unidade, para: Unidade) -> void: efeitos.raio(_peito(de), _peito(para), Color(0.75, 0.6, 1)))
+	sim.invocou.connect(_invocou)
+	sim.saqueou.connect(_saqueou)
 	sim.terminou_construcao.connect(_terminou)
 	sim.obra_comecou.connect(func(b: Construcao) -> void: efeitos.fumaca(no_solo(b.x, b.z), 10, Color(0.55, 0.47, 0.36), 1.4))
 	sim.trabalhou.connect(_trabalhou)
 	sim.cortou.connect(_cortou)
 	sim.arvore_caiu.connect(mapa.derrubar)
 	sim.mina_acabou.connect(_mina_acabou)
+	for u: Unidade in sim.unidades.values():
+		_nasceu(u)
 
 
 func _exit_tree() -> void:
 	if sim:
 		sim.encerrar()
+
+
+## Cor do time: a do povo ou, se os dois lados são do mesmo, outra para o rival.
+func cor(dono: int) -> Vector3:
+	var povo := sim.jogadores[dono].povo
+	return COR_REPETIDA[povo] if dono == RIVAL and povo == sim.jogadores[JOGADOR].povo else COR_DO_POVO[povo]
 
 
 func contar(dono: int) -> int:
@@ -86,6 +102,11 @@ func contar(dono: int) -> int:
 		if u.dono == dono and not u.f.predio:
 			n += 1
 	return n
+
+
+## Meio do corpo, de onde saem e aonde chegam os raios.
+func _peito(u: Unidade) -> Vector3:
+	return no_solo(u.x, u.z) + Vector3(0, 1.6 if u.f.predio else 1.1 + (Simulacao.ALTURA_DO_VOO if u.f.voa else 0.0), 0)
 
 
 func no_solo(x: float, z: float) -> Vector3:
@@ -113,6 +134,10 @@ func _process(dt: float) -> void:
 	for m in [mina_escolhida, mina_sobre]:
 		if m:
 			efeitos.marca(Vector3(m.x, mapa.assento(m.x, m.z, 2.0) + 0.2, m.z), 2.8, Efeitos.SELECAO, Color(1, 0.85, 0.3))
+	for q in sim.zonas:
+		var p := no_solo(q.x, q.z)
+		efeitos.marca(p + Vector3(0, 0.15, 0), q.raio * 1.1, Efeitos.SELECAO, Color(0.5, 1, 0.3) if q.dono == JOGADOR else Color(1, 0.25, 0.12))
+		efeitos.chamas(p, q.raio, dt)
 	_desenhar_projeteis(dt, parte)
 	_desenhar_corpos(dt)
 	efeitos.terminar_quadro()
@@ -124,6 +149,9 @@ func _desenhar(f: Figura, dt: float, parte: float) -> void:
 	if u.escondida:
 		return
 	var p := no_solo(lerpf(u.ax, u.x, parte), lerpf(u.az, u.z, parte))
+	var chao := p
+	if u.f.voa:
+		p.y += Simulacao.ALTURA_DO_VOO + sin(efeitos.agora * 1.6 + u.id) * 0.18
 	var v := Vector2(u.x - u.ax, u.z - u.az).length() / Simulacao.DT
 	f.andando = lerpf(f.andando, minf(1.0, v / 2.6) if v > 0.5 else 0.0, minf(1.0, dt * 10.0))
 	f.fase = fmod(f.fase + v * dt * 2.9 / sqrt(f.altura / 1.75), TAU * 100.0)
@@ -141,12 +169,14 @@ func _desenhar(f: Figura, dt: float, parte: float) -> void:
 				var a := efeitos.agora * 4.0 + i * 2.09
 				efeitos.marca(p + Vector3(cos(a) * 0.4, f.altura + 0.2, sin(a) * 0.4), 0.22, Efeitos.ESTRELA, Color(1, 0.9, 0.4), Efeitos.DE_FRENTE, 1.0, efeitos.agora * 3.0)
 		if u.soma("lento") > 0.0:
-			efeitos.marca(p + Vector3(0, 0.12, 0), 0.8, Efeitos.CLARAO, Color(0.5, 0.8, 1), Efeitos.NO_CHAO, 1.0)
+			efeitos.marca(chao + Vector3(0, 0.12, 0), 0.8, Efeitos.CLARAO, Color(0.5, 0.8, 1), Efeitos.NO_CHAO, 1.0)
+		if u.soma("veloz") > 0.0:
+			efeitos.marca(chao + Vector3(0, 0.12, 0), 0.8, Efeitos.CLARAO, Color(1, 0.3, 0.12), Efeitos.NO_CHAO, 1.0)
 	var escolhida := u.id in selecao
 	if escolhida or sobre == u.id:
 		var c := Color(0.35, 1, 0.4) if u.dono == JOGADOR else Color(1, 0.3, 0.22)
 		c.a = 1.0 if escolhida else 0.55
-		efeitos.marca(p + Vector3(0, 0.1, 0), u.f.raio * 1.35 + 0.12, Efeitos.SELECAO, c)
+		efeitos.marca(chao + Vector3(0, 0.1, 0), u.f.raio * 1.35 + 0.12, Efeitos.SELECAO, c)
 	if escolhida or sobre == u.id or todas_as_barras or u.vida < u.vida_max - 1.0:
 		_barras(f, p)
 
@@ -184,7 +214,7 @@ func _desenhar_construcao(f: Figura, dt: float) -> void:
 					efeitos.particula(q + Vector3(randf_range(-0.2, 0.2), 0, randf_range(-0.2, 0.2)), Efeitos.BRILHO, 0.55 + (0.6 - k), 0.7, Color(1, 0.5, 0.12), {vel = Vector3(0.1, 1.6, 0)})
 				if randf() < dt * 2.0:
 					efeitos.fumaca(q + Vector3(0, 0.7, 0), 1, Color(0.12, 0.11, 0.11), 0.9, 0.6, 2.0)
-		if b.tipo == "b_h_forge" and randf() < dt * 3.0:
+		if b.f.papel == "forge" and randf() < dt * 3.0:
 			efeitos.fumaca(p + Vector3(0.3, 3, -0.5), 1, Color(0.3, 0.3, 0.32), 0.6, 0.4, 2.0)
 		if b.producao and randf() < dt * 3.6:
 			efeitos.particula(p + Vector3(randf_range(-0.7, 0.7) * b.f.raio, 0.4, b.f.raio * 0.9), Efeitos.BRILHO, 0.12, 0.9, Color(0.3, 0.6, 1), {vel = Vector3(0, 1, 0)})
@@ -230,18 +260,19 @@ func _desenhar_projeteis(dt: float, parte: float) -> void:
 		var no: MeshInstance3D = _projeteis[p]
 		if no:
 			no.position = pos
-			no.rotation.y = efeitos.agora * 6.0 if p.tipo == "rock" else a
+			no.rotation.y = efeitos.agora * 6.0 if p.tipo in ["rock", "bomb"] else a
 			no.show()
-		if p.tipo == "arrow":
+		if p.tipo in ["arrow", "spear"]:
 			efeitos.feixe(pos, pos - atras * 1.3, 0.035, Color(0.9, 0.9, 0.8, 0.35))
 		elif p.tipo == "bullet":
 			efeitos.feixe(pos, pos - atras * 1.2, 0.05, Color(1, 0.9, 0.6))
 		elif Efeitos.COR_MAGIA.has(p.tipo):
 			var c: Color = Efeitos.COR_MAGIA[p.tipo]
-			efeitos.marca(pos, 0.42, Efeitos.BRILHO, c, Efeitos.DE_FRENTE, 1.0)
-			efeitos.marca(pos, 0.21, Efeitos.ESTRELA, Color(1, 1, 1, 0.9), Efeitos.DE_FRENTE, 1.0, efeitos.agora * 5.0)
+			var tam: float = Efeitos.TAMANHO_MAGIA[p.tipo]
+			efeitos.marca(pos, tam, Efeitos.BRILHO, c, Efeitos.DE_FRENTE, 1.0)
+			efeitos.marca(pos, tam * 0.5, Efeitos.ESTRELA, Color(1, 1, 1, 0.9), Efeitos.DE_FRENTE, 1.0, efeitos.agora * 5.0)
 			if randf() < dt * 42.0: # rastro igual com qualquer número de quadros por segundo
-				efeitos.particula(pos, Efeitos.BRILHO, 0.25, 0.35, c)
+				efeitos.particula(pos, Efeitos.BRILHO, tam * 0.6, 0.35, c)
 
 
 func _desenhar_corpos(dt: float) -> void:
@@ -249,6 +280,8 @@ func _desenhar_corpos(dt: float) -> void:
 		f.morta += dt
 		if f.morta < 1.0:
 			f.no.set_instance_shader_parameter("estado", Vector3(f.u.f.estilo, 0.0, minf(1.0, f.morta / 0.75)))
+		if f.u.f.voa: # despenca
+			f.no.position.y = f.chao + maxf(0.0, Simulacao.ALTURA_DO_VOO - f.morta * 5.0)
 		if f.morta > TEMPO_CORPO:
 			f.no.position.y = f.chao - (f.morta - TEMPO_CORPO) * 0.25
 			if f.morta > TEMPO_CORPO + 4.0:
@@ -266,15 +299,14 @@ func _nasceu(u: Unidade) -> void:
 		_por_construcao(f)
 		return
 	f.modelo = u.tipo
-	f.no = Modelos.criar(u.tipo, no_solo(u.x, u.z), u.giro, CORES[u.dono])
+	f.no = Modelos.criar(u.tipo, no_solo(u.x, u.z), u.giro, cor(u.dono))
 	f.altura = f.no.mesh.get_aabb().end.y
 	add_child(f.no)
 
 
 ## Modelo de uma construção. A fortaleza muda de cara a cada nível.
 func modelo_de(u: Unidade) -> String:
-	var nivel := sim.jogadores[u.dono].nivel
-	return "%s%d" % [u.tipo, nivel] if u.tipo == "b_h_hall" and nivel > 1 else u.tipo
+	return sim.nome_do_nivel(u.dono, sim.jogadores[u.dono].nivel) if u.f.papel == "hall" else u.tipo
 
 
 func _por_construcao(f: Figura) -> void:
@@ -282,7 +314,7 @@ func _por_construcao(f: Figura) -> void:
 	if f.no:
 		f.no.queue_free()
 	f.modelo = modelo_de(b)
-	f.no = Modelos.criar(f.modelo, Vector3(b.x, mapa.assento(b.x, b.z, b.f.raio), b.z), 0.0, CORES[b.dono])
+	f.no = Modelos.criar(f.modelo, Vector3(b.x, mapa.assento(b.x, b.z, b.f.raio), b.z), 0.0, cor(b.dono))
 	f.altura = f.no.mesh.get_aabb().end.y
 	if not b.pronta():
 		f.no.material_override = Modelos.em_obra()
@@ -355,8 +387,12 @@ func _morreu(u: Unidade) -> void:
 		return
 	if f.carga:
 		f.carga.queue_free()
+	if u.f.invocada:
+		efeitos.sumiu(f.no.position)
+		f.no.queue_free()
+		return
 	f.morta = 0.0
-	f.chao = f.no.position.y
+	f.chao = no_solo(u.x, u.z).y
 	_corpos.append(f)
 	f.no.set_instance_shader_parameter("movimento", Vector4(f.fase, 0.0, 0.0, 0.0))
 	efeitos.morte(f.no.position + Vector3(0, 1, 0))
@@ -365,19 +401,31 @@ func _morreu(u: Unidade) -> void:
 func _golpeou(u: Unidade, alvo: Unidade) -> void:
 	var a := atan2(u.x - alvo.x, u.z - alvo.z)
 	var d := alvo.f.raio if alvo.f.predio else 0.2
+	if u.f.area: # golpe largo
+		efeitos.fumaca(no_solo(alvo.x, alvo.z), 6, Color(0.55, 0.47, 0.36), 0.8)
 	efeitos.pancada(no_solo(alvo.x, alvo.z) + Vector3(sin(a) * d, 1.2 if alvo.f.predio else 0.95, cos(a) * d))
 
 
 func _esquivou(u: Unidade) -> void:
+	_letreiro(u, "ESQUIVOU", Color(0.75, 0.9, 1))
+
+
+func _saqueou(u: Unidade, vitima: Unidade) -> void:
+	if u.dono == JOGADOR:
+		_letreiro(vitima, "+%d" % u.f.saque, Color(1, 0.84, 0.35))
+
+
+## Palavra que sobe de uma tropa e some.
+func _letreiro(u: Unidade, texto: String, c: Color) -> void:
 	var r := Label3D.new()
-	r.text = "ESQUIVOU"
+	r.text = texto
 	r.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	r.no_depth_test = true
 	r.fixed_size = true
 	r.pixel_size = 0.0009
 	r.font_size = 24
 	r.outline_size = 8
-	r.modulate = Color(0.75, 0.9, 1)
+	r.modulate = c
 	r.position = no_solo(u.x, u.z) + Vector3(0, 2.2, 0)
 	add_child(r)
 	var t := r.create_tween()
@@ -387,13 +435,13 @@ func _esquivou(u: Unidade) -> void:
 
 func _atirou(p: Simulacao.Projetil) -> void:
 	var no: MeshInstance3D = null
-	if p.tipo in ["arrow", "rock"]:
-		no = Modelos.criar("p_" + p.tipo, Vector3(p.x, p.y, p.z), 0.0, Vector3.ONE)
+	if COM_MODELO.has(p.tipo):
+		no = Modelos.criar(COM_MODELO[p.tipo], Vector3(p.x, p.y, p.z), 0.0, Vector3.ONE)
 		no.scale = Vector3.ONE * 1.15
 		no.hide()
 		add_child(no)
-	elif p.tipo == "bullet":
-		efeitos.disparo(Vector3(p.x0, p.y0, p.z0))
+	if p.tipo in ["bullet", "ball"]:
+		efeitos.disparo(Vector3(p.x0, p.y0, p.z0), p.tipo == "ball")
 	_projeteis[p] = no
 
 
@@ -405,12 +453,26 @@ func _acertou(p: Simulacao.Projetil) -> void:
 
 
 func _lancou(u: Unidade, alvo: Unidade, habilidade: String) -> void:
-	efeitos.conjurou(no_solo(u.x, u.z))
+	efeitos.conjurou(no_solo(u.x, u.z), COR_DA_MAGIA[u.f.povo])
 	var p := no_solo(alvo.x, alvo.z)
 	match habilidade:
 		"heal": efeitos.cura(p)
-		"frost": efeitos.gelo(p, 2.4)
+		"frost": efeitos.onda(p, 2.4, Color(0.5, 0.82, 1))
 		"wisp": efeitos.hipnose(p)
+		"frenzy": efeitos.frenesi(p)
+
+
+## O morto que virou esqueleto some do chão; os demônios chegam por um portal.
+func _invocou(_u: Unidade, quem: Unidade, cadaver: int) -> void:
+	if not cadaver:
+		efeitos.portal(no_solo(quem.x, quem.z))
+		return
+	for f in _corpos:
+		if f.u.id == cadaver:
+			efeitos.onda(f.no.position, 1.4, Color(0.4, 1, 0.5))
+			f.no.queue_free()
+			_corpos.erase(f)
+			return
 
 
 # ---- consultas da interface ----

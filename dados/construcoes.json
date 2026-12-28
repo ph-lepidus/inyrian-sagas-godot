@@ -1,6 +1,8 @@
 {
  "construcoes": {
   "b_h_hall": {
+   "povo": "h",
+   "papel": "hall",
    "lado": 5,
    "vida": 2600,
    "armadura": 6,
@@ -24,6 +26,8 @@
    "projetil": "arrow"
   },
   "b_h_house": {
+   "povo": "h",
+   "papel": "house",
    "lado": 3,
    "vida": 750,
    "armadura": 3,
@@ -45,6 +49,8 @@
    "projetil": ""
   },
   "b_h_barr": {
+   "povo": "h",
+   "papel": "barr",
    "lado": 4,
    "vida": 1700,
    "armadura": 4,
@@ -73,6 +79,8 @@
    "projetil": ""
   },
   "b_h_forge": {
+   "povo": "h",
+   "papel": "forge",
    "lado": 3,
    "vida": 1300,
    "armadura": 4,
@@ -96,6 +104,8 @@
    "projetil": ""
   },
   "b_h_tower": {
+   "povo": "h",
+   "papel": "tower",
    "lado": 2,
    "vida": 900,
    "armadura": 5,
@@ -119,6 +129,8 @@
    "projetil": "arrow"
   },
   "b_h_magic": {
+   "povo": "h",
+   "papel": "magic",
    "lado": 4,
    "vida": 1300,
    "armadura": 4,
@@ -145,6 +157,8 @@
    "projetil": ""
   },
   "b_h_ally1": {
+   "povo": "h",
+   "papel": "ally1",
    "lado": 4,
    "vida": 1400,
    "armadura": 4,
@@ -171,6 +185,8 @@
    "projetil": ""
   },
   "b_h_ally2": {
+   "povo": "h",
+   "papel": "ally2",
    "lado": 4,
    "vida": 1500,
    "armadura": 4,
@@ -186,6 +202,643 @@
    "treina": [
     "l_scout",
     "l_witch"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_a_hall": {
+   "povo": "a",
+   "papel": "hall",
+   "lado": 5,
+   "vida": 2600,
+   "armadura": 6,
+   "tipo_armadura": "F",
+   "ouro": 350,
+   "madeira": 180,
+   "tempo": 80,
+   "suprimento": 12,
+   "nivel": 1,
+   "requer": [],
+   "treina": [
+    "a_worker"
+   ],
+   "dano": [
+    22,
+    28
+   ],
+   "tipo_dano": "m",
+   "recarga": 1.1,
+   "alcance": 8,
+   "projetil": "star"
+  },
+  "b_a_house": {
+   "povo": "a",
+   "papel": "house",
+   "lado": 3,
+   "vida": 750,
+   "armadura": 3,
+   "tipo_armadura": "F",
+   "ouro": 80,
+   "madeira": 25,
+   "tempo": 20,
+   "suprimento": 10,
+   "nivel": 1,
+   "requer": [],
+   "treina": [],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_a_barr": {
+   "povo": "a",
+   "papel": "barr",
+   "lado": 4,
+   "vida": 1700,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 160,
+   "madeira": 60,
+   "tempo": 38,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_a_hall"
+   ],
+   "treina": [
+    "a_archer",
+    "a_blade",
+    "a_elk",
+    "a_serpe"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_a_forge": {
+   "povo": "a",
+   "papel": "forge",
+   "lado": 3,
+   "vida": 1300,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 140,
+   "madeira": 60,
+   "tempo": 32,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_a_barr"
+   ],
+   "treina": [],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_a_tower": {
+   "povo": "a",
+   "papel": "tower",
+   "lado": 2,
+   "vida": 900,
+   "armadura": 5,
+   "tipo_armadura": "F",
+   "ouro": 120,
+   "madeira": 80,
+   "tempo": 30,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_a_barr"
+   ],
+   "treina": [],
+   "dano": [
+    30,
+    38
+   ],
+   "tipo_dano": "m",
+   "recarga": 1.2,
+   "alcance": 9,
+   "projetil": "star"
+  },
+  "b_a_magic": {
+   "povo": "a",
+   "papel": "magic",
+   "lado": 4,
+   "vida": 1300,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 170,
+   "madeira": 80,
+   "tempo": 38,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_a_barr"
+   ],
+   "treina": [
+    "a_mage",
+    "a_priest"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_a_ally1": {
+   "povo": "a",
+   "papel": "ally1",
+   "lado": 4,
+   "vida": 1400,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 150,
+   "madeira": 70,
+   "tempo": 34,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_a_barr"
+   ],
+   "treina": [
+    "g_raider",
+    "g_bomber"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_a_ally2": {
+   "povo": "a",
+   "papel": "ally2",
+   "lado": 4,
+   "vida": 1500,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 190,
+   "madeira": 100,
+   "tempo": 40,
+   "suprimento": 0,
+   "nivel": 2,
+   "requer": [
+    "b_a_barr"
+   ],
+   "treina": [
+    "n_necro",
+    "n_knight"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_o_hall": {
+   "povo": "o",
+   "papel": "hall",
+   "lado": 5,
+   "vida": 2600,
+   "armadura": 6,
+   "tipo_armadura": "F",
+   "ouro": 350,
+   "madeira": 180,
+   "tempo": 80,
+   "suprimento": 12,
+   "nivel": 1,
+   "requer": [],
+   "treina": [
+    "o_worker"
+   ],
+   "dano": [
+    22,
+    28
+   ],
+   "tipo_dano": "p",
+   "recarga": 1.1,
+   "alcance": 8,
+   "projetil": "spear"
+  },
+  "b_o_house": {
+   "povo": "o",
+   "papel": "house",
+   "lado": 3,
+   "vida": 750,
+   "armadura": 3,
+   "tipo_armadura": "F",
+   "ouro": 80,
+   "madeira": 25,
+   "tempo": 20,
+   "suprimento": 10,
+   "nivel": 1,
+   "requer": [],
+   "treina": [],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_o_barr": {
+   "povo": "o",
+   "papel": "barr",
+   "lado": 4,
+   "vida": 1700,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 160,
+   "madeira": 60,
+   "tempo": 38,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_o_hall"
+   ],
+   "treina": [
+    "o_grunt",
+    "o_berserk",
+    "o_boar",
+    "o_cata"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_o_forge": {
+   "povo": "o",
+   "papel": "forge",
+   "lado": 3,
+   "vida": 1300,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 140,
+   "madeira": 60,
+   "tempo": 32,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_o_barr"
+   ],
+   "treina": [],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_o_tower": {
+   "povo": "o",
+   "papel": "tower",
+   "lado": 2,
+   "vida": 900,
+   "armadura": 5,
+   "tipo_armadura": "F",
+   "ouro": 120,
+   "madeira": 80,
+   "tempo": 30,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_o_barr"
+   ],
+   "treina": [],
+   "dano": [
+    26,
+    34
+   ],
+   "tipo_dano": "p",
+   "recarga": 1.2,
+   "alcance": 8.5,
+   "projetil": "spear"
+  },
+  "b_o_magic": {
+   "povo": "o",
+   "papel": "magic",
+   "lado": 4,
+   "vida": 1300,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 170,
+   "madeira": 90,
+   "tempo": 38,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_o_barr"
+   ],
+   "treina": [
+    "o_warlock",
+    "o_shaman"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_o_ally1": {
+   "povo": "o",
+   "papel": "ally1",
+   "lado": 4,
+   "vida": 1400,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 150,
+   "madeira": 70,
+   "tempo": 34,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_o_barr"
+   ],
+   "treina": [
+    "t_spear",
+    "t_healer"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_o_ally2": {
+   "povo": "o",
+   "papel": "ally2",
+   "lado": 4,
+   "vida": 1500,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 190,
+   "madeira": 100,
+   "tempo": 40,
+   "suprimento": 0,
+   "nivel": 2,
+   "requer": [
+    "b_o_barr"
+   ],
+   "treina": [
+    "y_hill",
+    "y_war"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_v_hall": {
+   "povo": "v",
+   "papel": "hall",
+   "lado": 5,
+   "vida": 2600,
+   "armadura": 6,
+   "tipo_armadura": "F",
+   "ouro": 350,
+   "madeira": 180,
+   "tempo": 80,
+   "suprimento": 12,
+   "nivel": 1,
+   "requer": [],
+   "treina": [
+    "v_worker"
+   ],
+   "dano": [
+    22,
+    28
+   ],
+   "tipo_dano": "p",
+   "recarga": 1.1,
+   "alcance": 8,
+   "projetil": "bullet"
+  },
+  "b_v_house": {
+   "povo": "v",
+   "papel": "house",
+   "lado": 3,
+   "vida": 750,
+   "armadura": 3,
+   "tipo_armadura": "F",
+   "ouro": 80,
+   "madeira": 25,
+   "tempo": 20,
+   "suprimento": 10,
+   "nivel": 1,
+   "requer": [],
+   "treina": [],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_v_barr": {
+   "povo": "v",
+   "papel": "barr",
+   "lado": 4,
+   "vida": 1700,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 160,
+   "madeira": 60,
+   "tempo": 38,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_v_hall"
+   ],
+   "treina": [
+    "v_pike",
+    "v_strel",
+    "v_strad",
+    "v_carab"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_v_forge": {
+   "povo": "v",
+   "papel": "forge",
+   "lado": 3,
+   "vida": 1300,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 140,
+   "madeira": 60,
+   "tempo": 32,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_v_barr"
+   ],
+   "treina": [],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_v_tower": {
+   "povo": "v",
+   "papel": "tower",
+   "lado": 2,
+   "vida": 900,
+   "armadura": 5,
+   "tipo_armadura": "F",
+   "ouro": 120,
+   "madeira": 80,
+   "tempo": 30,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_v_barr"
+   ],
+   "treina": [],
+   "dano": [
+    40,
+    52
+   ],
+   "tipo_dano": "p",
+   "recarga": 1.8,
+   "alcance": 8.5,
+   "projetil": "bullet"
+  },
+  "b_v_magic": {
+   "povo": "v",
+   "papel": "magic",
+   "lado": 4,
+   "vida": 1300,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 170,
+   "madeira": 80,
+   "tempo": 38,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_v_barr"
+   ],
+   "treina": [
+    "v_alch",
+    "v_surg"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_v_ally1": {
+   "povo": "v",
+   "papel": "ally1",
+   "lado": 4,
+   "vida": 1400,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 150,
+   "madeira": 70,
+   "tempo": 34,
+   "suprimento": 0,
+   "nivel": 1,
+   "requer": [
+    "b_v_barr"
+   ],
+   "treina": [
+    "v_gren",
+    "v_cannon",
+    "v_organ"
+   ],
+   "dano": [
+    0,
+    0
+   ],
+   "tipo_dano": "",
+   "recarga": 0,
+   "alcance": 0,
+   "projetil": ""
+  },
+  "b_v_ally2": {
+   "povo": "v",
+   "papel": "ally2",
+   "lado": 4,
+   "vida": 1500,
+   "armadura": 4,
+   "tipo_armadura": "F",
+   "ouro": 190,
+   "madeira": 100,
+   "tempo": 40,
+   "suprimento": 0,
+   "nivel": 2,
+   "requer": [
+    "b_v_barr"
+   ],
+   "treina": [
+    "v_duel",
+    "v_guard"
    ],
    "dano": [
     0,
@@ -226,7 +879,7 @@
    "tempo": 50
   }
  ],
- "celeiros": {
+ "propria": {
   "ouro": 180,
   "madeira": 120,
   "tempo": 45

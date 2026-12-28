@@ -5,7 +5,9 @@ const IDIOMAS := {en = "English", pt_BR = "Português (Brasil)", es = "Español"
 const VELOCIDADES := {LENTA = 0.8, NORMAL = 1.0, RAPIDA = 1.35, MUITO_RAPIDA = 2.0}
 
 static var arquivo := "user://preferencias.cfg" ## Os testes usam outro, para não mexer nas do jogador.
-static var _valores := {idioma = "en", dificuldade = 1, paisagem = 0, velocidade = 1, teste = false}
+const POVOS := ["h", "a", "o", "v"]
+
+static var _valores := {idioma = "en", povo = "h", rival = "", dificuldade = 1, paisagem = 0, velocidade = 1, teste = false}
 
 
 static func carregar() -> void:
@@ -17,6 +19,10 @@ static func carregar() -> void:
 			_valores[q] = v
 	if not IDIOMAS.has(StringName(_valores.idioma)):
 		_valores.idioma = "en"
+	if _valores.povo not in POVOS:
+		_valores.povo = "h"
+	if _valores.rival not in POVOS:
+		_valores.rival = "" # sorteado a cada partida
 	_valores.dificuldade = clampi(_valores.dificuldade, 0, 2)
 	_valores.paisagem = clampi(_valores.paisagem, 0, Paisagens.LISTA.size() - 1)
 	_valores.velocidade = clampi(_valores.velocidade, 0, VELOCIDADES.size() - 1)
@@ -35,6 +41,12 @@ static func mudar(qual: String, v: Variant) -> void:
 	for q in _valores:
 		c.set_value("jogo", q, _valores[q])
 	c.save(arquivo)
+
+
+## Povos dos dois lados, já com o do rival sorteado entre os outros, se for o caso.
+static func povos() -> Array[String]:
+	var outros := POVOS.filter(func(p: String) -> bool: return p != _valores.povo)
+	return [_valores.povo, _valores.rival if _valores.rival else outros.pick_random()]
 
 
 ## Quantas vezes o tempo do jogo anda mais rápido que o do relógio.

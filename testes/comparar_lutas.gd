@@ -2,7 +2,7 @@ extends SceneTree
 ## Repete em GDScript as lutas que o jogo web simulou (testes/lutas_web.json).
 ## 1. Lutas com o mesmo sorteio: posição e vida de cada tropa, segundo a segundo.
 ## 2. Placares de muitos sorteios: vitórias e saldo médio de sobreviventes.
-## Uso: godot --headless --path . -s testes/comparar_lutas.gd
+## Uso: godot --headless --path . -s testes/comparar_lutas.gd [-- lutas ou placares]
 
 var mapa: GeradorMapa.Mapa
 
@@ -11,8 +11,9 @@ func _init() -> void:
 	mapa = GeradorMapa.gerar(42)
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://testes/lutas_web.json"))
 	var erros := 0
-	for l in j.lutas:
-		var s := _montar(int(l.semente), l.a, l.b)
+	var o_que := OS.get_cmdline_user_args()
+	for l in j.lutas if "placares" not in o_que else []:
+		var s := _montar(int(l.semente), l.a, l.b, int(l.melhoria))
 		var quando := 0
 		var maior := 0.0
 		for seg in l.fotos.size():
@@ -29,11 +30,11 @@ func _init() -> void:
 				break
 		print("luta %d: %s" % [l.semente, "igual por %d s (maior diferença %.7f)" % [l.fotos.size(), maior] if not quando else "DIVERGE no segundo %d (%.4f)" % [quando, maior]])
 		erros += 1 if quando else 0
-	for p in j.placares:
+	for p in j.placares if "lutas" not in o_que else []:
 		var v := 0
 		var saldo := 0.0
 		for k in int(p.partidas):
-			var s := _montar(100 + k, p.a, p.b)
+			var s := _montar(100 + k, p.a, p.b, int(p.melhoria))
 			for i in 1200:
 				s.passo()
 			var na := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == 0).size()
@@ -46,8 +47,11 @@ func _init() -> void:
 	quit(erros)
 
 
-func _montar(semente: int, a: Array, b: Array) -> Simulacao:
+func _montar(semente: int, a: Array, b: Array, melhoria: int) -> Simulacao:
 	var s := Simulacao.new(mapa, semente)
+	for lado in 2:
+		s.jogadores[lado].povo = Ficha.de([a, b][lado][0]).povo
+		s.jogadores[lado].melhorias[2] = melhoria
 	var bx: float = mapa.bases[0][0]
 	var bz: float = mapa.bases[0][1]
 	var times: Array[Array] = []

@@ -105,7 +105,8 @@ func criar_construcao(tipo: String, dono: int, x: float, z: float, obra := 1.0) 
 
 func criar(tipo: String, dono: int, x: float, z: float) -> Unidade:
 	var u := super(tipo, dono, x, z)
-	jogadores[dono].treinadas += 1
+	if not u.f.invocada:
+		jogadores[dono].treinadas += 1
 	contar_suprimento()
 	return u
 
@@ -120,14 +121,15 @@ func por_minas() -> void:
 ## Começo de um lado: a fortaleza e cinco trabalhadores, quatro no ouro e um na madeira.
 func por_base(dono: int, qual: int) -> Construcao:
 	var c: Array = mapa.bases[qual]
-	var casa := criar_construcao("b_h_hall", dono, floorf(c[0]) + 0.5, floorf(c[1]) + 0.5)
+	var povo := jogadores[dono].povo
+	var casa := criar_construcao("b_%s_hall" % povo, dono, floorf(c[0]) + 0.5, floorf(c[1]) + 0.5)
 	jogadores[dono].casa = Vector2(casa.x, casa.z)
 	var lugar: Array = mapa.minas[qual]
 	var a := atan2(lugar[1] - c[1], lugar[0] - c[0])
 	var mina := mina_perto(lugar[0], lugar[1])
 	for i in 5:
 		var an := a + (i - 2) * 0.35
-		var u := criar("h_worker", dono, casa.x + cos(an) * 4.0, casa.z + sin(an) * 4.0)
+		var u := criar(povo + "_worker", dono, casa.x + cos(an) * 4.0, casa.z + sin(an) * 4.0)
 		u.ordem = {t = "coletar", id = mina.id} if i < 4 else {t = "coletar", id = 0, casa = caminhos.arvore_perto(casa.x, casa.z, 18, casa)}
 	return casa
 
@@ -142,10 +144,11 @@ func mina_perto(x: float, z: float) -> Mina:
 	return melhor
 
 
-func construcoes(dono: int, tipo := "") -> Array[Construcao]:
+## Todas as de um lado, ou só as de um tipo ou de um papel, como "hall".
+func construcoes(dono: int, qual := "") -> Array[Construcao]:
 	var l: Array[Construcao] = []
 	for e: Unidade in unidades.values():
-		if e.f.predio and e.dono == dono and (tipo.is_empty() or e.tipo == tipo):
+		if e.f.predio and e.dono == dono and (qual.is_empty() or e.tipo == qual or e.f.papel == qual):
 			l.append(e)
 	return l
 
@@ -157,11 +160,20 @@ func tem_pronta(dono: int, tipo: String) -> bool:
 ## O que ainda impede algo de ser feito: a chave de texto da construção ou do nível que falta, ou "".
 func falta(dono: int, f: Ficha) -> String:
 	if f.nivel > jogadores[dono].nivel:
-		return "b_h_hall%d" % f.nivel
+		return nome_do_nivel(dono, f.nivel)
 	for r: String in f.requer:
 		if not tem_pronta(dono, r):
 			return r
 	return ""
+
+
+## Chave de texto e modelo da fortaleza em um nível.
+func nome_do_nivel(dono: int, nivel: int) -> String:
+	return "b_%s_hall%s" % [jogadores[dono].povo, str(nivel) if nivel > 1 else ""]
+
+
+func nome_da_melhoria(dono: int, i: int) -> String:
+	return "MELHORIA_%s_%d" % [jogadores[dono].povo, i]
 
 
 func na_producao(dono: int, k: String, o_que: Variant = null) -> bool:
@@ -226,25 +238,26 @@ func pode_construir(tipo: String, dono: int, x: float, z: float) -> bool:
 			alto = maxf(alto, h)
 	if alto - baixo > 1.3 or baixo < 0.02:
 		return false
-	if tipo == "b_h_hall":
+	if f.papel == "hall":
 		for m: Mina in minas.values():
 			if maxf(absf(m.x - x), absf(m.z - z)) < 7.0:
 				return false
-	return not perto(x, z, f.lado / 2.0 + 0.2).any(func(e: Unidade) -> bool: return not e.f.predio and e.dono != dono)
+	return not perto(x, z, f.lado / 2.0 + 0.2).any(func(e: Unidade) -> bool: return not e.f.predio and e.dono != dono and not e.f.voa)
 
 
 # ---- mortes e avisos ----
 
-func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade) -> float:
+func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade, aos_poucos := false) -> float:
 	if de and de.dono != t.dono and t.vida > 0.0:
 		sob_ataque.emit(t)
 		if jogadores[t.dono].ia:
 			jogadores[t.dono].ia.apanhou(t, de)
-	return super(t, a, tipo_dano, de)
+	return super(t, a, tipo_dano, de, aos_poucos)
 
 
 func matar(t: Unidade, de: Unidade = null) -> void:
-	jogadores[t.dono].perdas += 1
+	if not t.f.invocada:
+		jogadores[t.dono].perdas += 1
 	if de and de.dono != t.dono:
 		jogadores[de.dono].abates += 1
 		if t.f.predio:
@@ -276,7 +289,7 @@ func produzir(b: Construcao, k: String, o_que: Variant = null) -> bool:
 			avisou.emit(b.dono, "REQUER", {n = r}, false)
 			return false
 		if j.suprimento + f.suprimento > j.limite:
-			avisou.emit(b.dono, "SUPRIMENTO_MAXIMO" if j.limite >= Jogador.LIMITE_MAXIMO else "FALTA_SUPRIMENTO", {n = "b_h_house"}, false)
+			avisou.emit(b.dono, "SUPRIMENTO_MAXIMO" if j.limite >= Jogador.LIMITE_MAXIMO else "FALTA_SUPRIMENTO", {n = "b_%s_house" % j.povo}, false)
 			return false
 		ouro = f.ouro
 		madeira = f.madeira
@@ -299,7 +312,7 @@ func produzir(b: Construcao, k: String, o_que: Variant = null) -> bool:
 
 
 func preco_da_melhoria(dono: int, i: int) -> Dictionary:
-	return Ficha.preco("celeiros") if i == 2 else Ficha.preco("forja", mini(2, jogadores[dono].melhorias[i]))
+	return Ficha.preco("propria") if i == 2 else Ficha.preco("forja", mini(2, jogadores[dono].melhorias[i]))
 
 
 ## "" se dá para pesquisar, "PRONTO" se já está no máximo, ou a chave do que falta.
@@ -310,7 +323,7 @@ func falta_para_melhoria(dono: int, i: int) -> String:
 	if na_producao(dono, "melhoria", i):
 		return "PESQUISANDO"
 	var n: int = 2 if i == 2 else j.melhorias[i] + 1
-	return "b_h_hall%d" % n if n > j.nivel else ""
+	return nome_do_nivel(dono, n) if n > j.nivel else ""
 
 
 func falta_para_nivel(dono: int) -> String:
@@ -319,7 +332,7 @@ func falta_para_nivel(dono: int) -> String:
 		return "PRONTO"
 	if na_producao(dono, "nivel"):
 		return "EVOLUINDO"
-	var r := "b_h_barr" if j.nivel == 1 else "b_h_forge"
+	var r := "b_%s_%s" % [j.povo, "barr" if j.nivel == 1 else "forge"]
 	return "" if tem_pronta(dono, r) else r
 
 
@@ -370,16 +383,16 @@ func _entregar(b: Construcao, p: Dictionary) -> void:
 			if p.o_que == 2:
 				for e: Unidade in unidades.values():
 					if e.dono == b.dono and not e.f.predio:
-						var a := roundf(e.f.vida * 0.15)
-						e.vida_max += a
-						e.vida += a
-			avisou.emit(b.dono, "PESQUISA_PRONTA", {n = "MELHORIA_%d" % p.o_que}, true)
+						var antes := e.vida_max
+						melhoria_propria(e)
+						e.vida += e.vida_max - antes
+			avisou.emit(b.dono, "PESQUISA_PRONTA", {n = nome_da_melhoria(b.dono, p.o_que)}, true)
 		"nivel":
 			j.nivel += 1
 			b.vida_max += 500.0
 			b.vida += 500.0
 			terminou_construcao.emit(b)
-			avisou.emit(b.dono, "NOVO_NIVEL", {n = "b_h_hall%d" % j.nivel}, true)
+			avisou.emit(b.dono, "NOVO_NIVEL", {n = nome_do_nivel(b.dono, j.nivel)}, true)
 
 
 ## A tropa nova sai do lado do ponto de reunião e segue para ele.
@@ -460,7 +473,7 @@ func _construir(u: Unidade) -> void:
 	var b := criar_construcao(o.tipo, u.dono, o.x, o.z, 0.0)
 	obra_comecou.emit(b)
 	for w: Unidade in unidades.values(): # quem estava no terreno sai para a beira
-		if not w.f.predio and mapa.bloqueio[Caminhos.casa(w.x, w.z)] == b.id:
+		if not w.f.predio and not w.f.voa and mapa.bloqueio[Caminhos.casa(w.x, w.z)] == b.id:
 			var a := atan2(w.x - b.x, w.z - b.z)
 			_pular(w, caminhos.livre_perto(b.x + sin(a) * (f.raio + 0.7), b.z + cos(a) * (f.raio + 0.7)))
 			w.tem_caminho = false
@@ -499,7 +512,7 @@ func _reparar(u: Unidade) -> void:
 func _fortaleza_perto(u: Unidade) -> Construcao:
 	var melhor: Construcao = null
 	var menor := 1e9
-	for b in construcoes(u.dono, "b_h_hall"):
+	for b in construcoes(u.dono, "hall"):
 		var d := _dist(b.x, b.z, u.x, u.z)
 		if b.pronta() and d < menor:
 			menor = d

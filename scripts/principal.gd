@@ -20,6 +20,7 @@ var _dados: GeradorMapa.Mapa
 ## Thread própria: gerar() já divide as linhas do relevo pelo WorkerThreadPool e, se também
 ## rodasse nele, esperaria por vagas que ela mesma ocupa.
 var _tarefa: Thread
+var _depois := false ## Pediram outro mapa enquanto um era gerado: o que está vindo já não serve.
 
 
 func _enter_tree() -> void:
@@ -29,6 +30,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	menu.comecou.connect(comecar_partida)
 	menu.mudou_paisagem.connect(_mudar_paisagem)
+	menu.mudou_povo.connect(_trocar_demonstracao)
 	menu.pediu_ajuda.connect(janela.ajuda)
 	menu.pediu_tela_cheia.connect(_tela_cheia)
 	janela.fechou.connect(_retomar)
@@ -54,24 +56,46 @@ func comecar_partida() -> void:
 
 
 func gerar(nova: int, para_jogar: bool) -> void:
-	if _tarefa:
+	if carregando.visible and _tarefa:
 		return
 	semente = nova
 	jogando = para_jogar
 	camera.ativa = false
 	tropas.velocidade = 0.0
 	carregando.show()
+	_preparar()
+
+
+## Outros povos no menu: a luta de trás muda quando a nova estiver pronta, sem tela de espera.
+func _trocar_demonstracao() -> void:
+	if not carregando.visible:
+		_preparar()
+
+
+func _preparar() -> void:
+	_depois = _tarefa != null
+	if _depois:
+		return
 	_tarefa = Thread.new()
-	_tarefa.start(GeradorMapa.gerar.bind(nova))
+	_tarefa.start(_preparar_partida.bind(semente, Preferencias.povos(), jogando))
+
+
+static func _preparar_partida(qual: int, povos: Array[String], para_jogar: bool) -> Partida:
+	return Cenario.preparar(GeradorMapa.gerar(qual), povos, para_jogar)
 
 
 func _process(dt: float) -> void:
 	%Quadros.text = "%d FPS" % Engine.get_frames_per_second()
-	if _tarefa:
-		if not _tarefa.is_alive():
-			_dados = _tarefa.wait_to_finish()
-			_tarefa = null
-			_montar()
+	if _tarefa and not _tarefa.is_alive():
+		var partida: Partida = _tarefa.wait_to_finish()
+		_tarefa = null
+		if _depois:
+			partida.encerrar()
+			_preparar()
+		else:
+			_montar(partida)
+	elif carregando.visible:
+		pass
 	elif jogando:
 		_mostrar_recursos()
 	else:
@@ -80,12 +104,13 @@ func _process(dt: float) -> void:
 
 func _exit_tree() -> void:
 	if _tarefa:
-		_tarefa.wait_to_finish()
+		(_tarefa.wait_to_finish() as Partida).encerrar()
 
 
-func _montar() -> void:
+func _montar(partida: Partida) -> void:
+	_dados = partida.mapa
 	_vestir()
-	tropas.comecar(_dados)
+	tropas.comecar(partida)
 	if jogando:
 		cenario.comecar(Preferencias.ler("dificuldade"))
 		tropas.sim.terminou.connect(_terminou)
@@ -98,9 +123,10 @@ func _montar() -> void:
 	get_tree().call_group("jogo", "set_visible", jogando)
 	%PainelTeste.visible = jogando and Preferencias.ler("teste")
 	%Semente.text = tr("SEMENTE").format({n = semente})
-	ir_para_base()
-	camera.dist = 34.0
-	camera.alvo_dist = 25.0
+	if carregando.visible: # senão é o menu trocando de povo, e a câmera fica onde está
+		ir_para_base()
+		camera.dist = 34.0
+		camera.alvo_dist = 25.0
 	_retomar()
 	carregando.hide()
 	if jogando:

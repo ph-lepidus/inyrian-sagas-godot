@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 4: full match,Protótipo · Etapa 4: partida completa,Prototipo · Etapa 4: partida completa
+ETAPA,Prototype · Stage 5: the four peoples,Protótipo · Etapa 5: os quatro povos,Prototipo · Etapa 5: los cuatro pueblos
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -10,7 +10,7 @@ TELA_CHEIA,Full screen,Tela cheia,Pantalla completa
 SAIR,Quit,Sair,Salir
 GERANDO,Shaping the land...,Moldando a terra...,Moldeando la tierra...
 SEMENTE,Map no. {n},Mapa nº {n},Mapa n.º {n}
-AJUDA,"Right button: move, attack, gather, repair or set the rally point · Shift: queue · ` whole army · 1–9: groups · . idle peasant · Alt: health bars · Space: base","Botão direito: mover, atacar, coletar, consertar ou marcar a reunião · Shift: enfileirar · ' todo o exército · 1–9: grupos · . camponês parado · Alt: barras de vida · Espaço: base","Botón derecho: mover, atacar, recolectar, reparar o marcar la reunión · Shift: poner en cola · º todo el ejército · 1–9: grupos · . campesino sin tarea · Alt: barras de vida · Espacio: base"
+AJUDA,"Right button: move, attack, gather, repair or set the rally point · Shift: queue · ` whole army · 1–9: groups · . idle worker · Alt: health bars · Space: base","Botão direito: mover, atacar, coletar, consertar ou marcar a reunião · Shift: enfileirar · ' todo o exército · 1–9: grupos · . trabalhador parado · Alt: barras de vida · Espaço: base","Botón derecho: mover, atacar, recolectar, reparar o marcar la reunión · Shift: poner en cola · º todo el ejército · 1–9: grupos · . trabajador sin tarea · Alt: barras de vida · Espacio: base"
 h_worker,Peasant,Camponês,Campesino
 h_druz,Druzhinnik,Druzhinnik,Druzhinnik
 h_archer,Luchnik,Luchnik,Luchnik
@@ -74,7 +74,7 @@ OURO,Gold,Ouro,Oro
 MADEIRA,Wood,Madeira,Madera
 SUPRIMENTO,Supply,Suprimento,Suministros
 OCIOSOS,{n} idle,{n} sem tarefa,{n} sin tarea
-OCIOSOS_DICA,Go to the next idle peasant (. key).,Vai até o próximo camponês parado (tecla .).,Va al siguiente campesino sin tarea (tecla .).
+OCIOSOS_DICA,Go to the next idle worker (. key).,Vai até o próximo trabalhador parado (tecla .).,Va al siguiente trabajador sin tarea (tecla .).
 CURTO,melee,corpo a corpo,cuerpo a cuerpo
 VIDA,Health,Vida,Vida
 CONSTRUIR,Build,Construir,Construir
@@ -89,7 +89,7 @@ CANCELAR_FILA_DICA,Refunds the full cost.,Devolve todo o custo.,Devuelve todo el
 CANCELAR_PEDIDO,Click to cancel and get the cost back.,Clique para cancelar e receber o custo de volta.,Haz clic para cancelar y recuperar el coste.
 EM_OBRA,"Under construction, {n}%","Em construção, {n}%","En construcción, {n}%"
 OURO_RESTANTE,{n} gold left,{n} de ouro restante,{n} de oro restante
-b_mine_D,Five peasants per mine give the most gold.,Cinco camponeses por mina rendem o máximo de ouro.,Cinco campesinos por mina dan el máximo de oro.
+b_mine_D,Five workers per mine give the most gold.,Cinco trabalhadores por mina rendem o máximo de ouro.,Cinco trabajadores por mina dan el máximo de oro.
 REQUER,Requires: {n}.,Requer: {n}.,Requiere: {n}.
 FALTA_OURO,Not enough gold.,Falta ouro.,Falta oro.
 FALTA_MADEIRA,Not enough wood.,Falta madeira.,Falta madera.
@@ -109,14 +109,14 @@ TRABALHADORES_ATACADOS,Your workers are under attack!,Seus trabalhadores estão 
 TROPAS_ATACADAS,Your troops are in combat!,Suas tropas estão em combate!,¡Tus tropas están en combate!
 b_h_hall2,Kremlin,Kremlin,Kremlin
 b_h_hall3,Golden Kremlin,Kremlin Dourado,Kremlin Dorado
-NIVEL_2_DICA,"Upgrades the hall. Unlocks the Vityaz, the Porok, the arquebusiers, the witches and the second level of the forge.","Evolui o centro. Libera o Vityaz, o Porok, os arcabuzeiros, as feiticeiras e o segundo nível da forja.","Mejora el centro. Desbloquea al Vityaz, el Porok, los arcabuceros, las hechiceras y el segundo nivel de la forja."
-NIVEL_3_DICA,Upgrades the hall. Unlocks the third level of the forge.,Evolui o centro. Libera o terceiro nível da forja.,Mejora el centro. Desbloquea el tercer nivel de la forja.
-MELHORIA_0,Crucible Steel Blades,Lâminas de Aço Cadinho,Hojas de Acero de Crisol
-MELHORIA_1,Chainmail,Cotas de Malha,Cotas de Malla
-MELHORIA_2,Full Granaries,Celeiros Cheios,Graneros Llenos
+NIVEL_DICA,Upgrades the hall and unlocks level {n} of the forge.,Evolui o centro e libera o nível {n} da forja.,Mejora el centro y desbloquea el nivel {n} de la forja.
+LIBERA,Also unlocks: {n}.,Também libera: {n}.,También desbloquea: {n}.
+MELHORIA_h_0,Crucible Steel Blades,Lâminas de Aço Cadinho,Hojas de Acero de Crisol
+MELHORIA_h_1,Chainmail,Cotas de Malha,Cotas de Malla
+MELHORIA_h_2,Full Granaries,Celeiros Cheios,Graneros Llenos
 MELHORIA_0_DICA,All units gain +12% damage per level.,Todas as unidades ganham +12% de dano por nível.,Todas las unidades ganan +12% de daño por nivel.
 MELHORIA_1_DICA,All units gain +2 armor per level.,Todas as unidades ganham +2 de armadura por nível.,Todas las unidades ganan +2 de armadura por nivel.
-MELHORIA_2_DICA,All units gain +15% health.,Todas as unidades ganham +15% de vida.,Todas las unidades ganan +15% de vida.
+MELHORIA_h_2_DICA,All units gain +15% health.,Todas as unidades ganham +15% de vida.,Todas las unidades ganan +15% de vida.
 MANA_E_RECARGA,{m} mana · every {s} s,{m} de mana · a cada {s} s,{m} de maná · cada {s} s
 MAGIA_heal,Heal,Cura,Curación
 MAGIA_heal_D,Restores 36 health to a wounded ally. Automatic: click to turn on or off.,Restaura 36 de vida de um aliado ferido. Uso automático: clique para ligar ou desligar.,Restaura 36 de vida a un aliado herido. Uso automático: haz clic para activarlo o desactivarlo.
@@ -134,10 +134,10 @@ b_h_ally1_D,Recruits axemen and arquebusiers.,Recruta machadeiros e arcabuzeiros
 b_h_ally2_D,Recruits scouts and witches.,Recruta batedores e feiticeiras.,Recluta exploradores y hechiceras.
 MENU,Menu,Menu,Menú
 MENU_DICA,Pause (F10),Pausar (F10),Pausar (F10)
-LADO_VAROGRAD,Principality of Varograd,Principado de Varograd,Principado de Varograd
-LADO_0,Principality of Varograd (you),Principado de Varograd (você),Principado de Varograd (tú)
-LADO_1,Principality of Zimograd,Principado de Zimograd,Principado de Zimograd
-VAROGRAD_D,"Prince Velich Borovich's people have an answer for everything, but they win by combining troops, not by the strength of a single one. Dwarves and Limoth fight at their side.","O povo do príncipe Velich Borovich tem resposta para tudo, mas vence pela combinação, não pela força de uma só tropa. Anões e Limoth lutam ao seu lado.","El pueblo del príncipe Velich Borovich tiene respuesta para todo, pero vence por la combinación, no por la fuerza de una sola tropa. Enanos y Limoth luchan a su lado."
+POVO_h_0,Principality of Varograd,Principado de Varograd,Principado de Varograd
+VOCE,{n} (you),{n} (você),{n} (tú)
+POVO_h_1,Principality of Zimograd,Principado de Zimograd,Principado de Zimograd
+POVO_h_D,"Prince Velich Borovich's people have an answer for everything, but they win by combining troops, not by the strength of a single one. Dwarves and Limoth fight at their side.","O povo do príncipe Velich Borovich tem resposta para tudo, mas vence pela combinação, não pela força de uma só tropa. Anões e Limoth lutam ao seu lado.","El pueblo del príncipe Velich Borovich tiene respuesta para todo, pero vence por la combinación, no por la fuerza de una sola tropa. Enanos y Limoth luchan a su lado."
 DIFICULDADE,Difficulty,Dificuldade,Dificultad
 FACIL,Easy,Fácil,Fácil
 NORMAL,Normal,Normal,Normal
@@ -169,8 +169,8 @@ ABATES,Kills,Abates,Abatidos
 PERDAS,Losses,Perdas,Pérdidas
 ARRASADAS,Razed,Arrasadas,Arrasados
 DESTRUIDA,Building destroyed: {n}.,Construção destruída: {n}.,Edificio destruido: {n}.
-DICA_INICIAL,Train peasants (Q) and raise your first buildings.,Treine camponeses (Q) e erga suas primeiras construções.,Entrena campesinos (Q) y levanta tus primeros edificios.
-AJUDA_META,"Destroy every enemy building to win. You lose if your last one falls. Peasants gather gold and wood; use them to build, train troops and research upgrades.","Destrua todas as construções inimigas para vencer. Você perde se a sua última cair. Camponeses coletam ouro e madeira, que servem para construir, treinar tropas e pesquisar melhorias.","Destruye todos los edificios enemigos para vencer. Pierdes si cae el último de los tuyos. Los campesinos recolectan oro y madera, que sirven para construir, entrenar tropas e investigar mejoras."
+DICA_INICIAL,Train workers (Q) and raise your first buildings.,Treine trabalhadores (Q) e erga suas primeiras construções.,Entrena trabajadores (Q) y levanta tus primeros edificios.
+AJUDA_META,"Destroy every enemy building to win. You lose if your last one falls. Workers gather gold and wood; use them to build, train troops and research upgrades.","Destrua todas as construções inimigas para vencer. Você perde se a sua última cair. Trabalhadores coletam ouro e madeira, que servem para construir, treinar tropas e pesquisar melhorias.","Destruye todos los edificios enemigos para vencer. Pierdes si cae el último de los tuyos. Los trabajadores recolectan oro y madera, que sirven para construir, entrenar tropas e investigar mejoras."
 AJUDA_SELECIONAR,Left button,Botão esquerdo,Botón izquierdo
 AJUDA_SELECIONAR_D,"Selects. Drag to pick a group, double-click to pick every unit of the same kind in view.","Seleciona. Arraste para pegar um grupo, dê dois cliques para pegar todas do mesmo tipo à vista.","Selecciona. Arrastra para elegir un grupo, haz doble clic para elegir todas las del mismo tipo a la vista."
 AJUDA_BOTAO_DIREITO,Right button,Botão direito,Botón derecho
@@ -184,4 +184,173 @@ AJUDA_GRUPOS_D,"Call a group. Save one with Alt, Shift or Ctrl and the number, o
 AJUDA_CAMERA,Camera,Câmera,Cámara
 AJUDA_CAMERA_D,"Arrows, screen edges, middle button or minimap. The wheel zooms and Space goes back to the base.","Setas, bordas da tela, botão do meio ou minimapa. A roda aproxima e Espaço volta à base.","Flechas, bordes de la pantalla, botón central o minimapa. La rueda acerca y Espacio vuelve a la base."
 AJUDA_BASE,Defense,Defesa,Defensa
-AJUDA_BASE_D,Halls and towers shoot on their own. A Vezha and a few troops at home hold the first waves.,Fortalezas e torres atiram sozinhas. Uma Vezha e algumas tropas em casa seguram as primeiras ondas.,Las fortalezas y torres disparan solas. Una Vezha y algunas tropas en casa frenan las primeras oleadas.
+AJUDA_BASE_D,Halls and towers shoot on their own. A tower and a few troops at home hold the first waves.,Fortalezas e torres atiram sozinhas. Uma torre e algumas tropas em casa seguram as primeiras ondas.,Las fortalezas y torres disparan solas. Una torre y algunas tropas en casa frenan las primeras oleadas.
+a_worker,Gatherer,Colhedor,Recolector
+a_worker_D,"Gathers gold and wood, builds and repairs.","Coleta ouro e madeira, constrói e repara.","Recolecta oro y madera, construye y repara."
+a_archer,Lunar Archer,Arqueira Lunar,Arquera Lunar
+a_archer_D,Archer of exceptional range. Can hit air targets.,Atiradora de alcance excepcional. Atinge alvos aéreos.,Tiradora de alcance excepcional. Alcanza objetivos aéreos.
+a_blade,Umbral Blade,Lâmina Umbral,Hoja Umbral
+a_blade_D,Swift duelist who holds the line while the archers work.,Duelista veloz que segura a linha enquanto as arqueiras trabalham.,Duelista veloz que mantiene la línea mientras las arqueras trabajan.
+a_elk,Elk Lancer,Lanceiro de Alce,Lancero de Alce
+a_elk_D,Fast cavalry for hunting ranged troops and casters.,Cavalaria rápida para caçar atiradores e conjuradores.,Caballería rápida para cazar tiradores y hechiceros.
+a_serpe,Lunar Wyvern,Serpe Lunar,Guiverno Lunar
+a_serpe_D,"Flying dragonet. Only ranged troops, casters and towers can hit it.","Dragonete voador. Só atiradores, conjuradores e torres conseguem atingi-lo.","Dragoncillo volador. Solo tiradores, hechiceros y torres pueden alcanzarlo."
+a_mage,Star Mage,Maga Estelar,Maga Estelar
+a_mage_D,Area magic and a star chain that leaps between enemies.,Magia em área e uma corrente estelar que salta entre inimigos.,Magia de área y una cadena estelar que salta entre enemigos.
+a_priest,Moon Priestess,Sacerdotisa da Lua,Sacerdotisa de la Luna
+a_priest_D,Heals wounded allies with itira medicines.,Cura aliados feridos com remédios de itira.,Cura a aliados heridos con remedios de itira.
+g_raider,Goblin Raider,Goblin Saqueador,Goblin Saqueador
+g_raider_D,"Cheap, fast and numerous. Steals 6 gold for each enemy it takes down.","Barato, rápido e numeroso. Rouba 6 de ouro a cada inimigo que derruba.","Barato, rápido y numeroso. Roba 6 de oro por cada enemigo que derriba."
+g_bomber,Goblin Bomber,Goblin Bombardeiro,Goblin Bombardero
+g_bomber_D,Siege bombs with area damage. Levels buildings.,Bombas de cerco com dano em área. Arrasa construções.,Bombas de asedio con daño de área. Arrasa edificios.
+n_necro,Necromancer of Udenhart,Necromante de Udenhart,Nigromante de Udenhart
+n_necro_D,Raises two skeletons from each nearby corpse.,Ergue dois esqueletos de cada cadáver próximo.,Levanta dos esqueletos de cada cadáver cercano.
+n_knight,Tomb Knight,Cavaleiro Tumular,Caballero Sepulcral
+n_knight_D,A mounted wall that drains life from those it strikes. The front line the Dorchaion lack.,Muralha montada que absorve a vida de quem golpeia. A linha de frente que falta aos Dorchaion.,Muralla montada que absorbe la vida de quien golpea. La primera línea que les falta a los Dorchaion.
+n_skel,Skeleton,Esqueleto,Esqueleto
+n_skel_D,Temporary servant of Udenhart.,Servo temporário de Udenhart.,Siervo temporal de Udenhart.
+o_worker,Nogoon Thrall,Servo Nogoon,Siervo Nogoon
+o_worker_D,"Gathers gold and wood, builds and repairs.","Coleta ouro e madeira, constrói e repara.","Recolecta oro y madera, construye y repara."
+o_grunt,Nogoon Warrior,Guerreiro Nogoon,Guerrero Nogoon
+o_grunt_D,"The best basic infantry in the game. Costlier, tougher, stronger.","A melhor infantaria básica do jogo. Mais caro, mais duro, mais forte.","La mejor infantería básica del juego. Más caro, más duro, más fuerte."
+o_berserk,Berserker,Berserker,Berserker
+o_berserk_D,"The more wounded, the faster it attacks (up to +70%).","Quanto mais ferido, mais rápido ataca (até +70%).","Cuanto más herido, más rápido ataca (hasta +70%)."
+o_boar,Boar Rider,Montador de Javali,Jinete de Jabalí
+o_boar_D,Heavy cavalry that reaches and crushes the enemy back line.,Cavalaria pesada que alcança e esmaga a retaguarda inimiga.,Caballería pesada que alcanza y aplasta la retaguardia enemiga.
+o_warlock,Warlock,Bruxo,Brujo
+o_warlock_D,"Summons imps. With the Abyssal Pact, summons War Demons.","Invoca diabretes. Com o Pacto Abissal, invoca Demônios de Guerra.","Invoca diablillos. Con el Pacto Abisal, invoca Demonios de Guerra."
+o_shaman,Blood Shaman,Xamã de Sangue,Chamán de Sangre
+o_shaman_D,Casts Frenzy: +40% attack speed and +20% movement on an ally.,Lança Frenesi: +40% de velocidade de ataque e +20% de movimento num aliado.,Lanza Frenesí: +40% de velocidad de ataque y +20% de movimiento a un aliado.
+o_cata,Demolisher,Demolidora,Demoledora
+o_cata_D,Long-range catapult against buildings and massed troops.,Catapulta de longo alcance contra construções e massas de tropa.,Catapulta de largo alcance contra edificios y grandes masas de tropas.
+t_spear,Troll Spearthrower,Lanceiro Troll,Lancero Troll
+t_spear_D,The ranged attack the Nogoons lack. Regenerates health quickly.,O tiro que falta aos nogoons. Regenera vida rapidamente.,El ataque a distancia que les falta a los nogoons. Regenera vida rápidamente.
+t_healer,Troll Healer,Curandeiro Troll,Curandero Troll
+t_healer_D,Swamp potions that heal allies.,Poções do pântano que curam aliados.,Pociones del pantano que curan a los aliados.
+y_hill,Hill Giant,Gigante das Colinas,Gigante de las Colinas
+y_hill_D,Hurls siege rocks and can still take a beating.,Arremessa rochas de cerco e ainda aguenta pancada.,Arroja rocas de asedio y además aguanta los golpes.
+y_war,War Giant,Gigante de Guerra,Gigante de Guerra
+y_war_D,A single blow hits several enemies and can stun them. The toughest troop in the game.,Um só golpe acerta vários inimigos e pode atordoá-los. A tropa mais resistente do jogo.,Un solo golpe alcanza a varios enemigos y puede aturdirlos. La tropa más resistente del juego.
+d_imp,Imp,Diabrete,Diablillo
+d_imp_D,Lesser demon that spits fire.,Demônio menor que cospe fogo.,Demonio menor que escupe fuego.
+d_fiend,War Demon,Demônio de Guerra,Demonio de Guerra
+d_fiend_D,Soldier of the Abyss.,Soldado do Abismo.,Soldado del Abismo.
+v_worker,Arsenalotto,Arsenaloto,Arsenalote
+v_worker_D,"Gathers gold and wood, builds and repairs.","Coleta ouro e madeira, constrói e repara.","Recolecta oro y madera, construye y repara."
+v_pike,Halberdier,Alabardeiro,Alabardero
+v_pike_D,Plain infantry that holds the line while the muskets reload.,Infantaria simples que segura a linha enquanto os mosquetes recarregam.,Infantería sencilla que mantiene la línea mientras los mosquetes recargan.
+v_strel,Strelets,Strelets,Strelets
+v_strel_D,"Line musketeer. Strong shot, slow reload. Can hit air targets.","Mosqueteiro de linha. Tiro forte, recarga lenta. Atinge alvos aéreos.","Mosquetero de línea. Disparo fuerte, recarga lenta. Alcanza objetivos aéreos."
+v_strad,Stradiot,Estradiota,Estradiote
+v_strad_D,"Light horseman, the fastest troop in the game. Fragile: strike workers and ranged troops, then leave.","Cavaleiro leve, a tropa mais veloz do jogo. Frágil: ataque trabalhadores e atiradores e saia.","Jinete ligero, la tropa más veloz del juego. Frágil: ataca a trabajadores y tiradores y retírate."
+v_carab,Mounted Carabineer,Carabineiro Montado,Carabinero Montado
+v_carab_D,Shoots from horseback and chases down those who flee. Falls quickly if surrounded.,Atira a cavalo e persegue quem foge. Cai depressa se for cercado.,Dispara a caballo y persigue a quien huye. Cae deprisa si lo rodean.
+v_gren,Grenadier,Granadeiro,Granadero
+v_gren_D,Grenades that wound whole groups at short range.,Granadas que ferem grupos inteiros a curta distância.,Granadas que hieren a grupos enteros a corta distancia.
+v_cannon,Siege Cannon,Canhão de Cerco,Cañón de Asedio
+v_cannon_D,"The longest siege range in the game. Helpless up close, it needs an escort.","O maior alcance de cerco do jogo. Indefeso de perto, precisa de escolta.","El mayor alcance de asedio del juego. Indefenso de cerca, necesita escolta."
+v_organ,Fire Organ,Órgão de Fogo,Órgano de Fuego
+v_organ_D,Twelve-barreled cart that mows down massed troops and can also hit flyers.,Carreta de doze canos que ceifa tropas agrupadas e também atinge voadores.,Carreta de doce cañones que siega tropas agrupadas y también alcanza a los voladores.
+v_duel,Byurger Duelist,Esgrimista Byurger,Esgrimista Byurger
+v_duel_D,Masked duelist with a swift rapier. Dodges 20% of blows.,"Duelista mascarado, de rapieira veloz. Esquiva 20% dos golpes.",Duelista enmascarado de ropera veloz. Esquiva el 20% de los golpes.
+v_guard,Consular Guard,Guarda Consular,Guardia Consular
+v_guard_D,The Grand Consul's shock troops and the only truly armored infantry in Velachia.,Tropa de choque do Grão-Cônsul e única infantaria realmente blindada de Velachia.,Tropa de choque del Gran Cónsul y única infantería realmente blindada de Velachia.
+v_alch,Alchemist,Alquimista,Alquimista
+v_alch_D,Throws flasks of fire that will not go out. Its magic hurts heavy armor.,Lança frascos de fogo que não se apaga. Sua magia fere armaduras pesadas.,Lanza frascos de un fuego que no se apaga. Su magia hiere a las armaduras pesadas.
+v_surg,Plague Doctor,Médico da Peste,Médico de la Peste
+v_surg_D,Masked surgeon who patches up troops in the field.,Cirurgião mascarado que remenda as tropas no campo.,Cirujano enmascarado que remienda a las tropas en el campo.
+b_a_hall,Palace of the Moon,Palácio da Lua,Palacio de la Luna
+b_a_hall_D,Trains gatherers and receives resources. Shoots at enemy troops.,Treina colhedores e recebe recursos. Atira em tropas inimigas.,Entrena recolectores y recibe recursos. Dispara a las tropas enemigas.
+b_a_hall2,Star Palace,Palácio Estelar,Palacio Estelar
+b_a_hall3,Palace of the Eclipse,Palácio do Eclipse,Palacio del Eclipse
+b_a_house,Lunar Fountain,Fonte Lunar,Fuente Lunar
+b_a_house_D,Provides 10 supply.,Fornece 10 de suprimento.,Proporciona 10 de suministros.
+b_a_barr,Pavilion of Bows,Pavilhão dos Arcos,Pabellón de los Arcos
+b_a_barr_D,"Trains archers, blades, elk lancers and wyverns.","Treina arqueiras, lâminas, lanceiros de alce e serpes.","Entrena arqueras, hojas umbrales, lanceros de alce y guivernos."
+b_a_forge,Silver Forge,Forja Prateada,Forja Plateada
+b_a_forge_D,Researches upgrades for the army.,Pesquisa melhorias para o exército.,Investiga mejoras para el ejército.
+b_a_tower,Arcane Obelisk,Obelisco Arcano,Obelisco Arcano
+b_a_tower_D,"Shoots at enemy troops in range. With none, shoots at buildings.","Atira nas tropas inimigas no alcance. Sem nenhuma, atira nas construções.","Dispara a las tropas enemigas a su alcance. Si no hay, dispara a los edificios."
+b_a_magic,Arcane Tower,Torre Arcana,Torre Arcana
+b_a_magic_D,Trains mages and priestesses.,Treina magas e sacerdotisas.,Entrena magas y sacerdotisas.
+b_a_ally1,Goblin Camp,Acampamento Goblin,Campamento Goblin
+b_a_ally1_D,Recruits raiders and bombers.,Recruta saqueadores e bombardeiros.,Recluta saqueadores y bombarderos.
+b_a_ally2,Crypt of Udenhart,Cripta de Udenhart,Cripta de Udenhart
+b_a_ally2_D,Recruits necromancers and tomb knights.,Recruta necromantes e cavaleiros tumulares.,Recluta nigromantes y caballeros sepulcrales.
+MELHORIA_a_0,Lunar Blades,Lâminas Lunares,Hojas Lunares
+MELHORIA_a_1,Star Weave,Tecido Estelar,Tejido Estelar
+MELHORIA_a_2,Longbows,Arcos Longos,Arcos Largos
+POVO_a,Dorchaion,Dorchaion,Dorchaion
+POVO_a_0,Court of Nymirel,Corte de Nymirel,Corte de Nymirel
+POVO_a_1,House of Aelthis,Casa de Aelthis,Casa de Aelthis
+b_o_hall,Great Tent,Grande Tenda,Gran Tienda
+b_o_hall_D,Trains thralls and receives resources. Shoots at enemy troops.,Treina servos e recebe recursos. Atira em tropas inimigas.,Entrena siervos y recibe recursos. Dispara a las tropas enemigas.
+b_o_hall2,Iron Fortress,Fortaleza de Ferro,Fortaleza de Hierro
+b_o_hall3,Citadel of the Khan,Cidadela do Khan,Ciudadela del Kan
+b_o_house,Hide Tent,Tenda de Couro,Tienda de Cuero
+b_o_house_D,Provides 10 supply.,Fornece 10 de suprimento.,Proporciona 10 de suministros.
+b_o_barr,Battle Pit,Fosso de Batalha,Foso de Batalla
+b_o_barr_D,"Trains warriors, boar riders and catapults.","Treina guerreiros, montadores de javali e catapultas.","Entrena guerreros, jinetes de jabalí y catapultas."
+b_o_forge,Black Forge,Forja Negra,Forja Negra
+b_o_forge_D,Researches upgrades for the army.,Pesquisa melhorias para o exército.,Investiga mejoras para el ejército.
+b_o_tower,Lookout,Atalaia,Atalaya
+b_o_tower_D,"Shoots at enemy troops in range. With none, shoots at buildings.","Atira nas tropas inimigas no alcance. Sem nenhuma, atira nas construções.","Dispara a las tropas enemigas a su alcance. Si no hay, dispara a los edificios."
+b_o_magic,Profane Circle,Círculo Profano,Círculo Profano
+b_o_magic_D,Trains warlocks and shamans.,Treina bruxos e xamãs.,Entrena brujos y chamanes.
+b_o_ally1,Troll Hut,Cabana dos Trolls,Cabaña de los Trolls
+b_o_ally1_D,Recruits spearthrowers and healers.,Recruta lanceiros e curandeiros.,Recluta lanceros y curanderos.
+b_o_ally2,Dolmen of the Giants,Dólmen dos Gigantes,Dolmen de los Gigantes
+b_o_ally2_D,Recruits throwers and war giants.,Recruta arremessadores e gigantes de guerra.,Recluta lanzadores de rocas y gigantes de guerra.
+MELHORIA_o_0,Brutal Steel,Aço Brutal,Acero Brutal
+MELHORIA_o_1,Reinforced Hide,Couro Reforçado,Cuero Reforzado
+MELHORIA_o_2,Abyssal Pact,Pacto Abissal,Pacto Abisal
+MELHORIA_o_2_DICA,Warlocks summon a War Demon instead of an imp.,Bruxos passam a invocar um Demônio de Guerra no lugar do diabrete.,Los brujos pasan a invocar un Demonio de Guerra en lugar del diablillo.
+POVO_o,Nogoons,Nogoons,Nogoons
+POVO_o_0,Skullbreaker Clan,Clã Quebra-Crânios,Clan Rompecráneos
+POVO_o_1,Red Fang Clan,Clã Presa Rubra,Clan Colmillo Rojo
+b_v_hall,Palace of the Consul,Palácio do Cônsul,Palacio del Cónsul
+b_v_hall_D,Trains arsenalotti and receives resources. Shoots at enemy troops.,Treina arsenalotos e recebe recursos. Atira em tropas inimigas.,Entrena arsenalotes y recibe recursos. Dispara a las tropas enemigas.
+b_v_hall2,Palace of the Senate,Palácio do Senado,Palacio del Senado
+b_v_hall3,Most Serene Palace,Palácio Sereníssimo,Palacio Serenísimo
+b_v_house,Merchant House,Casa de Mercador,Casa de Mercader
+b_v_house_D,Provides 10 supply.,Fornece 10 de suprimento.,Proporciona 10 de suministros.
+b_v_barr,Barracks of the Republic,Quartel da República,Cuartel de la República
+b_v_barr_D,Trains line infantry and light cavalry.,Treina a infantaria de linha e a cavalaria leve.,Entrena la infantería de línea y la caballería ligera.
+b_v_forge,Foundry,Fundição,Fundición
+b_v_forge_D,Researches upgrades for the army.,Pesquisa melhorias para o exército.,Investiga mejoras para el ejército.
+b_v_tower,Bombard Tower,Torre Bombarda,Torre Bombarda
+b_v_tower_D,"Shoots at enemy troops in range. With none, shoots at buildings.","Atira nas tropas inimigas no alcance. Sem nenhuma, atira nas construções.","Dispara a las tropas enemigas a su alcance. Si no hay, dispara a los edificios."
+b_v_magic,College of Alchemists,Colégio dos Alquimistas,Colegio de los Alquimistas
+b_v_magic_D,Trains alchemists and doctors.,Treina alquimistas e médicos.,Entrena alquimistas y médicos.
+b_v_ally1,Arsenal,Arsenal,Arsenal
+b_v_ally1_D,"Produces grenadiers, cannons and fire organs.","Produz granadeiros, canhões e órgãos de fogo.","Produce granaderos, cañones y órganos de fuego."
+b_v_ally2,House of the Byurger,Casa dos Byurger,Casa de los Byurger
+b_v_ally2_D,Recruits duelists and the Consular Guard.,Recruta esgrimistas e a Guarda Consular.,Recluta esgrimistas y la Guardia Consular.
+MELHORIA_v_0,Arsenal Steel,Aço do Arsenal,Acero del Arsenal
+MELHORIA_v_1,Plate Cuirasses,Couraças de Placa,Corazas de Placas
+MELHORIA_v_2,Corned Powder,Pólvora Granulada,Pólvora Granulada
+MELHORIA_v_2_DICA,Gunpowder units gain +1 range and reload 12% faster.,Unidades de pólvora ganham +1 de alcance e recarregam 12% mais rápido.,Las unidades de pólvora ganan +1 de alcance y recargan un 12% más rápido.
+POVO_v,Velachia,Velachia,Velachia
+POVO_v_0,Serene Republic of Velachia,Serena República de Velachia,Serena República de Velachia
+POVO_v_1,Republic of Velachia,República de Velachia,República de Velachia
+MAGIA_starchain,Star Chain,Corrente Estelar,Cadena Estelar
+MAGIA_starchain_D,"A bolt that leaps across 4 enemies, dealing 60 damage to the first and less to the next ones. Automatic: click to turn on or off.","Raio que salta por 4 inimigos, causando 60 de dano ao primeiro e menos aos seguintes. Uso automático: clique para ligar ou desligar.",Rayo que salta entre 4 enemigos: causa 60 de daño al primero y menos a los siguientes. Uso automático: haz clic para activarlo o desactivarlo.
+MAGIA_frenzy,Frenzy,Frenesi,Frenesí
+MAGIA_frenzy_D,An ally attacks 40% faster and moves 20% faster for 18 s. Automatic: click to turn on or off.,Um aliado ataca 40% mais rápido e move-se 20% mais rápido por 18 s. Uso automático: clique para ligar ou desligar.,Un aliado ataca un 40% más rápido y se mueve un 20% más rápido durante 18 s. Uso automático: haz clic para activarlo o desactivarlo.
+MAGIA_raise,Raise Skeletons,Erguer Esqueletos,Levantar Esqueletos
+MAGIA_raise_D,Raises two skeletons from a corpse for 45 s. Automatic: click to turn on or off.,Ergue dois esqueletos de um cadáver por 45 s. Uso automático: clique para ligar ou desligar.,Levanta dos esqueletos de un cadáver durante 45 s. Uso automático: haz clic para activarlo o desactivarlo.
+MAGIA_imp,Summon Demon,Invocar Demônio,Invocar Demonio
+MAGIA_imp_D,"Summons an Imp for 40 s. With the Abyssal Pact, summons a War Demon. Automatic: click to turn on or off.","Invoca um Diabrete por 40 s. Com o Pacto Abissal, invoca um Demônio de Guerra. Uso automático: clique para ligar ou desligar.","Invoca un Diablillo durante 40 s. Con el Pacto Abisal, invoca un Demonio de Guerra. Uso automático: haz clic para activarlo o desactivarlo."
+MAGIA_alch,Alchemical Fire,Fogo Alquímico,Fuego Alquímico
+MAGIA_alch_D,"The ground burns for 4 s, dealing 20 damage per second in an area. Automatic: click to turn on or off.",O chão arde por 4 s e causa 20 de dano por segundo em área. Uso automático: clique para ligar ou desligar.,El suelo arde durante 4 s y causa 20 de daño de área por segundo. Uso automático: haz clic para activarlo o desactivarlo.
+MELHORIA_a_2_DICA,Lunar Archers gain +2 range.,Arqueiras Lunares ganham +2 de alcance.,Las Arqueras Lunares ganan +2 de alcance.
+POVO_h,Varograd,Varograd,Varograd
+POVO_a_D,Black-skinned elves who went to war over the lost Moon. Their archers and mages rule from afar but are fragile up close. Blue goblins and the necromancers of Udenhart fight at their side.,"Elfos negros que foram à guerra pela Lua perdida. Suas arqueiras e magas dominam a distância, mas são frágeis de perto. Goblins azuis e os necromantes de Udenhart lutam ao seu lado.","Elfos negros que fueron a la guerra por la Luna perdida. Sus arqueras y magas dominan la distancia, pero son frágiles de cerca. Goblins azules y los nigromantes de Udenhart luchan a su lado."
+POVO_o_D,"Orcs of the steppes, called to war by the god Maulach. The strongest in a head-on clash, with warlocks who summon demons, but with almost no ranged troops of their own. Trolls and giants fight at their side.","Orcs das estepes, chamados à guerra pelo deus Maulach. São os mais fortes no choque direto e têm bruxos que invocam demônios, mas quase não têm tiro próprio. Trolls e gigantes lutam ao seu lado.","Orcos de las estepas, llamados a la guerra por el dios Maulach. Son los más fuertes en el choque directo y tienen brujos que invocan demonios, pero casi no tienen tiradores propios. Trolls y gigantes luchan a su lado."
+POVO_v_D,"A merchant republic under the tyranny of Grand Consul Varus Kandolich. Its muskets, light cavalry and cannons strike hard and from afar, but few of its troops can take a beating. It has no allies, only more troops of its own.","República de mercadores sob a tirania do Grão-Cônsul Varus Kandolich. Seus mosquetes, sua cavalaria leve e seus canhões ferem de longe, mas quase ninguém ali aguenta pancada. Não tem aliados, só mais tropas próprias.","República de mercaderes bajo la tiranía del Gran Cónsul Varus Kandolich. Sus mosquetes, su caballería ligera y sus cañones hieren desde lejos, pero casi nadie allí aguanta los golpes. No tiene aliados, solo más tropas propias."
+SEU_POVO,Your people,Seu povo,Tu pueblo
+INIMIGO,Enemy,Inimigo,Enemigo
+SORTEAR,Random,Sortear,Al azar
+RIVAL,Rival {n},{n} rival,{n} rival
+SOME_EM,Vanishes in {n} s,Some em {n} s,Desaparece en {n} s
+VOADORA,Flies,Voa,Vuela

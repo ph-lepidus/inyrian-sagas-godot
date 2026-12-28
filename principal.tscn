@@ -78,8 +78,9 @@ camera = NodePath("../Camera")
 script = ExtResource("3")
 tropas = NodePath("../Tropas")
 
-[node name="Icones" type="Node" parent="."]
+[node name="Icones" type="Node" parent="." node_paths=PackedStringArray("tropas")]
 script = ExtResource("12")
+tropas = NodePath("../Tropas")
 
 [node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("mapa")]
 current = true
