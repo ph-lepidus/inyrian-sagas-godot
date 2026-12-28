@@ -674,7 +674,8 @@ func _nevoa(j: Node) -> void:
 	_ok("efeito sob a névoa não nasce", t.efeitos._prox == antes)
 
 	# Um batedor chega perto, vê a base e morre.
-	var p := s.caminhos.livre_perto(ela.x, ela.z + 7.0)
+	var meio := (Vector2(ela.x, ela.z) + Vector2(mina_dela.x, mina_dela.z)) / 2.0
+	var p := s.caminhos.livre_perto(meio.x, meio.y)
 	var batedor := s.criar(povo + "_worker", Tropas.JOGADOR, p[0], p[1])
 	await _espera(0.4)
 	_ok("quem chega perto revela", n.ve(ela) and t.figuras[ela.id].no.visible and t.apontar(_na_tela(j, ela)) == ela and t.apontar_mina(na_mina) == mina_dela)
