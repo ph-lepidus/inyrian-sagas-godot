@@ -482,17 +482,32 @@ func _sinal(p: Vector2, cor: Color) -> void:
 
 func _process(_dt: float) -> void:
 	if not camera.ativa:
+		%DicaDoItem.hide()
 		return
 	tropas.todas_as_barras = Input.is_key_pressed(KEY_ALT)
 	var m := get_viewport().get_mouse_position()
 	var u := tropas.apontar(m) if _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
 	tropas.item_sobre = _item_em(m, u) if modo == "" and _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
+	_mostrar_item(tropas.item_sobre)
 	tropas.sobre = u.id if u and not tropas.item_sobre else 0
 	tropas.mina_sobre = tropas.apontar_mina(m) if not u and modo != "erguer" and _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
 	_mostrar_obra(camera.no_relevo(m) if modo == "erguer" and get_viewport().gui_get_hovered_control() == null else Vector2.INF)
 	_marcar_obras_pedidas()
 	if modo == "usar":
 		_mostrar_mira(m)
+
+
+## Nome e efeito do item sob o ponteiro, logo acima dele.
+func _mostrar_item(i: Simulacao.ItemNoChao) -> void:
+	%DicaDoItem.visible = i != null
+	if not i:
+		return
+	%NomeDoItem.text = "ITEM_" + i.tipo
+	%EfeitoDoItem.text = "ITEM_%s_D" % i.tipo
+	%DicaDoItem.reset_size()
+	var p := camera.unproject_position(tropas.no_solo(i.x, i.z) + Vector3(0, 1.1, 0))
+	var livre: Vector2 = (size - %DicaDoItem.size).max(Vector2.ZERO)
+	%DicaDoItem.position = (p - Vector2(%DicaDoItem.size.x / 2.0, %DicaDoItem.size.y)).clamp(Vector2.ZERO, livre).round()
 
 
 ## Até onde o herói alcança e, sob o ponteiro, a área que a habilidade pega.

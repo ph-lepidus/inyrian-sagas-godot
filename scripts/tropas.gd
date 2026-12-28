@@ -52,7 +52,6 @@ var velocidade := 1.0 ## Do jogo; 0 é pausa.
 var ms_passo := 0.0 ## Tempo médio de um passo da simulação, em milissegundos.
 var _corpos: Array[Figura] = []
 var _itens := {} ## ItemNoChao -> MeshInstance3D
-var _nome_do_item: Label3D
 var _projeteis := {} ## Projetil -> MeshInstance3D, ou null se for só brilho.
 var _sobra := 0.0
 
@@ -71,8 +70,6 @@ func comecar(partida: Partida) -> void:
 	mina_sobre = null
 	item_sobre = null
 	_itens.clear()
-	_nome_do_item = _novo_rotulo()
-	add_child(_nome_do_item)
 	_sobra = 0.0
 	efeitos.limpar()
 	if sim:
@@ -318,17 +315,13 @@ func _desenhar_projeteis(dt: float, parte: float) -> void:
 				efeitos.particula(pos, Efeitos.BRILHO, tam * 0.6, 0.35, c)
 
 
-## O baú, com um brilho. Sob o ponteiro, mostra o que tem dentro.
+## O brilho dos baús, e a marca do que está sob o ponteiro.
 func _desenhar_itens() -> void:
 	for i: Simulacao.ItemNoChao in _itens:
 		var p: Vector3 = _itens[i].position
 		efeitos.marca(p + Vector3(0, 0.1, 0), 0.9 + sin(efeitos.agora * 3.0 + i.id) * 0.1, Efeitos.CLARAO, COR_DO_NEUTRO, Efeitos.NO_CHAO, 0.8)
 		if i == item_sobre:
 			efeitos.marca(p + Vector3(0, 0.12, 0), 0.8, Efeitos.SELECAO, COR_DO_NEUTRO)
-	_nome_do_item.visible = item_sobre != null
-	if item_sobre:
-		_nome_do_item.position = _itens[item_sobre].position + Vector3(0, 1.5, 0)
-		_nome_do_item.text = "%s\n%s" % [tr("ITEM_" + item_sobre.tipo), tr("ITEM_%s_D" % item_sobre.tipo)]
 
 
 func _desenhar_corpos(dt: float) -> void:
@@ -376,23 +369,18 @@ func _por_construcao(f: Figura) -> void:
 		f.no.material_override = Modelos.em_obra()
 		f.no.set_instance_shader_parameter("altura_da_obra", 0.0)
 	add_child(f.no)
-	var r := _novo_rotulo()
-	r.text = f.modelo # a chave de tradução; o Label3D traduz sozinho
-	r.position.y = f.altura + 0.25
-	r.visible = nomes_visiveis
-	f.no.add_child(r)
-	f.rotulo = r
-
-
-func _novo_rotulo() -> Label3D:
 	var r := Label3D.new()
+	r.text = f.modelo # a chave de tradução; o Label3D traduz sozinho
 	r.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	r.no_depth_test = true
 	r.fixed_size = true
 	r.pixel_size = 0.0011
 	r.font_size = 26
 	r.outline_size = 10
-	return r
+	r.position.y = f.altura + 0.25
+	r.visible = nomes_visiveis
+	f.no.add_child(r)
+	f.rotulo = r
 
 
 ## Obra pronta ou fortaleza que subiu de nível, que muda todas as do mesmo dono.

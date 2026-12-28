@@ -698,12 +698,13 @@ func _criaturas(j: Node) -> void:
 	_mover(p)
 	await process_frame
 	await process_frame
-	_ok("o ponteiro mostra o item", t.item_sobre == i)
+	var dica: Control = j.get_node("%DicaDoItem")
+	_ok("o ponteiro mostra o item, num texto pequeno", t.item_sobre == i and dica.visible and dica.size.y < 60.0 and dica.size.x < 400.0)
 	await _clicar(MOUSE_BUTTON_RIGHT, p)
 	_ok("botão direito manda recolher", h.ordem.get("t") == "recolher")
 	_passos(j, 5.0)
 	await _espera(0.3)
-	_ok("o item vai para a bolsa", i not in s.itens and h.itens.size() == 1 and h.itens[0].tipo == i.tipo and j.get_node("%Bolsa").visible and t.item_sobre == null)
+	_ok("o item vai para a bolsa", i not in s.itens and h.itens.size() == 1 and h.itens[0].tipo == i.tipo and j.get_node("%Bolsa").visible and t.item_sobre == null and not dica.visible)
 
 	h.itens.clear()
 	h.guardar("potion", 2)
