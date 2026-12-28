@@ -1,6 +1,6 @@
 class_name IA
 ## Joga por um lado, com qualquer povo: economia, ordem de construção, recrutamento e ondas de ataque. Segue ai.js, do
-## jogo web, sem a parte dos heróis e dos acampamentos neutros, que ainda não existem aqui.
+## jogo web, sem a parte dos acampamentos neutros e dos itens, que ainda não existem aqui.
 ## testes/comparar_partidas.gd confere uma com a outra.
 
 ## Perfil de cada dificuldade.
@@ -16,6 +16,9 @@ class Nivel:
 	var recuam: int ## Quantas das primeiras ondas voltam sozinhas depois de um tempo.
 	var torres: int
 	var expandir: float ## Segundos até querer outra base; antes, só se a mina estiver acabando.
+	var herois: int
+	var distracao: float ## Chance de deixar passar a hora de usar uma habilidade.
+	var recua_ferido: bool ## Herói quase sem vida volta para casa.
 
 	func _init(a: Array) -> void:
 		renda = a[0]
@@ -29,12 +32,15 @@ class Nivel:
 		recuam = a[8]
 		torres = a[9]
 		expandir = a[10]
+		herois = a[11]
+		distracao = a[12]
+		recua_ferido = a[13]
 
 ## Fácil, Normal e Difícil.
 static var NIVEIS: Array[Nivel] = [
-	Nivel.new([0.55, 60, 1.7, 8, [250.0, 50.0], 660.0, 210.0, [700.0, 950.0, 1300.0, 1700.0], 9, 1, 1e9]),
-	Nivel.new([0.7, 36, 1.3, 10, [350.0, 65.0], 510.0, 150.0, [900.0, 1300.0, 1800.0, 2400.0], 5, 2, 960.0]),
-	Nivel.new([1.3, 14, 1.0, 10, [1e9, 0.0], 250.0, 25.0, [1250.0, 2500.0, 3900.0, 5200.0], 2, 4, 380.0]),
+	Nivel.new([0.55, 60, 1.7, 8, [250.0, 50.0], 660.0, 210.0, [700.0, 950.0, 1300.0, 1700.0], 9, 1, 1e9, 1, 0.6, false]),
+	Nivel.new([0.7, 36, 1.3, 10, [350.0, 65.0], 510.0, 150.0, [900.0, 1300.0, 1800.0, 2400.0], 5, 2, 960.0, 2, 0.3, true]),
+	Nivel.new([1.3, 14, 1.0, 10, [1e9, 0.0], 250.0, 25.0, [1250.0, 2500.0, 3900.0, 5200.0], 2, 4, 380.0, 3, 0.1, true]),
 ]
 
 ## O jeito de cada povo.
@@ -44,21 +50,24 @@ class Jeito:
 	var paciencia: float ## Multiplica o exército que junta antes de marchar.
 	var renda: float ## Compensação no Fácil e no Normal.
 	var nucleo: float ## Com muitos tipos de tropa, insiste nos da linha de frente.
+	var poupa: bool ## Guarda ouro para os heróis antes de treinar mais tropas.
 
-	func _init(m: Dictionary, t: float, p: float, r := 1.0, n := 0.0) -> void:
+	func _init(m: Dictionary, t: float, p: float, r := 1.0, n := 0.0, h := false) -> void:
 		mistura = m
 		teto = t
 		paciencia = p
 		renda = r
 		nucleo = n
+		poupa = h
 
 static var JEITOS := {
 	h = Jeito.new({h_druz = 4.0, h_archer = 3.5, h_vityaz = 2.0, h_porok = 0.7, h_volkhv = 1.8, h_vedun = 1.5, w_axe = 2.0, w_gun = 2.0, l_scout = 1.5, l_witch = 1.2}, 1.12, 1.0),
 	a = Jeito.new({a_archer = 4.0, a_blade = 3.0, a_mage = 2.5, a_priest = 1.0, a_elk = 1.2, a_serpe = 2.0, g_raider = 2.5, g_bomber = 1.0, n_necro = 1.4, n_knight = 2.0}, 1.0, 1.35),
 	o = Jeito.new({o_grunt = 4.5, o_berserk = 2.5, o_boar = 1.4, o_cata = 0.7, o_warlock = 2.2, o_shaman = 1.0, t_spear = 3.5, t_healer = 1.2, y_hill = 1.0, y_war = 1.8}, 0.88, 1.0),
-	v = Jeito.new({v_pike = 5.0, v_strel = 4.5, v_strad = 0.8, v_carab = 1.1, v_gren = 1.8, v_cannon = 0.8, v_organ = 1.1, v_duel = 1.2, v_guard = 1.8, v_alch = 1.8, v_surg = 1.5}, 1.4, 1.15, 1.08, 0.5),
+	v = Jeito.new({v_pike = 5.0, v_strel = 4.5, v_strad = 0.8, v_carab = 1.1, v_gren = 1.8, v_cannon = 0.8, v_organ = 1.1, v_duel = 1.2, v_guard = 1.8, v_alch = 1.8, v_surg = 1.5}, 1.4, 1.15, 1.08, 0.5, true),
 }
 const PODER_INVOCADA := 90.0
+const PASSOS_DO_HEROI := 8 ## Entre uma decisão dos heróis e outra, em qualquer dificuldade.
 const NUNCA := -1e9
 const N := GeradorMapa.N
 
@@ -114,6 +123,8 @@ func apanhou(t: Unidade, de: Unidade) -> void:
 
 
 func passo() -> void:
+	if (s.passo_n + dono * 7) % PASSOS_DO_HEROI == 0:
+		_guiar_herois()
 	if (s.passo_n + dono * 5) % nivel.passos:
 		return
 	var r := _olhar()
@@ -148,11 +159,14 @@ func _olhar() -> Retrato:
 	return r
 
 
-## Poder de um grupo: o preço de cada tropa, menos quando está ferida.
+## Poder de um grupo: o preço de cada tropa, menos quando está ferida e mais para heróis experientes.
 func poder(us: Array[Unidade]) -> float:
 	var p := 0.0
 	for u in us:
-		p += PODER_INVOCADA if u.f.invocada else (u.f.ouro + u.f.madeira) * (u.vida / u.vida_max * 0.7 + 0.3)
+		if u.f.invocada:
+			p += PODER_INVOCADA
+			continue
+		p += (u.f.ouro + u.f.madeira) * (u.vida / u.vida_max * 0.7 + 0.3) * (0.6 + (u as Heroi).nivel * 0.22 if u.f.heroi else 1.0)
 	return p
 
 
@@ -339,6 +353,7 @@ func _construir(r: Retrato) -> void:
 	var querer := func(papel: String, quantas: int, desde: float) -> void:
 		if r.quantas(papel) < quantas and t > desde:
 			lista.append(papel)
+	querer.call("altar", 1, 5.0)
 	querer.call("barr", 1, 20.0)
 	if _j.povo == "a": # a força dos dorchai é a magia
 		querer.call("magic", 1, 130.0)
@@ -418,8 +433,11 @@ func _mina_livre() -> Mina:
 # ---- tropas ----
 
 func _recrutar(r: Retrato) -> void:
-	# Espaço até o teto de poder, contando as tropas em treino.
-	var espaco: float = (nivel.teto[0] + nivel.teto[1] * s.tempo / 60.0) * jeito.teto - poder(r.tropas)
+	if _convocar(r):
+		return
+	# Espaço até o teto de poder, que não vale para heróis, contando as tropas em treino.
+	var tropas: Array[Unidade] = r.tropas.filter(func(u: Unidade) -> bool: return not u.f.heroi)
+	var espaco: float = (nivel.teto[0] + nivel.teto[1] * s.tempo / 60.0) * jeito.teto - poder(tropas)
 	for b in r.predios:
 		for p in b.producao:
 			if p.k == "tropa" and jeito.mistura.has(p.o_que):
@@ -431,7 +449,7 @@ func _recrutar(r: Retrato) -> void:
 	var opcoes := []
 	var mais_em_falta := 1e9
 	for b in r.predios:
-		if not b.pronta() or b.f.papel == "hall":
+		if not b.pronta() or b.f.papel in ["hall", "altar"]:
 			continue
 		for t: String in b.f.treina:
 			var f := Ficha.de(t)
@@ -468,10 +486,41 @@ func _recrutar(r: Retrato) -> void:
 		break
 
 
+## Traz de volta o herói caído há mais tempo ou convoca outro. Verdadeiro se um renasce agora.
+func _convocar(r: Retrato) -> bool:
+	var altar: Construcao = null
+	for b: Construcao in r.do_papel("altar"):
+		if not altar and b.pronta():
+			altar = b
+	if not altar or altar.producao:
+		return false
+	var quantos := s.herois_de(dono)
+	var cabe := quantos < mini(2, mini(_j.nivel, nivel.herois))
+	if _j.caidos:
+		if s.produzir(altar, "renascer", _j.caidos[0].tipo):
+			return true
+	elif cabe:
+		var l := altar.f.treina.filter(func(t: String) -> bool: return not r.conta.has(t))
+		if l:
+			var t: String = l[0] if quantos else l[(s.mapa.semente + dono) % l.size()]
+			var f := Ficha.de(t)
+			if not quantos or (_j.ouro >= f.ouro and _j.madeira >= f.madeira):
+				s.produzir(altar, "tropa", t)
+	if jeito.poupa and altar.producao.is_empty():
+		if _j.caidos:
+			_guardar.x += s.preco_para_renascer(_j.caidos[0])
+		elif quantos and cabe:
+			_guardar.x += Ficha.de(altar.f.treina[0]).ouro
+	return false
+
+
 func _exercito(r: Retrato) -> void:
 	var us: Array[Unidade] = r.tropas.filter(func(u: Unidade) -> bool: return not u.f.invocada or u.some_em > 5.0)
 	if us.is_empty():
 		return
+	for u in r.tropas:
+		if u.f.heroi:
+			_ensinar(u as Heroi)
 	var t := s.tempo
 	var dx := N / 2.0 - _casa.x
 	var dz := N / 2.0 - _casa.y
@@ -552,3 +601,94 @@ func _alvo_perto(p: Vector2) -> Construcao:
 			menor = d
 			melhor = e
 	return melhor
+
+
+# ---- heróis ----
+
+## Gasta os pontos: a suprema assim que pode e, das outras, a de menor nível.
+func _ensinar(h: Heroi) -> void:
+	while h.pontos > 0:
+		var qual := ""
+		if h.pode_aprender(h.f.habilidades[3]):
+			qual = h.f.habilidades[3]
+		else:
+			for k: String in h.f.habilidades.slice(0, 3):
+				if h.pode_aprender(k) and (not qual or h.nivel_de(k) < h.nivel_de(qual)):
+					qual = k
+		if not qual:
+			return
+		h.aprender(qual)
+
+
+func _guiar_herois() -> void:
+	for u: Unidade in s.unidades.values():
+		if u.dono != dono or not u.f.heroi or u.vida <= 0.0 or u.atordoada():
+			continue
+		var h := u as Heroi
+		if h.vida < h.vida_max * 0.25 and s.em_combate(h) and nivel.recua_ferido:
+			if h.nivel_de("blink") and not h.recarga_de("blink", s.tempo):
+				var a := atan2(_casa.x - h.x, _casa.y - h.z)
+				s.usar_habilidade(h, "blink", h.x + sin(a) * 12.0, h.z + cos(a) * 12.0)
+			s.ordenar(h, {t = "mover", x = _casa.x + 4.0, z = _casa.y + 4.0})
+			continue
+		if s.sorteio.prox() < nivel.distracao:
+			continue
+		for k: String in h.f.habilidades:
+			var q := Habilidade.de(k)
+			if h.nivel_de(k) and q.uso and h.mana >= q.mana and not h.recarga_de(k, s.tempo) and _aproveitar(h, k, q):
+				break
+
+
+## Usa a habilidade se a hora é boa.
+func _aproveitar(h: Heroi, k: String, q: Habilidade) -> bool:
+	match q.uso:
+		"inimigo":
+			var t := s._melhor(h, q.alcance + 1.0, _e_tropa_inimiga,
+				func(e: Unidade) -> float: return (-50.0 if e.f.heroi else 0.0) + e.vida * 0.02 + s.vao(h, e))
+			if not t or t.vida <= 80.0:
+				return false
+			s.ordenar(h, {t = "usar", habilidade = k, id = t.id, x = t.x, z = t.z})
+			h.fila = [{t = "avancar", x = t.x, z = t.z}]
+			return true
+		"em_volta":
+			if _contar(h.x, h.z, q.raio * 0.85) < (6 if q.suprema else 3):
+				return false
+		"luta":
+			if not s.em_combate(h) or not s._inimigo_perto(h, 9.0):
+				return false
+			if s.perto(h.x, h.z, 10.0).filter(_e_tropa_inimiga).size() < (5 if q.suprema else 1):
+				return false
+		"aliados":
+			var feridos := s.perto(h.x, h.z, 8.0).filter(func(e: Unidade) -> bool: return e.dono == dono and not e.f.predio and e.vida < e.vida_max * 0.7)
+			if feridos.size() < 3 and not (h.vida < h.vida_max * 0.5 and s.em_combate(h)):
+				return false
+		"area":
+			var melhor: Unidade = null
+			var mais := 0
+			for e in s.perto(h.x, h.z, q.alcance + 1.0):
+				if _e_tropa_inimiga(e):
+					var n := _contar(e.x, e.z, q.raio * 0.8)
+					if n > mais:
+						mais = n
+						melhor = e
+			if mais < (5 if q.suprema else 3):
+				return false
+			s.usar_habilidade(h, k, melhor.x, melhor.z)
+			return true
+		_:
+			return false
+	s.usar_habilidade(h, k, h.x, h.z)
+	return true
+
+
+func _e_tropa_inimiga(e: Unidade) -> bool:
+	return e.dono != dono and not e.f.predio
+
+
+## Tropas inimigas em volta de um ponto. Herói vale por duas.
+func _contar(x: float, z: float, r: float) -> int:
+	var n := 0
+	for e in s.perto(x, z, r):
+		if _e_tropa_inimiga(e):
+			n += 2 if e.f.heroi else 1
+	return n

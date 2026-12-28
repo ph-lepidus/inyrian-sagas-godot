@@ -1,0 +1,398 @@
+{
+ "habilidades": {
+  "bash": {
+   "modo": "alvo",
+   "mana": 60,
+   "recarga": 9,
+   "alcance": 7,
+   "valores": [
+    90,
+    160,
+    230
+   ],
+   "uso": "inimigo"
+  },
+  "cry": {
+   "modo": "propria",
+   "mana": 80,
+   "recarga": 16,
+   "raio": 8,
+   "valores": [
+    95,
+    155,
+    220
+   ],
+   "uso": "aliados"
+  },
+  "banner": {
+   "modo": "aura",
+   "raio": 9,
+   "aura": [
+    [
+     "dano",
+     [
+      0.12,
+      0.22,
+      0.32
+     ]
+    ]
+   ]
+  },
+  "bogatyri": {
+   "modo": "propria",
+   "mana": 140,
+   "recarga": 90,
+   "suprema": true,
+   "uso": "luta"
+  },
+  "bolt": {
+   "modo": "alvo",
+   "mana": 75,
+   "recarga": 8,
+   "alcance": 8.5,
+   "valores": [
+    115,
+    185,
+    255
+   ],
+   "uso": "inimigo"
+  },
+  "bear": {
+   "modo": "propria",
+   "mana": 100,
+   "recarga": 30,
+   "uso": "luta"
+  },
+  "dew": {
+   "modo": "aura",
+   "raio": 9,
+   "aura": [
+    [
+     "vida",
+     [
+      2,
+      4,
+      6
+     ]
+    ],
+    [
+     "mana",
+     [
+      0.5,
+      0.9,
+      1.4
+     ]
+    ]
+   ]
+  },
+  "blizzard": {
+   "modo": "ponto",
+   "mana": 160,
+   "recarga": 80,
+   "alcance": 10,
+   "raio": 6,
+   "suprema": true,
+   "uso": "area"
+  },
+  "stomp": {
+   "modo": "propria",
+   "mana": 75,
+   "recarga": 10,
+   "raio": 4.5,
+   "valores": [
+    80,
+    135,
+    190
+   ],
+   "uso": "em_volta"
+  },
+  "whirl": {
+   "modo": "propria",
+   "mana": 85,
+   "recarga": 13,
+   "raio": 3,
+   "valores": [
+    55,
+    90,
+    125
+   ],
+   "uso": "em_volta"
+  },
+  "thirst": {
+   "modo": "aura",
+   "raio": 9,
+   "aura": [
+    [
+     "vampiro",
+     [
+      0.1,
+      0.18,
+      0.26
+     ]
+    ]
+   ]
+  },
+  "fury": {
+   "modo": "propria",
+   "mana": 120,
+   "recarga": 80,
+   "suprema": true,
+   "uso": "luta"
+  },
+  "embers": {
+   "modo": "ponto",
+   "mana": 85,
+   "recarga": 10,
+   "alcance": 9.5,
+   "raio": 4,
+   "valores": [
+    40,
+    65,
+    95
+   ],
+   "uso": "area"
+  },
+  "drain": {
+   "modo": "alvo",
+   "mana": 60,
+   "recarga": 9,
+   "alcance": 7.5,
+   "valores": [
+    110,
+    180,
+    260
+   ],
+   "uso": "inimigo"
+  },
+  "hound": {
+   "modo": "propria",
+   "mana": 90,
+   "recarga": 24,
+   "uso": "luta"
+  },
+  "portal": {
+   "modo": "ponto",
+   "mana": 170,
+   "recarga": 95,
+   "alcance": 8,
+   "raio": 4,
+   "suprema": true,
+   "uso": "area"
+  },
+  "umbral": {
+   "modo": "alvo",
+   "mana": 65,
+   "recarga": 7,
+   "alcance": 12,
+   "valores": [
+    100,
+    170,
+    245
+   ],
+   "uso": "inimigo"
+  },
+  "volley": {
+   "modo": "ponto",
+   "mana": 80,
+   "recarga": 11,
+   "alcance": 11,
+   "raio": 3.8,
+   "valores": [
+    36,
+    60,
+    85
+   ],
+   "uso": "area"
+  },
+  "sight": {
+   "modo": "aura",
+   "raio": 10,
+   "aura": [
+    [
+     "dano_de_tiro",
+     [
+      0.1,
+      0.18,
+      0.26
+     ]
+    ],
+    [
+     "alcance",
+     [
+      0.3,
+      0.6,
+      1
+     ]
+    ]
+   ]
+  },
+  "eclipse": {
+   "modo": "propria",
+   "mana": 150,
+   "recarga": 85,
+   "raio": 11,
+   "suprema": true,
+   "uso": "em_volta"
+  },
+  "nova": {
+   "modo": "ponto",
+   "mana": 80,
+   "recarga": 9,
+   "alcance": 9,
+   "raio": 3.6,
+   "valores": [
+    70,
+    120,
+    170
+   ],
+   "uso": "area"
+  },
+  "blink": {
+   "modo": "ponto",
+   "mana": 30,
+   "recarga": 9,
+   "alcance": 14,
+   "uso": "fuga"
+  },
+  "font": {
+   "modo": "aura",
+   "raio": 10,
+   "aura": [
+    [
+     "mana",
+     [
+      0.8,
+      1.5,
+      2.3
+     ]
+    ],
+    [
+     "dano_magico",
+     [
+      0.06,
+      0.12,
+      0.18
+     ]
+    ]
+   ]
+  },
+  "starfall": {
+   "modo": "ponto",
+   "mana": 170,
+   "recarga": 90,
+   "alcance": 11,
+   "raio": 5.5,
+   "suprema": true,
+   "uso": "area"
+  },
+  "vcharge": {
+   "modo": "alvo",
+   "mana": 60,
+   "recarga": 9,
+   "alcance": 8.5,
+   "valores": [
+    85,
+    150,
+    215
+   ],
+   "uso": "inimigo"
+  },
+  "vsmoke": {
+   "modo": "ponto",
+   "mana": 75,
+   "recarga": 13,
+   "alcance": 9,
+   "raio": 4,
+   "valores": [
+    20,
+    30,
+    40
+   ],
+   "uso": "area"
+  },
+  "vrein": {
+   "modo": "aura",
+   "raio": 9,
+   "aura": [
+    [
+     "veloz",
+     [
+      0.1,
+      0.16,
+      0.22
+     ]
+    ]
+   ]
+  },
+  "vorder": {
+   "modo": "propria",
+   "mana": 140,
+   "recarga": 85,
+   "raio": 10,
+   "suprema": true,
+   "uso": "luta"
+  },
+  "vkeg": {
+   "modo": "ponto",
+   "mana": 80,
+   "recarga": 9,
+   "alcance": 9,
+   "raio": 3.4,
+   "valores": [
+    60,
+    100,
+    145
+   ],
+   "uso": "area"
+  },
+  "vfalc": {
+   "modo": "propria",
+   "mana": 95,
+   "recarga": 42,
+   "uso": "luta"
+  },
+  "vdrill": {
+   "modo": "aura",
+   "raio": 10,
+   "aura": [
+    [
+     "dano_de_tiro",
+     [
+      0.07,
+      0.13,
+      0.19
+     ]
+    ],
+    [
+     "armadura",
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   ]
+  },
+  "vbomb": {
+   "modo": "ponto",
+   "mana": 170,
+   "recarga": 90,
+   "alcance": 12,
+   "raio": 5.5,
+   "suprema": true,
+   "uso": "area"
+  }
+ },
+ "experiencia": [
+  0,
+  200,
+  500,
+  900,
+  1400,
+  2000,
+  2700,
+  3500,
+  4400,
+  5400
+ ]
+}

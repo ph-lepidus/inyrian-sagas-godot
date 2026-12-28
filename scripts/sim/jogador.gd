@@ -13,6 +13,7 @@ var melhorias := [0, 0, 0] ## Armas, armaduras (até 3) e a que é própria do p
 var casa := Vector2.ZERO ## Onde ficava a primeira fortaleza.
 var renda := 1.0 ## Quanto rende cada carga entregue.
 var vivo := true ## Cai quando perde a última construção.
+var caidos: Array[Heroi] = [] ## Heróis que esperam a volta pelo altar.
 var ia: IA ## Nula para quem joga com as mãos.
 
 # Para o resumo do fim da partida.

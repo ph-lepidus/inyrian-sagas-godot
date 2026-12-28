@@ -1,7 +1,7 @@
 'use strict';
 /* Joga no jogo web partidas inteiras entre os quatro povos, os dois lados pela IA, e guarda o que
    aconteceu em testes/partidas_web.json, para testes/comparar_partidas.gd conferir com a daqui.
-   Sem altar nem acampamentos neutros, porque a versão em Godot ainda não tem heróis.
+   Sem acampamentos neutros nem névoa, que a versão em Godot ainda não tem.
    Uso: node ferramentas/exportar_partidas.js [pasta do jogo web] */
 const fs = require('fs'), path = require('path'), { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 const MINUTOS = 40, PARTIDAS = [[42, [0, 0]], [7, [1, 1]], [1234, [2, 2]], [5, [2, 0]], [99, [2, 1]], [31, [1, 0]], [64, [2, 2]], [88, [1, 1]], [17, [1, 2]], [23, [0, 1]],
@@ -11,7 +11,7 @@ function jogar(web, semente, niveis, povos) {
   const nada = () => { }, mudo = new Proxy({}, { get: () => nada }), doc = new Proxy(nada, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : doc, apply: () => doc });
   const jogo = ['engine.js', 'world.js', 'data.js', 'lang.js', 'sim.js', 'ai.js'].map(f => fs.readFileSync(path.join(web, f), 'utf8').replace(/^'use strict';/, '')).join('\n');
   const tirar = (s, a) => { if (!s.includes(a)) throw new Error('o jogo web mudou: não achei ' + a); return s.replace(a, ''); };
-  const codigo = tirar(tirar(jogo, "w('altar', 1, 5);"), 'if (G.tk % 4 === 0) vision();'); // a névoa só interessa à tela
+  const codigo = tirar(jogo, 'if (G.tk % 4 === 0) vision();'); // a névoa só interessa à tela
   const X = new Function('FX', 'UI', 'window', 'document', codigo + '\n;return { mulb, newGame, step, rehash, supply, get G() { return G; } }')(mudo, mudo, {}, doc); // sem vm, que é bem mais lento
   X.newGame({ seed: semente, map: 0, players: niveis.map((diff, i) => ({ f: povos[i], ai: true, diff })) }); const G = X.G; G.exp.fill(1);
   for (const e of [...G.ents.values()]) if (e.camp !== undefined) G.ents.delete(e.id);
@@ -19,7 +19,7 @@ function jogar(web, semente, niveis, povos) {
   const fotos = [], ondas = [[], []], de = p => [...G.ents.values()].filter(e => e.o === p.i);
   while (G.tk < MINUTOS * 1200 && !G.over) {
     X.step(); for (const p of G.players) if (p.ai.wave > ondas[p.i].length) ondas[p.i].push(Math.round(G.t));
-    if (G.tk % 200 === 0) fotos.push(G.players.map(p => { const E = de(p); return [p.g, p.w, p.su, p.sm, p.tier, p.up[0] + p.up[1] + p.up[2], E.filter(e => e.k === 'u').length, E.filter(e => e.k === 'b').length]; }));
+    if (G.tk % 200 === 0) fotos.push(G.players.map(p => { const E = de(p); return [p.g, p.w, p.su, p.sm, p.tier, p.up[0] + p.up[1] + p.up[2], E.reduce((n, e) => n + (e.lv || 0), 0), E.filter(e => e.k === 'u').length, E.filter(e => e.k === 'b').length]; }));
   }
   return { semente, niveis, povos, bases: G.players.map(p => p.slot), segundos: Math.round(G.t), vencedor: G.over ? G.players.findIndex(p => p.alive) : -1, ondas, fotos };
 }

@@ -13,8 +13,11 @@ signal esquivou(u: Unidade)
 signal atirou(p: Projetil)
 signal acertou(p: Projetil)
 signal lancou(u: Unidade, alvo: Unidade, habilidade: String)
-signal saltou(de: Unidade, para: Unidade) ## Um raio da corrente estelar.
+signal saltou(de: Unidade, para: Unidade, habilidade: String) ## Um raio que passa de um alvo a outro.
 signal invocou(u: Unidade, quem: Unidade, cadaver: int) ## cadaver é o id do morto usado, ou 0.
+signal usou(u: Heroi, habilidade: String, de: Vector2, x: float, z: float, alvo: Unidade) ## "de" é onde o herói estava.
+signal explodiu(q: Zona, x: float, z: float)
+signal subiu_de_nivel(h: Heroi)
 signal saqueou(u: Unidade, vitima: Unidade)
 
 const DT := 0.05
@@ -44,6 +47,7 @@ class Projetil:
 	var dano: float
 	var tipo_dano: String
 	var area: float
+	var efeito := {} ## O que deixa em quem acerta: nome, tipo, tempo e valor.
 
 ## Morto que um necromante pode erguer.
 class Cadaver:
@@ -52,24 +56,28 @@ class Cadaver:
 	var z: float
 	var quando: float
 
-## Pedaço de chão que fere quem pisa.
+## Pedaço de chão que fere ou atrapalha quem pisa.
 class Zona:
+	var habilidade: String
+	var nivel := 1
 	var x: float
 	var z: float
 	var raio: float
 	var dono: int
 	var origem: int
 	var resta: float ## Segundos.
-	var proximo: float ## Segundos até ferir de novo.
+	var intervalo: float
+	var proximo: float ## Segundos até o próximo pulso.
 
 ## Velocidade e altura do arco de cada projétil.
 const VOO := {arrow = [22.0, 1.1], bullet = [40.0, 0.0], star = [14.0, 0.0], ice = [15.0, 0.0], wisp = [12.0, 0.5], rock = [12.0, 5.0],
-	spear = [17.0, 1.2], moon = [15.0, 0.0], fire = [13.0, 0.3], skull = [13.0, 0.0], bomb = [11.0, 3.0], ball = [24.0, 2.0]}
+	spear = [17.0, 1.2], moon = [15.0, 0.0], fire = [13.0, 0.3], skull = [13.0, 0.0], bomb = [11.0, 3.0], ball = [24.0, 2.0],
+	marrow = [26.0, 0.6], umbral = [24.0, 0.0]}
 ## Custo em mana, recarga e alcance das habilidades automáticas.
 const MAGIAS := {heal = [14.0, 1.6, 7.0], frost = [45.0, 7.0, 7.0], wisp = [60.0, 11.0, 7.5], starchain = [70.0, 9.0, 7.5],
 	raise = [65.0, 7.0, 8.0], frenzy = [35.0, 3.0, 7.5], imp = [80.0, 12.0, 0.0], alch = [60.0, 9.0, 7.0]}
 const ALTURA_DO_VOO := 2.2
-const INTERVALO_DA_ZONA := 0.5
+const ALCANCE_DA_EXPERIENCIA := 16.0
 
 var mapa: GeradorMapa.Mapa
 var caminhos: Caminhos
@@ -95,7 +103,7 @@ func _init(m: GeradorMapa.Mapa, semente := 1) -> void:
 
 
 func criar(tipo: String, dono: int, x: float, z: float) -> Unidade:
-	var u := Unidade.new()
+	var u: Unidade = Heroi.new() if Ficha.de(tipo).heroi else Unidade.new()
 	u.id = _prox_id
 	_prox_id += 1
 	u.tipo = tipo
@@ -112,7 +120,8 @@ func criar(tipo: String, dono: int, x: float, z: float) -> Unidade:
 	if jogadores[dono].melhorias[2]:
 		melhoria_propria(u)
 	u.vida = u.vida_max
-	u.mana = floorf(u.f.mana * 0.6)
+	u.mana_max = u.f.mana
+	u.mana = floorf(u.mana_max * 0.6)
 	unidades[u.id] = u
 	nasceu.emit(u)
 	return u
@@ -121,8 +130,10 @@ func criar(tipo: String, dono: int, x: float, z: float) -> Unidade:
 ## A terceira melhoria da forja, diferente para cada povo. Não toca na vida atual.
 func melhoria_propria(u: Unidade) -> void:
 	match jogadores[u.dono].povo:
-		"h": u.vida_max = roundf(u.f.vida * 1.15) # Celeiros Cheios
-		"a": u.alcance_extra = 2.0 if u.tipo == "a_archer" else 0.0 # Arcos Longos
+		"h": # Celeiros Cheios
+			if not u.f.heroi and not u.f.invocada:
+				u.vida_max = roundf(u.f.vida * 1.15)
+		"a": u.alcance_extra = 2.0 if u.tipo in ["a_archer", "H_naevys"] else 0.0 # Arcos Longos
 		"v": # Pólvora Granulada
 			if u.f.polvora:
 				u.alcance_extra = 1.0
@@ -207,13 +218,23 @@ func vao(u: Unidade, t: Unidade) -> float:
 	return borda(u.x, u.z, t) - u.f.raio
 
 
-## Armadura com as melhorias da forja, que só valem para tropas.
+## Armadura com as melhorias da forja, que só valem para tropas, os efeitos e o nível do herói.
 func armadura(e: Unidade) -> float:
-	return e.f.armadura + (0.0 if e.f.predio else jogadores[e.dono].melhorias[1] * 2.0)
+	if e.f.predio:
+		return e.f.armadura
+	var a: float = e.f.armadura + jogadores[e.dono].melhorias[1] * 2.0 + e.soma("armadura")
+	return a + ((e as Heroi).nivel - 1) * 0.5 if e.f.heroi else a
 
 
 func fator_ataque(u: Unidade) -> float:
-	return 1.0 if u.f.predio else 1.0 + jogadores[u.dono].melhorias[0] * 0.12
+	if u.f.predio:
+		return 1.0
+	return (1.0 + jogadores[u.dono].melhorias[0] * 0.12) * (1.0 + u.soma("dano") + (u.soma("dano_de_tiro") if u.f.a_distancia else 0.0)) * u.forca
+
+
+## Dano que o nível soma ao dos golpes de um herói.
+func dano_do_nivel(u: Unidade) -> float:
+	return ((u as Heroi).nivel - 1) * Heroi.DANO_POR_NIVEL if u.f.heroi else 0.0
 
 
 func _inimigo(u: Unidade, t: Unidade) -> bool:
@@ -239,6 +260,8 @@ func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade, aos_poucos := f
 	if tipo_dano != "m": # a armadura não segura magia
 		var r := armadura(t)
 		a *= 1.0 - r * 0.05 / (1.0 + r * 0.05)
+	elif de and not de.f.predio:
+		a *= 1.0 + de.soma("dano_magico")
 	if t.f.predio and not (t as Construcao).pronta():
 		a *= 1.2
 	t.vida -= a
@@ -258,7 +281,11 @@ func matar(t: Unidade, de: Unidade = null) -> void:
 	if de and de.f.saque and de.dono != t.dono:
 		jogadores[de.dono].ouro += de.f.saque
 		saqueou.emit(de, t)
-	if not (t.f.predio or t.f.maquina or t.f.voa or t.f.invocada):
+	if de and de.dono != t.dono:
+		_dar_experiencia(t, de.dono)
+	if t.f.heroi:
+		jogadores[t.dono].caidos.append(t as Heroi)
+	if not (t.f.predio or t.f.maquina or t.f.voa or t.f.invocada or t.f.heroi):
 		var c := Cadaver.new()
 		c.id = t.id
 		c.x = t.x
@@ -269,13 +296,35 @@ func matar(t: Unidade, de: Unidade = null) -> void:
 	morreu.emit(t)
 
 
+## Os heróis inimigos em volta de quem caiu dividem a experiência.
+func _dar_experiencia(t: Unidade, dono: int) -> void:
+	var herois := perto(t.x, t.z, ALCANCE_DA_EXPERIENCIA).filter(func(e: Unidade) -> bool: return e.dono == dono and e.f.heroi)
+	if herois.is_empty():
+		return
+	var quanto := 60.0 if t.f.predio else 12.0 if t.f.invocada else 80.0 + (t as Heroi).nivel * 40.0 if t.f.heroi else 14.0 + t.f.suprimento * 16.0
+	for h: Heroi in herois:
+		ganhar_experiencia(h, quanto / sqrt(herois.size()))
+
+
+func ganhar_experiencia(h: Heroi, quanto: float) -> void:
+	h.experiencia += quanto
+	while h.nivel < Heroi.NIVEL_MAXIMO and h.experiencia >= Habilidade.experiencia(h.nivel):
+		h.nivel += 1
+		h.pontos += 1
+		h.vida_max += Heroi.VIDA_POR_NIVEL
+		h.vida += Heroi.VIDA_POR_NIVEL
+		h.mana_max += Heroi.MANA_POR_NIVEL
+		h.mana += Heroi.MANA_POR_NIVEL
+		subiu_de_nivel.emit(h)
+
+
 func curar(t: Unidade, a: float) -> void:
 	if t.vida > 0.0:
 		t.vida = minf(t.vida_max, t.vida + a)
 
 
 func aplicar(t: Unidade, nome: String, tipo: String, duracao: float, valor: float) -> void:
-	if t.vida <= 0.0 or t.f.predio:
+	if t.vida <= 0.0 or t.f.predio or (tipo in ["atordoado", "lento"] and t.f.heroi and t.tem_efeito("fury")):
 		return
 	for e in t.efeitos:
 		if e.nome == nome:
@@ -288,10 +337,11 @@ func aplicar(t: Unidade, nome: String, tipo: String, duracao: float, valor: floa
 func _bater(u: Unidade, t: Unidade) -> void:
 	var f := u.f
 	var k := fator_ataque(u)
-	var dano := f.dano_min * k + sorteio.prox() * (f.dano_max * k - f.dano_min * k)
+	var a := dano_do_nivel(u)
+	var dano := (f.dano_min + a) * k + sorteio.prox() * ((f.dano_max + a) * k - (f.dano_min + a) * k)
 	u.ultimo_combate = tempo
 	if f.a_distancia:
-		_atirar(u, t, dano)
+		atirar(u, t, dano, f.tipo_dano, f.projetil)
 		return
 	if t.f.esquiva and sorteio.prox() < t.f.esquiva:
 		esquivou.emit(t)
@@ -305,17 +355,19 @@ func _bater(u: Unidade, t: Unidade) -> void:
 	if t.f.predio:
 		return
 	if f.atordoa and sorteio.prox() < f.atordoa:
-		aplicar(t, "pancada", "atordoado", 1.1, 1.0)
-	if f.roubo_de_vida:
-		curar(u, causado * f.roubo_de_vida)
+		aplicar(t, "pancada", "atordoado", 0.5 if t.f.heroi else 1.1, 1.0)
+	var rouba := f.roubo_de_vida + u.soma("vampiro")
+	if rouba:
+		curar(u, causado * rouba)
 
 
-func _atirar(u: Unidade, t: Unidade, dano: float) -> void:
+func atirar(u: Unidade, t: Unidade, dano: float, tipo_dano: String, projetil: String, efeito := {}) -> void:
 	var p := Projetil.new()
-	p.tipo = u.f.projetil
+	p.tipo = projetil
+	p.efeito = efeito
 	p.x0 = u.x + sin(u.giro) * 0.5
 	p.z0 = u.z + cos(u.giro) * 0.5
-	p.y0 = mapa.altura(p.x0, p.z0) + (3.4 if u.f.predio else 3.0 if u.f.voa else 1.35)
+	p.y0 = mapa.altura(p.x0, p.z0) + (3.4 if u.f.predio else 3.0 if u.f.voa else 1.7 if u.f.heroi else 1.35)
 	p.x = p.x0
 	p.y = p.y0
 	p.z = p.z0
@@ -332,7 +384,7 @@ func _atirar(u: Unidade, t: Unidade, dano: float) -> void:
 	p.tempo = maxf(0.08, d / VOO[p.tipo][0])
 	p.arco = VOO[p.tipo][1] * minf(1.0, d / 9.0)
 	p.dano = dano
-	p.tipo_dano = u.f.tipo_dano
+	p.tipo_dano = tipo_dano
 	p.area = u.f.area
 	projeteis.append(p)
 	atirou.emit(p)
@@ -371,6 +423,8 @@ func _passo_projeteis() -> void:
 				esquivou.emit(t)
 			else:
 				ferir(t, p.dano, p.tipo_dano, de)
+				if p.efeito:
+					aplicar(t, p.efeito.nome, p.efeito.tipo, p.efeito.tempo, p.efeito.valor)
 	projeteis = restam
 
 
@@ -380,11 +434,8 @@ func _passo_zonas() -> void:
 		q.proximo -= DT
 		if q.proximo > 0.0:
 			continue
-		q.proximo += INTERVALO_DA_ZONA
-		var de := pegar(q.origem)
-		for e in perto(q.x, q.z, q.raio):
-			if e.dono != q.dono:
-				ferir(e, 5.0 if e.f.predio else 10.0, "m", de, true)
+		q.proximo += q.intervalo
+		Herois.pulsar(self, q, pegar(q.origem))
 	if zonas:
 		zonas = zonas.filter(func(q: Zona) -> bool: return q.resta > 0.0)
 
@@ -576,7 +627,7 @@ func _escolher_alvo(u: Unidade, r: float) -> Unidade:
 			s += -6.0 if u.f.tipo_dano == "s" else 1.0 if e.f.dano_max and (e as Construcao).pronta() else 9.0
 		elif e.f.trabalhador:
 			s += 3.0
-		elif e.f.mana:
+		elif e.f.mana and not e.f.heroi:
 			s -= 0.7
 		if u.alvo == e.id:
 			s -= 1.5
@@ -636,12 +687,11 @@ func _passo_unidade(u: Unidade) -> void:
 			matar(u)
 			return
 	if u.efeitos:
-		for e in u.efeitos:
-			e.tempo -= DT
-		u.efeitos = u.efeitos.filter(func(e: Dictionary) -> bool: return e.tempo > 0.0)
-	curar(u, (u.f.regenera + (0.0 if em_combate(u) else 0.7)) * DT)
-	if u.f.mana:
-		u.mana = minf(u.f.mana, u.mana + 0.85 * DT)
+		_passo_efeitos(u)
+	var h := u as Heroi
+	curar(u, (u.f.regenera + (0.0 if em_combate(u) else 0.7) + (0.7 + h.nivel * 0.1 if h else 0.0)) * DT)
+	if u.mana_max:
+		u.mana = minf(u.mana_max, u.mana + (1.0 + h.nivel * 0.1 if h else 0.85) * DT)
 	if u.escondida:
 		_ordem_de_trabalho(u)
 		return
@@ -660,6 +710,8 @@ func _passo_unidade(u: Unidade) -> void:
 			u.golpe = 0.0
 	if u.f.habilidade and u.magia_ligada and (passo_n + u.id) % 9 == 0 and u.ordem.get("t") != "mover":
 		_usar_magia(u)
+	if h and h.aprendidas and (passo_n + u.id) % 10 == 0:
+		_espalhar_auras(h)
 
 	var o := u.ordem
 	if o.is_empty():
@@ -700,8 +752,88 @@ func _passo_unidade(u: Unidade) -> void:
 				_ir(u, t.x, t.z, t.f.raio + u.f.raio + 1.0)
 			else:
 				_proxima_ordem(u)
+		"usar":
+			_ordem_de_habilidade(h)
 		_:
 			_ordem_de_trabalho(u)
+
+
+## Passa o tempo dos efeitos e aplica os que curam ou ferem aos poucos.
+func _passo_efeitos(u: Unidade) -> void:
+	var vida := 0.0
+	var mana := 0.0
+	var giro := 0.0
+	for e in u.efeitos:
+		e.tempo -= DT
+		match e.tipo:
+			"vida": vida += e.valor
+			"mana": mana += e.valor
+			"gira": giro = e.valor
+	if vida:
+		curar(u, vida * DT)
+	if mana and u.mana_max:
+		u.mana = minf(u.mana_max, u.mana + mana * DT)
+	if giro and (passo_n + u.id) % 5 == 0: # machados que ferem quem está em volta
+		for e in perto(u.x, u.z, 3.0):
+			if e.dono != u.dono:
+				ferir(e, giro * DT * 5.0 * (0.4 if e.f.predio else 1.0), "m", u, true)
+	u.efeitos = u.efeitos.filter(func(e: Dictionary) -> bool: return e.tempo > 0.0)
+	var h := u as Heroi
+	if h and h.vida_da_furia and not h.tem_efeito("fury"):
+		h.vida_max -= h.vida_da_furia
+		h.vida = minf(h.vida, h.vida_max)
+		h.vida_da_furia = 0.0
+
+
+## As auras duram pouco e são renovadas a cada meio segundo em quem estiver por perto.
+func _espalhar_auras(h: Heroi) -> void:
+	for k: String in h.aprendidas:
+		var q := Habilidade.de(k)
+		if q.modo != "aura":
+			continue
+		for e in perto(h.x, h.z, q.raio):
+			if e.dono == h.dono and not e.f.predio:
+				for i in q.aura.size():
+					aplicar(e, "aura_%s_%d" % [k, i], q.aura[i][0], 0.8, q.aura[i][1][h.nivel_de(k) - 1])
+
+
+## Chega perto o bastante e usa a habilidade da ordem.
+func _ordem_de_habilidade(u: Heroi) -> void:
+	var o := u.ordem
+	var id: int = o.get("id", 0)
+	var t := pegar(id)
+	if id and not t:
+		_proxima_ordem(u)
+		return
+	if t:
+		o.x = t.x
+		o.z = t.z
+	var q := Habilidade.de(o.habilidade)
+	if q.alcance and q.modo != "propria" and o.habilidade != "blink" and (vao(u, t) if t else _dist(o.x, o.z, u.x, u.z)) > q.alcance:
+		_ir(u, o.x, o.z, 0.5, t.id if t and t.f.predio else 0)
+		return
+	usar_habilidade(u, o.habilidade, o.x, o.z, t)
+	_proxima_ordem(u)
+
+
+## Usa na hora, de onde está. Devolve falso se falta mana, a recarga não terminou ou não aprendeu.
+func usar_habilidade(u: Heroi, qual: String, x: float, z: float, t: Unidade = null) -> bool:
+	var nivel := u.nivel_de(qual)
+	var q := Habilidade.de(qual)
+	if not nivel or q.modo == "aura" or u.mana < q.mana or u.recarga_de(qual, tempo) > 0.0 or u.atordoada():
+		return false
+	var de := Vector2(u.x, u.z)
+	Herois.usar(self, u, qual, nivel, x, z, t)
+	u.volta_em[qual] = tempo + Herois.recarga(qual, nivel)
+	u.mana -= q.mana
+	if qual != "whirl":
+		u.golpe = 0.001
+		u.duracao_golpe = 0.8
+		u.alvo_golpe = 0
+		if x != u.x or z != u.z:
+			u.giro = atan2(x - u.x, z - u.z)
+	usou.emit(u, qual, de, x, z, t)
+	return true
 
 
 ## Coletar, construir e reparar: ver Partida.
@@ -762,9 +894,9 @@ func _usar_magia(u: Unidade) -> void:
 					ferir(e, 35.0, "m", u)
 					aplicar(e, "frost", "lento", 4.0, 0.35)
 		"wisp":
-			aplicar(alvo, "wisp", "atordoado", 3.5, 1.0)
+			aplicar(alvo, "wisp", "atordoado", 1.5 if alvo.f.heroi else 3.5, 1.0)
 		"starchain":
-			_corrente(u, alvo, 4, 60.0, 0.78)
+			corrente(u, alvo, 4, 60.0, 0.78, magia)
 		"frenzy":
 			aplicar(alvo, "frenzy", "veloz", 18.0, 0.4)
 		"raise":
@@ -775,7 +907,7 @@ func _usar_magia(u: Unidade) -> void:
 		"imp":
 			invocar("d_fiend" if jogadores[u.dono].melhorias[2] else "d_imp", u, u.x + sin(u.giro) * 1.5, u.z + cos(u.giro) * 1.5, 40.0)
 		"alch":
-			_incendiar(u, x, z)
+			por_zona("alch", u, x, z, 2.3, 4.0, 0.5)
 	u.recarga_magia = tempo + custo[1]
 	u.mana -= custo[0]
 	u.golpe = 0.001
@@ -830,14 +962,14 @@ func _cadaver_perto(u: Unidade) -> Cadaver:
 
 
 ## Raio que salta para o inimigo mais próximo que ainda não atingiu, cada vez mais fraco.
-func _corrente(u: Unidade, t: Unidade, saltos: int, dano: float, perda: float) -> void:
+func corrente(u: Unidade, t: Unidade, saltos: int, dano: float, perda: float, habilidade: String) -> void:
 	var atingidos := {}
 	var de := u
 	for i in saltos:
 		if not t:
 			return
 		atingidos[t.id] = true
-		saltou.emit(de, t)
+		saltou.emit(de, t, habilidade)
 		ferir(t, dano, "m", u)
 		dano *= perda
 		de = t
@@ -845,15 +977,18 @@ func _corrente(u: Unidade, t: Unidade, saltos: int, dano: float, perda: float) -
 			func(e: Unidade) -> float: return _dist(e.x, e.z, de.x, de.z))
 
 
-func _incendiar(u: Unidade, x: float, z: float) -> void:
+func por_zona(habilidade: String, u: Unidade, x: float, z: float, raio: float, duracao: float, intervalo: float, nivel := 1) -> void:
 	var q := Zona.new()
+	q.habilidade = habilidade
+	q.nivel = nivel
 	q.x = x
 	q.z = z
-	q.raio = 2.3
+	q.raio = raio
 	q.dono = u.dono
 	q.origem = u.id
-	q.resta = 4.0
-	q.proximo = INTERVALO_DA_ZONA
+	q.resta = duracao
+	q.intervalo = intervalo
+	q.proximo = intervalo
 	zonas.append(q)
 
 
@@ -897,7 +1032,8 @@ func ordenar_grupo(us: Array[Unidade], t: String, x: float, z: float, na_fila :=
 	var a := atan2(x - cx, z - cz)
 	var colunas := ceili(sqrt(n * 1.8))
 	var ordem := _em_ordem(us, func(u: Unidade) -> float:
-		return (30.0 if u.f.tipo_dano == "s" else 20.0) - u.f.vida / 1000.0 if u.f.a_distancia else (40.0 if u.f.trabalhador else 0.0) - u.f.vida / 1000.0)
+		var fileira := (30.0 if u.f.tipo_dano == "s" else 20.0) if u.f.a_distancia else 40.0 if u.f.trabalhador else 0.0
+		return fileira + (5.0 if u.f.heroi else 0.0) - u.f.vida / 1000.0)
 	var recuo := 0.0
 	var i := 0
 	while i < n:
