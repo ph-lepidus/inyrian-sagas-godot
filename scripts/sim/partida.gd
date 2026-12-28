@@ -12,10 +12,12 @@ signal trabalhou(u: Unidade, alvo: Unidade) ## Uma martelada, em obra ou consert
 signal cortou(u: Unidade, casa: int)
 signal sob_ataque(t: Unidade)
 signal terminou(vencedor: int)
+signal chegou(h: Heroi) ## Convocado ou de volta pelo altar.
 
 const POR_VIAGEM := 10
 const FILA_MAXIMA := 6
 const DEVOLUCAO_DE_OBRA := 0.75
+const OURO_PARA_RENASCER := 150.0 ## Mais 50 por nível do herói.
 
 var minas := {} ## id -> Mina
 var em_disputa := false ## Quem ficar sem construções perde.
@@ -184,6 +186,49 @@ func na_producao(dono: int, k: String, o_que: Variant = null) -> bool:
 	return false
 
 
+## Heróis vivos, caídos, em convocação e renascendo. Cada nível da fortaleza dá lugar a mais um.
+func herois_de(dono: int) -> int:
+	var n := jogadores[dono].caidos.size()
+	for e: Unidade in unidades.values():
+		if e.dono != dono:
+			continue
+		if e.f.heroi:
+			n += 1
+		elif e.f.predio:
+			n += (e as Construcao).producao.filter(_traz_heroi).size()
+	return n
+
+
+func _traz_heroi(p: Dictionary) -> bool:
+	return p.k == "renascer" or (p.k == "tropa" and Ficha.de(p.o_que).heroi)
+
+
+## Já está em campo, caído ou a caminho? Cada herói é único.
+func tem_heroi(dono: int, tipo: String) -> bool:
+	return caido(dono, tipo) != null or na_producao(dono, "tropa", tipo) or na_producao(dono, "renascer", tipo) \
+		or unidades.values().any(func(e: Unidade) -> bool: return e.dono == dono and e.tipo == tipo)
+
+
+func caido(dono: int, tipo: String) -> Heroi:
+	for h in jogadores[dono].caidos:
+		if h.tipo == tipo:
+			return h
+	return null
+
+
+## O primeiro herói vem de graça.
+func preco_da_tropa(dono: int, f: Ficha) -> Vector2i:
+	return Vector2i.ZERO if f.heroi and not herois_de(dono) else Vector2i(f.ouro, f.madeira)
+
+
+func preco_para_renascer(h: Heroi) -> float:
+	return OURO_PARA_RENASCER + h.nivel * 50.0
+
+
+func tempo_para_renascer(h: Heroi) -> float:
+	return 18.0 + h.nivel * 3.0
+
+
 func contar_suprimento() -> void:
 	for j in jogadores:
 		j.suprimento = 0
@@ -197,7 +242,7 @@ func contar_suprimento() -> void:
 		if b.pronta():
 			j.limite = mini(Jogador.LIMITE_MAXIMO, j.limite + b.f.suprimento)
 		for p in b.producao:
-			if p.k == "tropa":
+			if p.k in ["tropa", "renascer"]:
 				j.suprimento += Ficha.de(p.o_que).suprimento
 
 
@@ -266,14 +311,18 @@ func matar(t: Unidade, de: Unidade = null) -> void:
 	if t.f.predio:
 		caminhos.ocupar(t.x, t.z, t.f.lado, 0)
 		for p in (t as Construcao).producao:
-			_devolver(t.dono, p.ouro, p.madeira)
+			_desistir(t.dono, p)
 	super(t, de)
+	if t.f.heroi:
+		avisou.emit(t.dono, "HEROI_CAIU", {n = t.tipo, altar = "b_%s_altar" % jogadores[t.dono].povo}, false)
+		if de and de.dono != t.dono:
+			avisou.emit(de.dono, "HEROI_INIMIGO_CAIU", {n = t.tipo}, true)
 	contar_suprimento()
 
 
 # ---- produção ----
 
-## Põe na fila uma tropa ("tropa", tipo), uma melhoria ("melhoria", 0 a 2) ou o próximo nível
+## Põe na fila uma tropa ou um herói novo ("tropa", tipo), a volta de um herói ("renascer", tipo), uma melhoria ("melhoria", 0 a 2) ou o próximo nível
 ## ("nivel"). Devolve falso, com aviso, se não der.
 func produzir(b: Construcao, k: String, o_que: Variant = null) -> bool:
 	if not b.pronta() or b.producao.size() >= FILA_MAXIMA:
@@ -282,18 +331,30 @@ func produzir(b: Construcao, k: String, o_que: Variant = null) -> bool:
 	var ouro: float
 	var madeira: float
 	var tempo_total: float
-	if k == "tropa":
+	var de: Heroi = null
+	if k in ["tropa", "renascer"]:
 		var f := Ficha.de(o_que)
-		var r := falta(b.dono, f)
-		if r:
-			avisou.emit(b.dono, "REQUER", {n = r}, false)
-			return false
+		if k == "renascer":
+			de = caido(b.dono, o_que)
+			if not de:
+				return false
+		else:
+			var r := falta(b.dono, f)
+			if r:
+				avisou.emit(b.dono, "REQUER", {n = r}, false)
+				return false
+			if f.heroi and tem_heroi(b.dono, o_que):
+				return false
+			if f.heroi and herois_de(b.dono) >= j.nivel:
+				avisou.emit(b.dono, "LIMITE_DE_HEROIS", {}, false)
+				return false
 		if j.suprimento + f.suprimento > j.limite:
 			avisou.emit(b.dono, "SUPRIMENTO_MAXIMO" if j.limite >= Jogador.LIMITE_MAXIMO else "FALTA_SUPRIMENTO", {n = "b_%s_house" % j.povo}, false)
 			return false
-		ouro = f.ouro
-		madeira = f.madeira
-		tempo_total = f.tempo
+		var preco := preco_da_tropa(b.dono, f)
+		ouro = preco_para_renascer(de) if de else float(preco.x)
+		madeira = 0.0 if de else float(preco.y)
+		tempo_total = tempo_para_renascer(de) if de else f.tempo
 	else:
 		var r := falta_para_melhoria(b.dono, o_que) if k == "melhoria" else falta_para_nivel(b.dono)
 		if r:
@@ -306,7 +367,8 @@ func produzir(b: Construcao, k: String, o_que: Variant = null) -> bool:
 		tempo_total = c.tempo
 	if not _pagar(b.dono, ouro, madeira):
 		return false
-	b.producao.append({k = k, o_que = o_que, tempo = 0.0, total = tempo_total, ouro = ouro, madeira = madeira})
+	j.caidos.erase(de)
+	b.producao.append({k = k, o_que = o_que, tempo = 0.0, total = tempo_total, ouro = ouro, madeira = madeira, de = de})
 	contar_suprimento()
 	return true
 
@@ -339,9 +401,14 @@ func falta_para_nivel(dono: int) -> String:
 func cancelar_producao(b: Construcao, i: int) -> void:
 	if i < 0 or i >= b.producao.size():
 		return
-	var p: Dictionary = b.producao.pop_at(i)
-	_devolver(b.dono, p.ouro, p.madeira)
+	_desistir(b.dono, b.producao.pop_at(i))
 	contar_suprimento()
+
+
+func _desistir(dono: int, p: Dictionary) -> void:
+	_devolver(dono, p.ouro, p.madeira)
+	if p.de:
+		jogadores[dono].caidos.append(p.de)
 
 
 func cancelar_obra(b: Construcao) -> void:
@@ -377,7 +444,15 @@ func _entregar(b: Construcao, p: Dictionary) -> void:
 	var j := jogadores[b.dono]
 	match p.k:
 		"tropa":
-			_sair(b, p.o_que)
+			var u := _sair(b, p.o_que)
+			if u.f.heroi:
+				chegou.emit(u as Heroi)
+				avisou.emit(b.dono, "HEROI_CHEGOU", {n = u.tipo}, true)
+		"renascer":
+			var h := _sair(b, p.o_que) as Heroi
+			h.herdar(p.de)
+			chegou.emit(h)
+			avisou.emit(b.dono, "HEROI_VOLTOU", {n = h.tipo}, true)
 		"melhoria":
 			j.melhorias[p.o_que] += 1
 			if p.o_que == 2:
@@ -396,14 +471,14 @@ func _entregar(b: Construcao, p: Dictionary) -> void:
 
 
 ## A tropa nova sai do lado do ponto de reunião e segue para ele.
-func _sair(b: Construcao, tipo: String) -> void:
+func _sair(b: Construcao, tipo: String) -> Unidade:
 	var r := b.reuniao
 	var a := atan2(r.x - b.x, r.z - b.z) if r else 0.2
 	var p := caminhos.livre_perto(b.x + sin(a) * (b.f.raio + 0.8), b.z + cos(a) * (b.f.raio + 0.8))
 	var u := criar(tipo, b.dono, p[0], p[1])
 	u.giro = a
 	if not r:
-		return
+		return u
 	var id: int = r.get("id", 0)
 	var alvo := pegar(id)
 	if u.f.trabalhador and (minas.has(id) or r.has("casa")):
@@ -412,6 +487,7 @@ func _sair(b: Construcao, tipo: String) -> void:
 		u.ordem = {t = "seguir", id = id}
 	else:
 		u.ordem = {t = "mover" if u.f.trabalhador else "avancar", x = r.x, z = r.z}
+	return u
 
 
 # ---- trabalho ----

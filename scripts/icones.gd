@@ -3,7 +3,7 @@ extends Node
 ## Retratos das tropas e construções, fotografados uma vez dos próprios modelos.
 
 const LADO := 128
-const MONTADAS := ["h_vityaz", "a_elk", "a_serpe", "n_knight", "o_boar", "v_strad", "v_carab"]
+const MONTADAS := ["h_vityaz", "a_elk", "a_serpe", "n_knight", "o_boar", "v_strad", "v_carab", "s_bear", "d_hound", "H_ludmila"]
 
 @export var tropas: Tropas
 var _prontos := {}

@@ -4,7 +4,7 @@ extends SceneTree
 ## desempata diferente, então uma hora as partidas se separam; as decisões têm de continuar parecidas.
 ## Uso: godot --headless --path . -s testes/comparar_partidas.gd [-- posição na lista, a partir de 0]
 
-const CAMPOS := ["ouro", "madeira", "suprimento", "limite", "nível", "melhorias", "tropas", "construções"]
+const CAMPOS := ["ouro", "madeira", "suprimento", "limite", "nível", "melhorias", "níveis dos heróis", "tropas", "construções"]
 
 
 func _init() -> void:
@@ -44,7 +44,8 @@ func _comparar(e: Dictionary) -> void:
 				var j := s.jogadores[i]
 				var meus := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == i)
 				var predios := s.construcoes(i).size()
-				var aqui := [j.ouro, j.madeira, j.suprimento, j.limite, j.nivel, j.melhorias[0] + j.melhorias[1] + j.melhorias[2], meus.size() - predios, predios]
+				var aqui := [j.ouro, j.madeira, j.suprimento, j.limite, j.nivel, j.melhorias[0] + j.melhorias[1] + j.melhorias[2],
+					meus.reduce(func(n: int, u: Unidade) -> int: return n + ((u as Heroi).nivel if u.f.heroi else 0), 0), meus.size() - predios, predios]
 				var web: Array = e.fotos[s.passo_n / 200 - 1][i]
 				for k in CAMPOS.size():
 					if absf(aqui[k] - web[k]) > (0.01 if k > 1 else 25.0) and juntas < 0.0:

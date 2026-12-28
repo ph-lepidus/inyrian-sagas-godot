@@ -72,8 +72,9 @@ func refazer() -> void:
 	elif us or mina:
 		var modelo := comando.tropas.modelo_de(us[0]) if us else "b_mine"
 		%Retrato.texture = icones.de(modelo, us[0].dono if us else -1)
-		%Nome.text = modelo
-		%Descricao.text = (us[0].tipo if us else "b_mine") + "_D"
+		var heroi: bool = us and us[0].f.heroi
+		%Nome.text = "%s, %s" % [tr(modelo), tr(modelo + "_T")] if heroi else modelo
+		%Descricao.text = "" if heroi else (us[0].tipo if us else "b_mine") + "_D"
 	_grupos()
 	_cartao()
 	_numeros()
@@ -83,6 +84,7 @@ func _numeros() -> void:
 	var us := comando.selecionadas()
 	var mina := comando.tropas.mina_escolhida
 	%Vida.visible = us.size() == 1
+	%BarraDeExperiencia.visible = us.size() == 1 and us[0].f.heroi
 	if us.size() != 1:
 		%Mana.hide()
 		%Producao.hide()
@@ -96,14 +98,17 @@ func _numeros() -> void:
 	%Vida.max_value = u.vida_max
 	%Vida.value = u.vida
 	%VidaTexto.text = "%d / %d" % [ceili(u.vida), u.vida_max]
-	%Mana.visible = u.f.mana > 0.0
-	%Mana.max_value = maxf(1.0, u.f.mana)
+	%Mana.visible = u.mana_max > 0.0
+	%Mana.max_value = maxf(1.0, u.mana_max)
 	%Mana.value = u.mana
-	%ManaTexto.text = "%d / %d" % [int(u.mana), u.f.mana]
+	%ManaTexto.text = "%d / %d" % [int(u.mana), u.mana_max]
+	if u.f.heroi:
+		_experiencia(u as Heroi)
 	var partes := []
 	if u.f.dano_max > 0.0:
 		var k := comando.tropas.sim.fator_ataque(u)
-		partes.append("%s %d–%d (%s)" % [tr("DANO"), roundi(u.f.dano_min * k), roundi(u.f.dano_max * k), tr("DANO_" + u.f.tipo_dano)])
+		var a := comando.tropas.sim.dano_do_nivel(u)
+		partes.append("%s %d–%d (%s)" % [tr("DANO"), roundi((u.f.dano_min + a) * k), roundi((u.f.dano_max + a) * k), tr("DANO_" + u.f.tipo_dano)])
 	partes.append("%s %d (%s)" % [tr("ARMADURA"), comando.tropas.sim.armadura(u), tr("ARMADURA_" + u.f.tipo_armadura)])
 	if u.f.a_distancia:
 		partes.append("%s %d" % [tr("ALCANCE"), u.alcance()])
@@ -117,10 +122,21 @@ func _numeros() -> void:
 	_producao(u as Construcao if u.dono == Tropas.JOGADOR else null)
 
 
+func _experiencia(h: Heroi) -> void:
+	if h.nivel >= Heroi.NIVEL_MAXIMO:
+		%BarraDeExperiencia.value = 1.0
+		%ExperienciaTexto.text = tr("NIVEL_MAXIMO").format({n = h.nivel})
+		return
+	var de := Habilidade.experiencia(h.nivel - 1)
+	var ate := Habilidade.experiencia(h.nivel)
+	%BarraDeExperiencia.value = (h.experiencia - de) / (ate - de)
+	%ExperienciaTexto.text = tr("NIVEL_E_XP").format({n = h.nivel, x = int(h.experiencia), m = int(ate)})
+
+
 ## Barra da obra ou da produção e a fila, em que cada ícone cancela o pedido.
 func _producao(b: Construcao) -> void:
 	%Producao.visible = b != null and (not b.pronta() or not b.producao.is_empty())
-	%Descricao.visible = not %Producao.visible
+	%Descricao.visible = not %Producao.visible and %Descricao.text != ""
 	if not %Producao.visible:
 		_fila_mostrada = []
 		return
@@ -138,7 +154,7 @@ func _producao(b: Construcao) -> void:
 	_esvaziar(%Fila)
 	for i in b.producao.size():
 		var p := b.producao[i]
-		var bt := _botao(p.o_que if p.k == "tropa" else b.tipo, "", "", 34.0)
+		var bt := _botao(p.o_que if p.k in ["tropa", "renascer"] else b.tipo, "", "", 34.0)
 		if p.k == "melhoria":
 			bt.icon = Cartao.icone_da_melhoria(b.f.povo, p.o_que)
 		elif p.k == "nivel":
@@ -150,7 +166,7 @@ func _producao(b: Construcao) -> void:
 
 func _nome_do_pedido(b: Construcao, p: Dictionary) -> String:
 	match p.k:
-		"tropa": return p.o_que
+		"tropa", "renascer": return p.o_que
 		"melhoria": return comando.tropas.sim.nome_da_melhoria(b.dono, p.o_que)
 	return comando.tropas.sim.nome_do_nivel(b.dono, comando.tropas.sim.jogadores[b.dono].nivel + 1)
 
@@ -158,6 +174,7 @@ func _nome_do_pedido(b: Construcao, p: Dictionary) -> String:
 ## Um botão por tipo: clique deixa só aquele tipo, Shift + clique tira.
 func _por_tipo(us: Array[Unidade]) -> void:
 	_esvaziar(%Varias)
+	var ativo := comando.heroi()
 	var tipos := {}
 	for u in us:
 		if not tipos.has(u.tipo):
@@ -166,6 +183,8 @@ func _por_tipo(us: Array[Unidade]) -> void:
 	for t in tipos:
 		var b := _botao(t, str(tipos[t].size()), "")
 		b.tooltip_text = t
+		if ativo and t == ativo.tipo: # as habilidades do cartão são dele
+			b.add_theme_stylebox_override("normal", b.get_theme_stylebox("pressed"))
 		b.pressed.connect(func() -> void:
 			var ids: Array = comando.selecionadas().map(func(u: Unidade) -> int: return u.id)
 			comando.selecionar(ids.filter(func(i: int) -> bool: return (i in tipos[t]) != Input.is_key_pressed(KEY_SHIFT))))

@@ -8,13 +8,13 @@ var povo: String ## h Varograd, a Dorchaion, o Nogoons, v Velachia.
 var vida: float
 var dano_min: float
 var dano_max: float
-var tipo_dano: String ## n normal, p perfurante, m mágico, s cerco
+var tipo_dano: String ## n normal, p perfurante, m mágico, s cerco, h heroico
 var recarga: float
 var alcance: float
 var alcance_min: float
 var velocidade: float
 var armadura: float
-var tipo_armadura: String ## L leve, M média, H pesada, F fortificada
+var tipo_armadura: String ## L leve, M média, H pesada, F fortificada, U heroica
 var raio: float
 var mana: float
 var projetil: String
@@ -29,6 +29,8 @@ var polvora: bool ## Melhora com a Pólvora Granulada.
 var furia: bool ## Ataca mais rápido quanto mais ferida.
 var regenera := 0.35 ## Vida por segundo.
 var roubo_de_vida: float ## Parte do dano que vira vida.
+var heroi: bool
+var habilidades: Array ## Dos heróis, a suprema por último.
 var saque: int ## Ouro por inimigo derrubado.
 var atordoa: float ## Chance de atordoar a cada golpe.
 var cabeca := 1.7 ## Altura da cabeça, para o retrato.
@@ -41,7 +43,7 @@ var suprimento: int ## O que a tropa ocupa, ou o que a construção fornece.
 var nivel: int ## Nível da fortaleza exigido.
 
 var predio := false
-var papel: String ## hall, house, barr, forge, tower, magic, ally1 ou ally2.
+var papel: String ## hall, house, barr, altar, forge, tower, magic, ally1 ou ally2.
 var lado: int ## Casas que a construção ocupa, de cada lado.
 var requer: Array ## Construções que precisam existir antes.
 var treina: Array ## Tropas que saem dela.

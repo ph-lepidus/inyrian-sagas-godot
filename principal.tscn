@@ -19,6 +19,7 @@
 [ext_resource type="Texture2D" path="res://icones/suprimento.svg" id="16"]
 [ext_resource type="PackedScene" path="res://menu.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://janela.tscn" id="18"]
+[ext_resource type="Script" path="res://scripts/faixa_de_herois.gd" id="19"]
 
 [sub_resource type="Environment" id="amb"]
 background_mode = 1
@@ -54,6 +55,13 @@ corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="mana"]
 bg_color = Color(0.2, 0.35, 0.8, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="experiencia"]
+bg_color = Color(0.5, 0.36, 0.62, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
@@ -145,44 +153,66 @@ auto_translate_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
 theme_override_constants/outline_size = 6
 
-[node name="PainelTeste" type="PanelContainer" parent="Interface"]
-unique_name_in_owner = true
-visible = false
+[node name="Esquerda" type="VBoxContainer" parent="Interface"]
 offset_left = 16.0
 offset_top = 64.0
 offset_right = 266.0
+mouse_filter = 2
 theme = ExtResource("7")
+theme_override_constants/separation = 8
 
-[node name="Lista" type="VBoxContainer" parent="Interface/PainelTeste"]
+[node name="Herois" type="HBoxContainer" parent="Interface/Esquerda" node_paths=PackedStringArray("comando", "icones") groups=["jogo"]]
+visible = false
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("19")
+comando = NodePath("../../Comando")
+icones = NodePath("../../../Icones")
+
+[node name="PainelTeste" type="PanelContainer" parent="Interface/Esquerda"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 
-[node name="Titulo" type="Label" parent="Interface/PainelTeste/Lista"]
+[node name="Lista" type="VBoxContainer" parent="Interface/Esquerda/PainelTeste"]
+layout_mode = 2
+
+[node name="Titulo" type="Label" parent="Interface/Esquerda/PainelTeste/Lista"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.8, 0.45, 1)
 text = "MODO_DE_TESTE"
 
-[node name="Reforcos" type="Button" parent="Interface/PainelTeste/Lista"]
+[node name="Reforcos" type="Button" parent="Interface/Esquerda/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "REFORCOS"
 tooltip_text = "REFORCOS_DICA"
 
-[node name="Recursos" type="Button" parent="Interface/PainelTeste/Lista"]
+[node name="Recursos" type="Button" parent="Interface/Esquerda/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "RECURSOS"
 tooltip_text = "RECURSOS_DICA"
 
-[node name="Ataque" type="Button" parent="Interface/PainelTeste/Lista"]
+[node name="Experiencia" type="Button" parent="Interface/Esquerda/PainelTeste/Lista"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "EXPERIENCIA"
+tooltip_text = "EXPERIENCIA_DICA"
+
+[node name="Ataque" type="Button" parent="Interface/Esquerda/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "ATAQUE"
 tooltip_text = "ATAQUE_DICA"
 
-[node name="Nomes" type="CheckButton" parent="Interface/PainelTeste/Lista"]
+[node name="Nomes" type="CheckButton" parent="Interface/Esquerda/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -374,6 +404,29 @@ theme_override_styles/fill = SubResource("mana")
 show_percentage = false
 
 [node name="ManaTexto" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/Barras/Mana"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BarraDeExperiencia" type="ProgressBar" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(280, 16)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_styles/background = SubResource("fundo")
+theme_override_styles/fill = SubResource("experiencia")
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="ExperienciaTexto" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/BarraDeExperiencia"]
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 1

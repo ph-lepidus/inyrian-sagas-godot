@@ -98,6 +98,13 @@ func dar_recursos() -> void:
 	tropas.sim.jogadores[Tropas.JOGADOR].madeira += PRESENTE
 
 
+## Um nível a mais para cada herói em campo.
+func dar_experiencia() -> void:
+	for h in tropas.sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and u.f.heroi):
+		if h.nivel < Heroi.NIVEL_MAXIMO:
+			tropas.sim.ganhar_experiencia(h, Habilidade.experiencia(h.nivel) - h.experiencia)
+
+
 ## Põe uma tropa na base rival e manda a IA atacar já, com tudo o que tiver.
 func atacar() -> void:
 	var rival := tropas.sim.jogadores[Tropas.RIVAL]

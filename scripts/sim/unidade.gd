@@ -14,9 +14,11 @@ var giro: float
 var vida: float
 var vida_max: float
 var mana: float
+var mana_max: float
+var forca := 1.0 ## Multiplica o dano. Só muda em algumas tropas invocadas por heróis.
 
-## Ordem atual, ou vazia. "t" é mover, avancar, patrulhar, atacar, manter ou seguir e,
-## para trabalhadores, coletar, construir ou reparar.
+## Ordem atual, ou vazia. "t" é mover, avancar, patrulhar, atacar, manter ou seguir; para
+## trabalhadores, também coletar, construir ou reparar; para heróis, usar.
 var ordem := {}
 var fila: Array[Dictionary] = []
 var alvo := 0 ## Quem ela decidiu combater por conta própria.
@@ -32,7 +34,7 @@ var magia_ligada := true
 var alcance_extra := 0.0 ## Da melhoria própria do povo.
 var ritmo_extra := 0.0
 var some_em := 0.0 ## Segundos que restam a uma tropa invocada; 0 para as outras.
-var efeitos: Array[Dictionary] = [] ## nome, tipo (lento, atordoado ou veloz), tempo, valor.
+var efeitos: Array[Dictionary] = [] ## nome, tipo (lento, atordoado, veloz, armadura, dano...), tempo, valor.
 var ultimo_combate := -99.0
 var clarao := 0.0 ## Brilho de quem acabou de apanhar.
 
@@ -91,7 +93,7 @@ func ritmo_ataque() -> float:
 
 
 func alcance() -> float:
-	return f.alcance + alcance_extra if f.a_distancia else f.alcance + 0.25
+	return f.alcance + soma("alcance") + alcance_extra if f.a_distancia else f.alcance + 0.25
 
 
 func parar_caminho() -> void:

@@ -2,7 +2,8 @@ extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma] [povos]
 ## "povos" são duas letras, a do jogador e a do rival: h, a, o ou v.
-## Vistas: menu, inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, ajuda, vitoria, derrota.
+## Vistas: menu, inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, ajuda, vitoria,
+## derrota, altar, heroi, aprender, mira, e uma por habilidade: usa_ e o nome dela.
 
 const Lugares := preload("lugares.gd")
 
@@ -74,6 +75,9 @@ func _vista(v: String) -> void:
 		_andar(15.0)
 	jogo.camera.pular(cenario.base + Vector2(0, 1))
 	comando.selecionar([])
+	if v.begins_with("usa_"):
+		await _usar(v.trim_prefix("usa_"))
+		return
 	match v:
 		"inicio":
 			comando.selecionar(_meus(povo + "_worker").slice(0, 1))
@@ -115,6 +119,31 @@ func _vista(v: String) -> void:
 			comando.todo_o_exercito()
 			while not s.construcoes(Tropas.JOGADOR).any(func(b: Construcao) -> bool: return b.pronta() and b.vida < b.vida_max) and s.tempo < 260.0:
 				s.passo()
+		"altar": # um herói caído, outro à espera, e o ponteiro sobre o segundo
+			var altar := s.construcoes(Tropas.JOGADOR, "altar")[0]
+			s.jogadores[0].nivel = 2
+			s.matar(_heroi(altar.f.treina[0], 3))
+			_andar(1.0)
+			comando.selecionar([altar.id])
+			await process_frame
+			var b: Control = jogo.get_node("%Ordens").get_child(1)
+			root.warp_mouse(b.global_position + b.size / 2.0)
+		"heroi", "aprender", "mira":
+			var h := _heroi("", 6)
+			var outro := _heroi("", 3, 1)
+			var com_alvo := func(k: String) -> bool: return Habilidade.de(k).modo in ["ponto", "alvo"]
+			if v == "mira" and not h.f.habilidades.any(com_alvo): # Grukh não mira em nada
+				h = outro
+			cenario.reforcar()
+			comando.selecionar([h.id])
+			comando.aprendendo = v == "aprender"
+			jogo.camera.pular(Vector2(h.x, h.z))
+			await process_frame
+			var b: Control = jogo.get_node("%Ordens").get_child(0)
+			if v == "mira":
+				comando.usar(h.f.habilidades.filter(com_alvo)[0], false)
+			else:
+				root.warp_mouse(b.global_position + b.size / 2.0)
 		"pausa":
 			jogo.pausar()
 		"ajuda":
@@ -126,6 +155,43 @@ func _vista(v: String) -> void:
 				s.matar(b)
 			_andar(2.0)
 	await create_timer(1.6).timeout
+
+
+## Um herói do jogador na frente da base, no nível pedido e com tudo o que pode ter aprendido.
+func _heroi(tipo: String, nivel: int, qual := 0) -> Heroi:
+	var s: Partida = jogo.tropas.sim
+	if not tipo:
+		tipo = Ficha.de("b_%s_altar" % povo).treina[qual]
+	var p := s.caminhos.livre_perto(jogo.cenario.base.x + qual * 2.0, jogo.cenario.base.y + 8.0)
+	var h := s.criar(tipo, Tropas.JOGADOR, p[0], p[1]) as Heroi
+	h.giro = 0.0
+	s.ganhar_experiencia(h, Habilidade.experiencia(nivel - 1))
+	for i in [3, 0, 1, 2, 0, 1]:
+		h.aprender(h.f.habilidades[i])
+	if qual:
+		h.pontos += 1
+	h.mana = h.mana_max
+	return h
+
+
+## Fotografa uma habilidade no meio do efeito, com inimigos na frente.
+func _usar(k: String) -> void:
+	var s: Partida = jogo.tropas.sim
+	var altar := Ficha.de("b_%s_altar" % povo).treina
+	var h := _heroi("", 6, 0 if k in Ficha.de(altar[0]).habilidades else 1)
+	var perto := Habilidade.de(k).modo == "propria"
+	var alvo: Unidade
+	for i in 8:
+		alvo = s.criar("h_druz", Tropas.RIVAL, h.x + (i % 4 - 1.5) * 1.5, h.z + (2.0 if perto else 5.0) + i / 4)
+		s.ordenar(alvo, {t = "manter"})
+	for i in 4:
+		s.ordenar(s.criar(povo + "_" + {h = "archer", a = "archer", o = "grunt", v = "strel"}[povo], Tropas.JOGADOR, h.x + (i - 1.5) * 1.5, h.z - 2.0), {t = "manter"})
+	jogo.camera.alvo_dist = 20.0
+	jogo.camera.pular(Vector2(h.x, h.z + 2.0))
+	jogo.comando.selecionar([h.id])
+	await create_timer(1.0).timeout
+	s.usar_habilidade(h, k, alvo.x if not perto else h.x, alvo.z if not perto else h.z, alvo)
+	await create_timer({blizzard = 2.0, embers = 2.0, volley = 1.5, vsmoke = 2.0, vbomb = 2.0, starfall = 1.3, fury = 1.0, whirl = 1.0, umbral = 0.2, vfalc = 0.8, eclipse = 0.8}.get(k, 0.25)).timeout
 
 
 func _meus(tipo: String) -> Array:
@@ -144,7 +210,7 @@ func _povoar() -> void:
 	for i in 4:
 		c.dar_recursos()
 	var gente := _meus(povo + "_worker").map(func(i: int) -> Unidade: return s.pegar(i))
-	for papel in ["barr", "house", "forge", "tower"]:
+	for papel in ["barr", "house", "altar", "forge", "tower"]:
 		var tipo := "b_%s_%s" % [povo, papel]
 		var p := Lugares.achar(s, tipo, Tropas.JOGADOR, c.base)
 		s.ordenar(gente.pop_back(), {t = "construir", tipo = tipo, x = p.x, z = p.y})

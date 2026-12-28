@@ -17,8 +17,7 @@ func _init() -> void:
 		var quando := 0
 		var maior := 0.0
 		for seg in l.fotos.size():
-			for i in 20:
-				s.passo()
+			_segundo(s)
 			var foto: Array = l.fotos[seg]
 			var igual: bool = foto.size() == s.unidades.size()
 			for e in foto:
@@ -35,8 +34,8 @@ func _init() -> void:
 		var saldo := 0.0
 		for k in int(p.partidas):
 			var s := _montar(100 + k, p.a, p.b, int(p.melhoria))
-			for i in 1200:
-				s.passo()
+			for i in 60:
+				_segundo(s)
 			var na := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == 0).size()
 			var nb := s.unidades.size() - na
 			v += 1 if na > nb else 0
@@ -45,6 +44,35 @@ func _init() -> void:
 		print("placar: %d/%d, saldo %.2f; no jogo web %d/%d, saldo %.2f %s" % [v, p.partidas, saldo, p.vitorias_a, p.partidas, p.saldo_medio, "" if ok else "DIFERENTE"])
 		erros += 0 if ok else 1
 	quit(erros)
+
+
+## Heróis entram no nível 6, com a suprema.
+func _preparar(s: Simulacao, h: Heroi) -> void:
+	s.ganhar_experiencia(h, Habilidade.experiencia(5))
+	for i: int in [0, 1, 2, 0, 1, 3]:
+		h.aprender(h.f.habilidades[i])
+	h.mana = h.mana_max
+
+
+## Vinte passos e a vez dos heróis: a primeira habilidade que puderem, no inimigo mais antigo.
+func _segundo(s: Simulacao) -> void:
+	for i in 20:
+		s.passo()
+	for u: Unidade in s.unidades.values():
+		if not u.f.heroi or u.ordem.get("t") == "usar":
+			continue
+		var h := u as Heroi
+		var alvos := s.unidades.values().filter(func(e: Unidade) -> bool: return e.dono != h.dono)
+		var podem := h.f.habilidades.filter(func(k: String) -> bool: return Habilidade.de(k).modo != "aura" and h.mana >= Habilidade.de(k).mana and not h.recarga_de(k, s.tempo))
+		if alvos.is_empty() or podem.is_empty():
+			continue
+		var t: Unidade = alvos[0]
+		var modo := Habilidade.de(podem[0]).modo
+		var o := {t = "usar", habilidade = podem[0], x = u.x if modo == "propria" else t.x, z = u.z if modo == "propria" else t.z}
+		if modo == "alvo":
+			o.id = t.id
+		s.ordenar(u, o)
+		u.fila = [{t = "avancar", x = t.x, z = t.z}]
 
 
 func _montar(semente: int, a: Array, b: Array, melhoria: int) -> Simulacao:
@@ -61,6 +89,9 @@ func _montar(semente: int, a: Array, b: Array, melhoria: int) -> Simulacao:
 		for i in tipos.size():
 			l.append(s.criar(tipos[i], lado, bx + (i - (tipos.size() - 1) / 2.0) * 1.3, bz + [-5.0, 5.0][lado]))
 		times.append(l)
+	for u: Unidade in s.unidades.values():
+		if u.f.heroi:
+			_preparar(s, u as Heroi)
 	s.ordenar_grupo(times[0], "avancar", bx, bz + 5.0)
 	s.ordenar_grupo(times[1], "avancar", bx, bz - 5.0)
 	return s

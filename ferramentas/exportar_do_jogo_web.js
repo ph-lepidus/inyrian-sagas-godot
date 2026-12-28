@@ -3,6 +3,7 @@
    - modelos/*.glb: os modelos, que no jogo web são construídos por código;
    - dados/tropas.json: a ficha de cada tropa e a tabela de dano por tipo de armadura;
    - dados/construcoes.json: a ficha de cada construção e o preço dos níveis e das melhorias;
+   - dados/habilidades.json: as habilidades dos heróis e a experiência que cada nível pede;
    - icones/*.svg: os desenhos dos botões;
    - testes/lutas_web.json: lutas simuladas pelo jogo web, para comparar com a simulação em GDScript;
    - testes/economia_web.json: quatro minutos de coleta, obras e treino, para comparar do mesmo jeito;
@@ -14,8 +15,8 @@ const web = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--')) ||
 const fonte = ['engine.js', 'world.js', 'models.js', 'velachia.js'].map(f => fs.readFileSync(path.join(web, f), 'utf8')).join('\n');
 const { MODELS, STYLE, MB, genWorld } = vm.runInNewContext(fonte + '\n;({ MODELS, STYLE, MB, genWorld })', { console });
 
-/* Só o que as etapas já usam. Heróis, com o altar e o que só eles invocam, e criaturas neutras entram quando chegar a vez deles. */
-const FORA = /^(H_|s_|c_|d_hound|d_lord|v_falc|b_\w_altar|p_axe|item)/, quais = k => !FORA.test(k);
+/* Só o que as etapas já usam. Criaturas neutras e itens entram quando chegar a vez deles. */
+const FORA = /^(c_|p_axe|item)/, quais = k => !FORA.test(k);
 
 /* Cada vértice leva, além de posição e normal:
    COLOR_0 = cor (sRGB, como no jogo web) e, no alfa, o material / 3 (0 comum, 1 cor do time, 2 brilho, 3 metal);
@@ -72,19 +73,25 @@ console.log(qt + ' modelos, ' + tri + ' triângulos, ' + mapas.length + ' mapas 
 const nada = () => { }, mudo = new Proxy({}, { get: () => nada });
 const doc = new Proxy(nada, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : doc, apply: () => doc });
 const jogo = ['engine.js', 'world.js', 'data.js', 'lang.js', 'sim.js', 'ai.js'].map(f => fs.readFileSync(path.join(web, f), 'utf8').replace(/^'use strict';/, '')).join('\n');
-const X = new Function('FX', 'UI', 'window', 'document', jogo + '\n;return { U, B, BKEYS, FKEYS, TIERC, UPC, UPS, AB, DMGT, cell, addB, train, canPlace, supply, rehash, mulb, genWorld, newGame, addU, groupMove, give, step, ent, get G() { return G; }, get WD() { return WD; } }')(mudo, mudo, {}, doc); // sem vm, que é bem mais lento
+const X = new Function('FX', 'UI', 'window', 'document', jogo + '\n;return { U, B, BKEYS, FKEYS, HX, gainXP, learn, TIERC, UPC, UPS, AB, DMGT, cell, addB, train, canPlace, supply, rehash, mulb, genWorld, newGame, addU, groupMove, give, step, ent, get G() { return G; }, get WD() { return WD; } }')(mudo, mudo, {}, doc); // sem vm, que é bem mais lento
 const tropas = {}, so = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v)); // "so" tira o que é zero ou falso
 for (const t of Object.keys(X.U).filter(quais)) {
-  const u = X.U[t]; tropas[t] = { povo: u.f, vida: u.hp, dano: u.d, tipo_dano: u.dt, recarga: u.cd, alcance: u.rg, alcance_min: u.mrg || 0, velocidade: u.sp, armadura: u.ar, tipo_armadura: u.ac, raio: u.r || .52, mana: u.mp || 0, projetil: u.pr || '', area: u.spl || 0, esquiva: u.ev || 0, trabalhador: u.role === 'w', maquina: !!u.mech, habilidade: (u.ab || [''])[0], estilo: STYLE[t], cabeca: MODELS[t].head, ouro: u.g || 0, madeira: u.w || 0, suprimento: u.s, tempo: u.bt || 0, nivel: u.ti || 1,
-    ...so({ voa: !!u.fly, invocada: !!u.sm, polvora: !!u.gp, furia: !!u.bers, regenera: u.rgn, roubo_de_vida: u.ls, saque: u.loot, atordoa: u.bash }) };
+  const u = X.U[t]; tropas[t] = { povo: u.f, vida: u.hp, dano: u.d, tipo_dano: u.dt, recarga: u.cd, alcance: u.rg, alcance_min: u.mrg || 0, velocidade: u.sp, armadura: u.ar, tipo_armadura: u.ac, raio: u.r || .52, mana: u.mp || 0, projetil: u.pr || '', area: u.spl || 0, esquiva: u.ev || 0, trabalhador: u.role === 'w', maquina: !!u.mech, habilidade: u.hero ? '' : (u.ab || [''])[0], estilo: STYLE[t], cabeca: MODELS[t].head, ouro: u.g || 0, madeira: u.w || 0, suprimento: u.s, tempo: u.bt || 0, nivel: u.ti || 1,
+    ...so({ voa: !!u.fly, invocada: !!u.sm, polvora: !!u.gp, furia: !!u.bers, regenera: u.rgn, roubo_de_vida: u.ls, saque: u.loot, atordoa: u.bash, heroi: !!u.hero, habilidades: u.hero && u.ab }) };
 }
 fs.mkdirSync(path.join(raiz, 'dados'), { recursive: true });
 fs.writeFileSync(path.join(raiz, 'dados/tropas.json'), JSON.stringify({ tropas, dano_por_armadura: X.DMGT }, null, 1));
 
+/* Habilidades dos heróis. O efeito de cada uma está em scripts/sim/herois.gd; aqui vão os números. */
+const MODO = { unit: 'alvo', point: 'ponto', none: 'propria', aura: 'aura' }, USO = { enemy: 'inimigo', around: 'em_volta', around2: 'em_volta', fight: 'luta', allies: 'aliados', aoe: 'area', flee: 'fuga' };
+const EFEITO = { dmg: 'dano', rdmg: 'dano_de_tiro', mdmg: 'dano_magico', rng: 'alcance', arm: 'armadura', haste: 'veloz', life: 'vampiro', regen: 'vida', mregen: 'mana' }, habilidades = {};
+for (const k of new Set(Object.values(X.U).flatMap(u => u.hero ? u.ab : []))) {
+  const a = X.AB[k]; habilidades[k] = { modo: MODO[a.k], ...so({ mana: a.mp, recarga: a.cd, alcance: a.rg, raio: a.rad, suprema: !!a.ult, valores: a.v, uso: USO[a.ai], aura: a.b && [a.b, a.b2].filter(b => b).map(([t, v]) => [EFEITO[t], v]) }) };
+}
+fs.writeFileSync(path.join(raiz, 'dados/habilidades.json'), JSON.stringify({ habilidades, experiencia: X.HX }, null, 1));
 
-/* O altar fica de fora até os heróis entrarem. */
 const construcoes = {};
-for (const f of X.FKEYS) for (const k of X.BKEYS.filter(k => k !== 'altar')) {
+for (const f of X.FKEYS) for (const k of X.BKEYS) {
   const b = X.B[f + '_' + k]; construcoes[`b_${f}_${k}`] = { povo: f, papel: k, lado: b.sz, vida: b.hp, armadura: b.ar, tipo_armadura: b.ac, ouro: b.g, madeira: b.w, tempo: b.bt, suprimento: b.sup || 0, nivel: b.ti || 1, requer: (b.req || []).map(r => `b_${f}_${r}`), treina: b.tr, dano: b.d || [0, 0], tipo_dano: b.dt || '', recarga: b.cd || 0, alcance: b.rg || 0, projetil: b.pr || '' };
 }
 const preco = c => ({ ouro: c.g, madeira: c.w, tempo: c.bt });
@@ -100,8 +107,9 @@ const desenho = ([g, a, b]) => {
   return svg(`<defs><radialGradient id="f" gradientUnits="userSpaceOnUse" cx="32" cy="26" r="44"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="#07050a"/></radialGradient><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="60"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="${a}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><rect width="64" height="64" fill="url(#f)"/>${glifo}`);
 };
 fs.mkdirSync(path.join(raiz, 'icones'), { recursive: true });
-const icones = { atacar: CC.atk, parar: CC.stop, manter: CC.hold, patrulhar: CC.pat, construir: CC.build, reparar: CC.rep, cancelar: CC.x, voltar: CC.back, nivel: CC.tier, melhoria0: CC.u0, melhoria1: CC.u1, ...Object.fromEntries(X.FKEYS.map(f => ['melhoria2_' + f, U2IC[f]])) };
+const icones = { atacar: CC.atk, parar: CC.stop, manter: CC.hold, patrulhar: CC.pat, construir: CC.build, reparar: CC.rep, cancelar: CC.x, voltar: CC.back, aprender: CC.learn, nivel: CC.tier, melhoria0: CC.u0, melhoria1: CC.u1, ...Object.fromEntries(X.FKEYS.map(f => ['melhoria2_' + f, U2IC[f]])) };
 for (const u of Object.values(tropas)) if (u.habilidade) icones[u.habilidade] = X.AB[u.habilidade].ic;
+for (const k in habilidades) icones[k] = X.AB[k].ic;
 for (const k in icones) fs.writeFileSync(path.join(raiz, 'icones', k + '.svg'), desenho(icones[k]));
 for (const [k, g, c] of [['ouro', 'gold', '#ffd75a'], ['madeira', 'wood', '#a8d070'], ['suprimento', 'food', '#e8d8b8']]) fs.writeFileSync(path.join(raiz, 'icones', k + '.svg'), svg(`<path fill="${c}" fill-rule="evenodd" d="${GL[g]}"/>`));
 
@@ -125,14 +133,22 @@ if (process.argv.includes('--sem-lutas')) process.exit(); // as lutas levam mais
 
 /* Cada luta: duas fileiras se atacam na clareira da primeira base do mapa 42. */
 X.newGame({ seed: 42, map: 0, players: [{ f: 'h' }, { f: 'h' }] }); X.genWorld(42, 0); // de novo, para tirar as minas do caminho
+/* Os heróis entram no nível 6, com a suprema, e a cada segundo usam a primeira habilidade que puderem no inimigo mais antigo. */
+function preparar_heroi(u) { X.gainXP(u, X.HX[5]); for (const i of [0, 1, 2, 0, 1, 3]) X.learn(u, X.U[u.t].ab[i]); u.mp = u.mmp; }
+function usar_habilidade(u) {
+  const t = [...X.G.ents.values()].find(e => e.o !== u.o), k = X.U[u.t].ab.find(k => X.AB[k].k !== 'aura' && u.mp >= X.AB[k].mp && !(u.acd[k] > X.G.t)); if (!t || !k || u.ord && u.ord.t === 'cast') return;
+  const volta = { t: 'amove', x: t.x, z: t.z }; X.give(u, X.AB[k].k === 'unit' ? { t: 'cast', k, id: t.id } : { t: 'cast', k, x: X.AB[k].k === 'none' ? u.x : t.x, z: X.AB[k].k === 'none' ? u.z : t.z }); u.qu = [volta];
+}
 function luta(semente, a, b, segundos, melhoria = 0) { // com melhoria, os dois lados têm a que é própria do povo
   const povo = l => X.U[l[0]].f; [a, b].forEach((l, i) => { X.G.players[i].f = povo(l); X.G.players[i].up = [0, 0, melhoria]; });
   const G = X.G; G.ents.clear(); G.tk = G.t = 0; G.nid = 1; G.cont = 1; G.items = []; G.camps = []; for (const p of G.players) p.alive = false;
   G.corpses = []; G.proj = []; G.zones = [];
   Math.random = X.mulb(semente); // o mesmo sorteio de GeradorMapa.Sorteio
   const [bx, bz] = X.WD.bases[0], fila = (l, o, z) => l.map((t, i) => X.addU(t, o, bx + (i - (l.length - 1) / 2) * 1.3, bz + z));
-  const A = fila(a, 0, -5), B = fila(b, 1, 5); X.groupMove(A, 'amove', bx, bz + 5); X.groupMove(B, 'amove', bx, bz - 5);
-  const fotos = []; for (let i = 1; i <= segundos * 20; i++) { X.step(); if (i % 20 === 0) fotos.push([...G.ents.values()].map(e => [e.id, e.x, e.z, e.hp])); }
+  const A = fila(a, 0, -5), B = fila(b, 1, 5); for (const u of [...A, ...B]) if (u.lv) preparar_heroi(u);
+  X.groupMove(A, 'amove', bx, bz + 5); X.groupMove(B, 'amove', bx, bz - 5);
+  const fotos = []; for (let i = 1; i <= segundos * 20; i++) { X.step(); if (i % 20 === 0) for (const u of [...G.ents.values()]) if (u.lv) usar_habilidade(u);
+    if (i % 20 === 0) fotos.push([...G.ents.values()].map(e => [e.id, e.x, e.z, e.hp])); }
   return { semente, a, b, melhoria, fotos };
 }
 const n = (t, k) => Array(k).fill(t);
@@ -143,12 +159,16 @@ const lutas = [
   luta(8, ['a_serpe', 'a_blade'], ['h_archer', 'h_druz', 'h_druz'], 40), luta(9, ['a_mage', 'a_blade', 'a_elk'], n('o_grunt', 3), 40), luta(10, ['n_knight', 'g_raider', 'g_raider'], ['v_pike', 'v_duel', 'v_strad'], 40),
   luta(11, ['n_necro', 'a_blade', 'a_blade', 'a_priest'], n('h_druz', 4), 40), luta(12, ['o_berserk', 't_spear', 't_healer'], ['n_knight', 'a_archer', 'a_archer'], 40), luta(13, ['y_war'], n('h_druz', 5), 40),
   luta(14, ['o_warlock', 'o_shaman', 'o_grunt'], ['v_guard', 'v_strel'], 40), luta(15, ['o_warlock', 'o_boar'], ['v_alch', 'v_pike', 'v_surg'], 40, 1), luta(16, n('a_archer', 3), n('v_strel', 3), 30, 1),
-  luta(17, ['v_carab', 'v_gren', 'v_organ'], [...n('g_raider', 5), 'a_serpe'], 14, 1), /* no aperto, o arredondamento das duas linguagens passa a contar */ luta(18, ['y_hill', 'o_grunt'], ['a_elk', 'g_bomber', 'a_blade'], 20), luta(19, ['v_cannon', 'v_pike', 'v_pike'], ['o_cata', 'o_grunt', 'o_grunt'], 20)
+  luta(17, ['v_carab', 'v_gren', 'v_organ'], [...n('g_raider', 5), 'a_serpe'], 14, 1), /* no aperto, o arredondamento das duas linguagens passa a contar */ luta(18, ['y_hill', 'o_grunt'], ['a_elk', 'g_bomber', 'a_blade'], 20), luta(19, ['v_cannon', 'v_pike', 'v_pike'], ['o_cata', 'o_grunt', 'o_grunt'], 20),
+  luta(20, ['H_radomir'], n('o_grunt', 4), 40), luta(21, ['H_miroslava'], n('o_grunt', 4), 40), luta(22, ['H_grukh'], n('h_druz', 5), 40), luta(23, ['H_zharka'], n('h_druz', 4), 40),
+  luta(24, ['H_naevys', 'a_archer'], n('v_pike', 4), 40), luta(25, ['H_ildrath', 'a_mage'], n('v_pike', 5), 40), luta(26, ['H_ludmila', 'v_strad'], n('a_blade', 4), 40), luta(27, ['H_dmitar', 'v_strel'], n('a_blade', 4), 40),
+  luta(28, ['H_radomir', 'H_miroslava', 'h_druz', 'h_archer', 'h_vedun'], ['H_grukh', 'H_zharka', 'o_grunt', 'o_shaman', 't_spear'], 40), luta(29, ['H_naevys', 'H_ildrath', 'a_blade', 'a_archer', 'a_serpe'], ['H_ludmila', 'H_dmitar', 'v_pike', 'v_strel', 'v_alch'], 40)
 ];
 /* E o placar de muitos sorteios da mesma luta, para quando os detalhes divergirem. */
 const placar = (a, b, k, melhoria = 0) => { let v = 0, m = 0; for (let s = 0; s < k; s++) { const f = luta(100 + s, a, b, 60, melhoria).fotos.at(-1), na = f.filter(e => X.ent(e[0]).o === 0).length, nb = f.length - na; v += na > nb; m += na - nb; } return { a, b, melhoria, partidas: k, vitorias_a: v, saldo_medio: m / k }; };
 const placares = [[n('h_druz', 4), n('h_archer', 9)], [n('h_vityaz', 3), n('w_gun', 8)], [[...n('h_druz', 3), ...n('h_volkhv', 2), 'h_vedun'], [...n('w_axe', 3), ...n('h_archer', 4)]], [n('l_scout', 5), [...n('h_druz', 3), 'l_witch']],
   [['a_serpe', ...n('a_archer', 4), ...n('a_blade', 3), 'a_mage', 'a_priest'], [...n('o_grunt', 4), 'o_berserk', 'o_warlock', 'o_shaman', 't_spear', 't_spear'], 1], [['n_knight', 'n_necro', 'n_necro', ...n('g_raider', 5), 'a_elk'], [...n('v_pike', 5), ...n('v_strel', 4), 'v_surg'], 1],
-  [['y_war', ...n('t_spear', 3), 'o_boar', 't_healer'], ['v_guard', 'v_carab', 'v_gren', 'v_alch', 'v_duel', 'v_organ', 'v_strad'], 1], [[...n('v_pike', 4), ...n('v_strel', 4), 'v_alch'], [...n('h_druz', 4), ...n('h_archer', 4), 'h_volkhv'], 1]].map(([a, b, m]) => placar(a, b, 24, m));
+  [['y_war', ...n('t_spear', 3), 'o_boar', 't_healer'], ['v_guard', 'v_carab', 'v_gren', 'v_alch', 'v_duel', 'v_organ', 'v_strad'], 1], [[...n('v_pike', 4), ...n('v_strel', 4), 'v_alch'], [...n('h_druz', 4), ...n('h_archer', 4), 'h_volkhv'], 1],
+  [['H_radomir', 'H_miroslava', ...n('h_druz', 4), ...n('h_archer', 4)], ['H_grukh', 'H_zharka', ...n('o_grunt', 4), ...n('t_spear', 3)]], [['H_naevys', 'H_ildrath', ...n('a_blade', 4), ...n('a_archer', 4)], ['H_ludmila', 'H_dmitar', ...n('v_pike', 5), ...n('v_strel', 4)]]].map(([a, b, m]) => placar(a, b, 24, m));
 fs.writeFileSync(path.join(raiz, 'testes/lutas_web.json'), JSON.stringify({ lutas, placares }));
 console.log(Object.keys(tropas).length + ' tropas; placares: ' + placares.map(p => `${p.vitorias_a}/${p.partidas} (${p.saldo_medio.toFixed(2)})`).join(', '));

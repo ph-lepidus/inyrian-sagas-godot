@@ -33,6 +33,7 @@ void vertex() {
 	if (orienta == 0) p += (dir * r.x + cima * r.y) * s; // de frente para a tela
 	else if (orienta == 1) p += vec3(r.x, 0.0, r.y) * s; // deitada no chão
 	else if (orienta == 2) p += vel * (q.y * 0.5 + 0.5) + normalize(cross(vel, CAMERA_POSITION_WORLD - p)) * q.x * s; // feixe
+	else if (orienta == 4) p += normalize(vel) * q.y * s * 8.0 + normalize(cross(vel, CAMERA_POSITION_WORLD - p)) * q.x * s; // risco no sentido do voo
 	else p += dir * q.x * s + cima * q.y * tam.z; // barra: largura e altura
 	if (vida.x > 0.0 && (idade < 0.0 || idade >= vida.x)) p = vec3(0.0, -1000.0, 0.0);
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);

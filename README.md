@@ -8,17 +8,19 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 2. **Tropas de Varograd:** seleção, movimento e combate (aprovada)
 3. **Economia:** trabalhadores, recursos e construções (aprovada)
 4. **Partida completa:** IA inimiga, vitória e derrota (aprovada)
-5. **Os quatro povos:** Dorchaion, Nogoons e Velachia, ainda sem heróis (esta etapa)
+5. **Os quatro povos:** Dorchaion, Nogoons e Velachia, ainda sem heróis (aprovada)
+6. **Heróis e altar:** dois heróis por povo, com experiência, níveis e habilidades (esta etapa)
 
-## O que há na etapa 5
+## O que há na etapa 6
 
-- Quatro povos para escolher no menu, para o jogador e para o inimigo, que também pode ser sorteado. A luta ao fundo mostra os povos escolhidos.
-- Dorchaion, Nogoons e Velachia têm as mesmas tropas, construções, melhorias e números do jogo web.
-- Habilidades novas: tropas que voam, pólvora com dano em área, demônios e esqueletos invocados, corrente estelar, fogo que fica no chão, frenesi, regeneração, saque e outras.
-- A IA joga com os quatro povos, cada um com o próprio jeito de montar o exército.
-- Quando os dois lados são do mesmo povo, o inimigo muda de nome e de cor.
-- O **modo de teste**, ligado no menu, mostra os botões que trazem tropas e recursos ou fazem o inimigo atacar na hora.
-- Ficam para depois: heróis, criaturas neutras, névoa de guerra, sons e salvar a partida.
+- Cada povo ergue um altar e chama dois heróis. O primeiro é de graça.
+- Heróis ganham experiência nas lutas por perto e sobem até o nível 10. A cada nível aprendem uma habilidade, ou melhoram uma que já têm.
+- São 32 habilidades, com os mesmos números, alcances e recargas do jogo web, cada uma com o próprio efeito na tela.
+- Herói que cai renasce no altar, por um preço que cresce com o nível.
+- Os retratos dos heróis ficam embaixo do botão Menu, com vida, mana e pontos para gastar.
+- A IA também ergue o altar, chama heróis, aprende e usa as habilidades.
+- O **modo de teste** ganhou um botão que dá experiência aos heróis.
+- Ficam para depois: itens, criaturas neutras, névoa de guerra, sons e salvar a partida.
 
 ## Controles
 
@@ -34,6 +36,10 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 | Cancelar o último da fila, ou a obra | V |
 | Marcar o ponto de reunião | Botão direito, com a construção selecionada |
 | Próximo trabalhador parado | . |
+| Selecionar o herói | F1 e F2, ou o retrato. Duas vezes leva a câmera |
+| Usar habilidade do herói | Q, W, E e R; se ela pede alvo, clique nele |
+| Aprender habilidade | V e a letra da habilidade |
+| Alternar entre os heróis selecionados | Tab |
 | Avançar atacando | A e clique |
 | Parar / manter posição | S / D |
 | Patrulhar | F e clique |
@@ -69,4 +75,4 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.
 - `modelos/`, `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
 - `textos/textos.csv`: todos os textos, nos três idiomas.
-- `testes/`: comparação dos mapas, das lutas, da economia e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), controles simulados e fotos da cena. O modo de usar está no começo de cada arquivo.
+- `testes/`: comparação dos mapas, das lutas, da economia e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), controles simulados, fotos da cena e vitórias por povo em partidas da IA (`equilibrio.gd`). O modo de usar está no começo de cada arquivo.

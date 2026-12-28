@@ -1,6 +1,6 @@
 extends SceneTree
 ## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
-## economia, construções, cartão de ordens, idiomas, vitória e derrota.
+## economia, construções, altar e heróis, cartão de ordens, idiomas, vitória e derrota.
 ## Uso: godot --path . -s testes/controles.gd [-- povos]   ("povos" são duas letras, a do jogador e a do rival; precisa de janela, por causa da borda da tela)
 
 const Lugares := preload("lugares.gd")
@@ -63,6 +63,10 @@ func _toque(k: Key, mod := "") -> void:
 ## Construção do povo do jogador com um papel.
 func _b(papel: String) -> String:
 	return "b_%s_%s" % [povo, papel]
+
+
+func _so(l: Array, u: Unidade) -> bool:
+	return l.size() == 1 and l[0] == u
 
 
 func _espera(s: float) -> void:
@@ -135,6 +139,7 @@ func _rodar() -> void:
 
 	await _pausa(j)
 	await _economia(j)
+	await _herois(j)
 	await _tropas(j)
 	await _textos(j)
 
@@ -407,13 +412,13 @@ func _economia(j: Node) -> void:
 		j.cenario.dar_recursos()
 	c.selecionar(meus.slice(1, 4).map(func(u: Unidade) -> int: return u.id))
 	await _toque(KEY_Q)
-	_ok("Q abre a lista de construções", c.erguendo and j.get_node("%Ordens").get_child(7).ordem.nome == _b("ally2"))
+	_ok("Q abre a lista de construções", c.erguendo and j.get_node("%Ordens").get_child(8).ordem.nome == _b("ally2"))
 	await _toque(KEY_ESCAPE)
 	_ok("Esc fecha a lista e mantém a seleção", not c.erguendo and c.selecionadas().size() == 3)
 	await _obra(j, 1, _b("house"))
 	await _obra(j, 2, _b("barr"))
 	await _ordem(j, 0)
-	await _ordem(j, 7)
+	await _ordem(j, 8)
 	_ok("construção que exige nível não abre", c.modo == "" and j.avisos.get_child_count() > 0)
 	c.erguendo = false
 	_passos(j, 70.0)
@@ -472,7 +477,7 @@ func _economia(j: Node) -> void:
 	c.selecionar([meus[3].id])
 	j.camera.pular(base + Vector2(0, 3))
 	await _espera(0.2)
-	await _obra(j, 4, _b("tower"))
+	await _obra(j, 5, _b("tower"))
 	var torres := s.construcoes(Tropas.JOGADOR, _b("tower"))
 	if torres:
 		c.selecionar([torres[0].id])
@@ -493,6 +498,142 @@ func _economia(j: Node) -> void:
 	_passos(j, 40.0)
 	await process_frame
 	_ok("mina esgotada some e libera os camponeses", not s.minas.has(mina.id) and not j.mapa._nos_das_minas.has(Vector2i(roundi(mina.x), roundi(mina.z))))
+
+
+## Altar, convocação, experiência, habilidades, morte e volta, com os botões e teclas de verdade.
+func _herois(j: Node) -> void:
+	var c: Comando = j.comando
+	var t: Tropas = j.tropas
+	var s := t.sim
+	var eu := s.jogadores[Tropas.JOGADOR]
+	var faixa: Node = j.get_node("%Herois")
+	for i in 4:
+		j.cenario.dar_recursos()
+	for u: Unidade in s.unidades.values():
+		if u.dono == Tropas.JOGADOR and u.f.trabalhador:
+			c.selecionar([u.id])
+			break
+	j.camera.pular(j.cenario.base + Vector2(0, 3))
+	await _espera(0.2)
+	await _obra(j, 3, _b("altar"))
+	_passos(j, 45.0)
+	var altar := s.construcoes(Tropas.JOGADOR, "altar")[0]
+	_ok("altar pronto", altar.pronta())
+	var frente := s.caminhos.livre_perto(j.cenario.base.x + 1.0, j.cenario.base.y + 8.0)
+	altar.reuniao = {x = frente[0], z = frente[1]}
+	c.selecionar([altar.id])
+	await process_frame
+	var ouro: float = eu.ouro
+	await _toque(KEY_Q)
+	_ok("o primeiro herói é de graça", altar.producao.size() == 1 and eu.ouro == ouro)
+	await _toque(KEY_Q)
+	_ok("não dá para convocar o mesmo duas vezes", altar.producao.size() == 1)
+	await _toque(KEY_W)
+	_ok("nível 2 permite o segundo herói, pago", altar.producao.size() == 2 and is_equal_approx(ouro - eu.ouro, 425.0))
+	_passos(j, 90.0)
+	await process_frame
+	await process_frame
+	var hs := c.meus_herois()
+	_ok("os dois heróis chegam", hs.size() == 2 and hs.all(func(h: Heroi) -> bool: return h.nivel == 1 and h.pontos == 1))
+	if hs.size() < 2:
+		return
+	_ok("retratos na tela", faixa.visible and faixa.get_child_count() == 2)
+	var h := hs[0]
+	await _toque(KEY_F1)
+	_ok("F1 seleciona o primeiro", _so(c.selecionadas(), h) and j.get_node("%BarraDeExperiencia").visible)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(faixa.get_child(1)))
+	_ok("o retrato seleciona o segundo", _so(c.selecionadas(), hs[1]))
+	await _toque(KEY_F1)
+	await _toque(KEY_F1)
+	_ok("F1 duas vezes leva a câmera", j.camera.alvo.distance_to(Vector2(h.x, h.z)) < 1.0)
+
+	await _toque(KEY_V)
+	_ok("V abre as habilidades para aprender", c.aprendendo)
+	await _toque(KEY_R)
+	_ok("a suprema pede nível 6", h.pontos == 1 and h.aprendidas.is_empty())
+	await _toque(KEY_Q)
+	_ok("aprende e a lista fecha sem pontos", h.nivel_de(h.f.habilidades[0]) == 1 and h.pontos == 0 and not c.aprendendo)
+	var vida_antes := h.vida_max
+	for i in 5:
+		j.get_node("%Experiencia").pressed.emit()
+	_ok("cinco níveis: vida, pontos e suprema", h.nivel == 6 and h.pontos == 5 and h.vida_max == vida_antes + 5 * 85.0 and h.pode_aprender(h.f.habilidades[3]))
+	await _toque(KEY_V)
+	for k: Key in [KEY_R, KEY_W, KEY_E, KEY_W, KEY_Q]:
+		await _toque(k)
+	_ok("as quatro aprendidas", h.aprendidas.size() == 4 and h.pontos == 0 and not c.aprendendo)
+	c._heroi = 0
+	while hs[1].pontos:
+		for k in hs[1].f.habilidades:
+			hs[1].aprender(k)
+
+	# Cada habilidade dos dois heróis, pelo teclado e com cliques, contra alvos parados.
+	for u: Heroi in hs:
+		await _toque(KEY_F1 if u == h else KEY_F2)
+		for i in 4:
+			var k: String = u.f.habilidades[i]
+			var q := Habilidade.de(k)
+			if q.modo == "aura":
+				continue
+			var p := s.caminhos.livre_perto(frente[0], frente[1])
+			u.x = p[0]
+			u.z = p[1]
+			u.ax = p[0]
+			u.az = p[1]
+			s.ordenar(u, {t = "parar"})
+			u.golpe = 0.0
+			u.vida = u.vida_max
+			var perto := s.caminhos.livre_perto(u.x + 1.5, u.z + 3.0)
+			var alvo := s.criar(rival + "_" + {h = "druz", a = "blade", o = "grunt", v = "pike"}[rival], Tropas.RIVAL, perto[0], perto[1])
+			alvo.vida_max = 5000.0
+			alvo.vida = 5000.0
+			s.ordenar(alvo, {t = "manter"})
+			u.mana = 1.0
+			j.camera.pular(Vector2(u.x, u.z + 1.0))
+			await _espera(0.15)
+			await _toque([KEY_Q, KEY_W, KEY_E, KEY_R][i])
+			_ok("%s: sem mana, não usa" % k, u.mana < 5.0 and c.modo == "")
+			u.mana = u.mana_max
+			var invocadas := t.contar(Tropas.JOGADOR)
+			var antes := Vector2(u.x, u.z)
+			await _toque([KEY_Q, KEY_W, KEY_E, KEY_R][i])
+			if q.modo != "propria":
+				_ok("%s: espera o alvo" % k, c.modo == "usar" and c.habilidade == k)
+				if q.modo == "alvo":
+					await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, u))
+					_ok("%s: não aceita o próprio herói" % k, c.modo == "usar" and u.recarga_de(k, s.tempo) == 0.0)
+				await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, alvo) if q.modo == "alvo" else j.camera.unproject_position(t.no_solo(alvo.x, alvo.z)))
+			_passos(j, 4.0)
+			await process_frame
+			var fez: bool = alvo.vida < 5000.0 or alvo.efeitos or u.efeitos.any(func(e: Dictionary) -> bool: return not e.nome.begins_with("aura")) or t.contar(Tropas.JOGADOR) > invocadas or antes.distance_to(Vector2(u.x, u.z)) > 1.0
+			_ok("%s funciona" % k, c.modo == "" and fez and u.recarga_de(k, s.tempo) > 0.0 and u.mana < u.mana_max)
+			await _espera(0.12) # o cartão se refaz dez vezes por segundo
+			_ok("%s: recarga no botão" % k, j.get_node("%Ordens").get_child(i)._espera > 0.0)
+			s.matar(alvo)
+			for e: Unidade in s.unidades.values():
+				if e.f.invocada:
+					s.matar(e)
+
+	c.selecionar([h.id, hs[1].id])
+	var qual := c.heroi()
+	await _toque(KEY_TAB)
+	_ok("Tab troca as habilidades do cartão", c.heroi() != qual and c.selecionadas().size() == 2)
+	s.matar(h, s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.RIVAL)[0])
+	await process_frame
+	await process_frame
+	_ok("herói caído espera no altar", _so(eu.caidos, h) and faixa.get_child_count() == 2)
+	await _toque(KEY_F1)
+	_ok("F1 no herói caído abre o altar", _so(c.selecionadas(), altar))
+	ouro = eu.ouro
+	await _toque(KEY_Q)
+	_ok("reviver custa pelo nível", altar.producao.size() == 1 and is_equal_approx(ouro - eu.ouro, 150.0 + h.nivel * 50.0) and eu.caidos.is_empty())
+	await _toque(KEY_V)
+	_ok("cancelar devolve o ouro e o herói à espera", eu.ouro == ouro and _so(eu.caidos, h))
+	await _toque(KEY_Q)
+	_passos(j, 40.0)
+	var de_volta := c.meus_herois()[0]
+	_ok("volta com nível e habilidades", de_volta != h and de_volta.vida > 0.0 and de_volta.nivel == h.nivel and de_volta.aprendidas.size() == 4 and is_equal_approx(de_volta.vida_max, h.f.vida + (h.nivel - 1) * 85.0))
+	c.selecionar([])
+	await process_frame
 
 
 ## Ergue pelo cartão a construção de uma posição da lista, com cliques de verdade.
@@ -538,8 +679,9 @@ func _textos(j: Node) -> void:
 			if not s.unidades.has(u.id):
 				continue
 			c.selecionar([u.id])
-			for lista in [false, true] if u.f.trabalhador else [false]:
-				c.erguendo = lista
+			for lista in [false, true] if u.f.trabalhador or u.f.heroi else [false]:
+				c.erguendo = lista and u.f.trabalhador
+				c.aprendendo = lista and u.f.heroi
 				for b: BotaoOrdem in j.get_node("%Ordens").get_children():
 					if b.ordem.is_empty():
 						continue
@@ -580,9 +722,11 @@ func _tropas(j: Node) -> void:
 	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, arqueira))
 	var uma := c.selecionadas()
 	_ok("clique seleciona uma", uma.size() == 1)
-	_ok("painel mostra a tropa", j.get_node("%Caixa").visible and j.get_node("%Nome").text == uma[0].tipo)
+	# O clique pega quem estiver na frente, que pode ser um herói: o painel mostra o nome e o título dele.
+	var nome: String = "%s, %s" % [tr(uma[0].tipo), tr(uma[0].tipo + "_T")] if uma[0].f.heroi else uma[0].tipo
+	_ok("painel mostra a tropa (%s, no painel %s)" % [nome, j.get_node("%Nome").text], j.get_node("%Caixa").visible and j.get_node("%Nome").text == nome)
 	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, uma[0]), false, true)
-	_ok("dois cliques pegam o tipo todo", c.selecionadas().size() == meus.filter(func(u: Unidade) -> bool: return u.tipo == uma[0].tipo).size())
+	_ok("dois cliques pegam o tipo todo", c.selecionadas().size() == meus.filter(func(u: Unidade) -> bool: return u.tipo == uma[0].tipo and c._a_vista(u)).size())
 	_botao(MOUSE_BUTTON_LEFT, Vector2(300, 60), true)
 	await process_frame
 	_mover(Vector2(1580, 640))

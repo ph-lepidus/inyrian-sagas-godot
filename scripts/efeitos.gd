@@ -5,15 +5,16 @@ extends Node3D
 ## cada quadro, entre comecar_quadro() e terminar_quadro().
 
 enum {BRILHO = 0, FUMACA = 1, ESTRELA = 2, ONDA = 3, FEIXE = 5, BARRA = 6, LASCA = 7, SELECAO = 8, CACO = 11, CLARAO = 12}
-enum {DE_FRENTE, NO_CHAO, ESTICADA, EM_BARRA}
+enum {DE_FRENTE, NO_CHAO, ESTICADA, EM_BARRA, RISCO}
 
 const PARTICULAS := 3000 ## As mais antigas dão lugar às novas.
 const POR_QUADRO := 900
 const RUIDO := preload("res://texturas/ruido.png")
 ## Cor do brilho de cada projétil mágico e, abaixo, o tamanho.
 const COR_MAGIA := {star = Color(0.65, 0.6, 1.0), ice = Color(0.5, 0.82, 1.0), wisp = Color(0.4, 0.85, 1.0),
-	moon = Color(0.7, 0.85, 1.0), fire = Color(1.0, 0.45, 0.12), skull = Color(0.4, 1.0, 0.55)}
-const TAMANHO_MAGIA := {star = 0.42, ice = 0.42, wisp = 0.4, moon = 0.75, fire = 0.45, skull = 0.45}
+	moon = Color(0.7, 0.85, 1.0), fire = Color(1.0, 0.45, 0.12), skull = Color(0.4, 1.0, 0.55),
+	marrow = Color(0.8, 0.85, 1.0), umbral = Color(0.62, 0.35, 1.0)}
+const TAMANHO_MAGIA := {star = 0.42, ice = 0.42, wisp = 0.4, moon = 0.75, fire = 0.45, skull = 0.45, marrow = 0.3, umbral = 0.7}
 const DURACAO_DO_RAIO := 0.32
 
 var agora := 0.0
@@ -29,6 +30,7 @@ var _mat_frente := ShaderMaterial.new()
 
 
 func _ready() -> void:
+	process_priority = 100 # depois de Tropas e Comando, que põem as marcas do quadro
 	_mat.shader = preload("res://shaders/efeito.gdshader")
 	_mat_frente.shader = preload("res://shaders/efeito_na_frente.gdshader")
 	_mat.render_priority = 1 # depois da água
@@ -84,6 +86,10 @@ func comecar_quadro(dt: float) -> void:
 			var c: Color = r[2]
 			c.a = (r[3] - agora) / DURACAO_DO_RAIO
 			feixe(r[0], r[1], 0.04 + 0.2 * c.a, c)
+
+
+func _process(_dt: float) -> void:
+	terminar_quadro()
 
 
 func terminar_quadro() -> void:
@@ -196,11 +202,11 @@ func explosao(p: Vector3, r: float) -> void:
 
 
 ## Chamas em roda por onde um demônio chega.
-func portal(p: Vector3) -> void:
-	particula(p + Vector3(0, 0.12, 0), SELECAO, 1.4, 1.2, Color(1, 0.4, 0.1), {fim = 1.5, orienta = NO_CHAO})
-	for i in 26:
+func portal(p: Vector3, r := 1.0) -> void:
+	particula(p + Vector3(0, 0.12, 0), SELECAO, r * 1.4, 1.2, Color(1, 0.4, 0.1), {fim = r * 1.5, orienta = NO_CHAO})
+	for i in int(26 * r):
 		var a := randf() * TAU
-		particula(p + Vector3(cos(a), 0, sin(a)), BRILHO, 0.4, 0.9, Color(1, 0.4, 0.08), {vel = Vector3(-cos(a) * 0.6, 1.5 + randf() * 3.0, -sin(a) * 0.6)})
+		particula(p + Vector3(cos(a), 0, sin(a)) * r, BRILHO, 0.4, 0.9, Color(1, 0.4, 0.08), {vel = Vector3(-cos(a) * 0.6, 1.5 + randf() * 3.0, -sin(a) * 0.6)})
 	fumaca(p + Vector3(0, 0.3, 0), 6, Color(0.12, 0.05, 0.05), 0.9)
 
 
@@ -264,3 +270,92 @@ func ordem(p: Vector3, cor: Color) -> void:
 	p.y += 0.12
 	particula(p, ONDA, 0.95, 0.5, cor, {fim = 0.15, orienta = NO_CHAO})
 	particula(p, CLARAO, 0.5, 0.5, cor, {fim = 0.1, orienta = NO_CHAO})
+
+
+# ---- heróis ----
+
+## Rastro de quem avança de um salto até o alvo.
+func rastro(de: Vector3, ate: Vector3, c: Color) -> void:
+	for i in 20:
+		var p := de.lerp(ate, i / 20.0)
+		particula(p + Vector3(0, 0.8, 0), BRILHO, 0.5, 0.3 + i * 0.015, c)
+		fumaca(p + Vector3(0, 0.1, 0), 1, Color(0.6, 0.5, 0.4), 0.5)
+
+
+## Coluna de luz que se fecha. Marca chegadas e níveis ganhos.
+func coluna(p: Vector3, alto: float, c: Color) -> void:
+	particula(p, FEIXE, 0.8, 0.9, c, {vel = Vector3(0, alto, 0), fim = 0.1, orienta = ESTICADA})
+
+
+func nivel(p: Vector3) -> void:
+	var c := Color(1, 0.85, 0.4)
+	coluna(p, 9.0, c)
+	for i in 24:
+		var a := i / 24.0 * TAU
+		particula(p + Vector3(cos(a) * 0.8, 0.1, sin(a) * 0.8), ESTRELA, 0.2, 1.0, c, {vel = Vector3(cos(a) * 0.4, 2.0 + randf() * 1.5, sin(a) * 0.4)})
+
+
+func tremor(p: Vector3, r: float) -> void:
+	for k in 3:
+		particula(p + Vector3(0, 0.15, 0), ONDA, r * 0.2, 0.5 + k * 0.15, Color(1, 0.7, 0.35), {fim = r * (0.7 + k * 0.2), orienta = NO_CHAO})
+	for i in 26:
+		var a := i / 26.0 * TAU
+		var d := Vector3(cos(a), 0, sin(a))
+		var q := p + d * (1.0 + randf() * (r - 1.0))
+		fumaca(q + Vector3(0, 0.1, 0), 1, Color(0.45, 0.36, 0.26), 0.9, 0.6)
+		particula(q, LASCA, 0.13, 0.8, Color(0.4, 0.33, 0.26), {vel = d + Vector3(0, 4.0 + randf() * 3.0, 0), peso = 12.0, soma = 0.0, giro = _r(3.0)})
+
+
+## Vida que corre de um para o outro.
+func dreno(de: Vector3, ate: Vector3) -> void:
+	var c := Color(1, 0.15, 0.2)
+	_raios.append([de, ate, c, agora + DURACAO_DO_RAIO])
+	for i in 16:
+		var t := randf_range(0.4, 0.8)
+		particula(de + Vector3(_r(0.2), _r(0.2), _r(0.2)), BRILHO, 0.22, t, c, {vel = (ate - de) / t})
+
+
+func eclipse(p: Vector3, r: float) -> void:
+	particula(p + Vector3(0, 0.2, 0), ONDA, 2.0, 1.2, Color(0.7, 0.6, 1), {fim = r * 1.05, orienta = NO_CHAO})
+	particula(p + Vector3(0, 0.2, 0), SELECAO, r * 0.8, 3.0, Color(0.6, 0.5, 1), {fim = r, orienta = NO_CHAO, alfa = 0.7})
+	for i in 50:
+		var a := randf() * TAU
+		var q := p + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * r
+		particula(q + Vector3(0, randf() * 3.0, 0), BRILHO, 0.25, randf_range(0.8, 1.8), Color(0.75, 0.65, 1), {vel = Vector3(0, 1.5, 0)})
+
+
+## Um tanto do que cai numa zona, a cada quadro: gelo, brasas, flechas, fumaça ou balas de canhão.
+func chuva(habilidade: String, p: Vector3, r: float, dt: float) -> void:
+	for i in int(dt * 30.0 * r + randf()):
+		var a := randf() * TAU
+		var q := p + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * r
+		match habilidade:
+			"blizzard":
+				particula(q + Vector3(-1.5, 7, 0), CACO, 0.16, 0.5, Color(0.8, 0.93, 1), {vel = Vector3(3, -13, 0), fim = 0.15, giro = 0.2})
+				if randf() < 0.4:
+					particula(q + Vector3(0, 0.3, 0), FUMACA, 0.5, 1.0, Color(0.85, 0.92, 1), {vel = Vector3(2, 0, 0), fim = 1.3, alfa = 0.22, soma = 0.0})
+			"embers":
+				particula(q + Vector3(0.8, 7, 0), BRILHO, 0.36, 0.47, Color(1, 0.5, 0.1), {vel = Vector3(-1.8, -14, 0), fim = 0.3})
+				if randf() < 0.3:
+					particula(q + Vector3(0, 0.3, 0), BRILHO, 0.5, 0.5, Color(1, 0.45, 0.1), {vel = Vector3(0, 1.2, 0)})
+			"volley":
+				particula(q + Vector3(-1, 8, 0), FEIXE, 0.07, 0.42, Color(0.8, 0.85, 1), {vel = Vector3(2.4, -19, 0), orienta = RISCO})
+				if randf() < 0.3:
+					particula(q + Vector3(0, 0.15, 0), ESTRELA, 0.18, 0.3, Color(0.7, 0.75, 1))
+			"vsmoke":
+				if randf() < 0.35:
+					particula(q + Vector3(0, 0.3 + randf() * 0.9, 0), FUMACA, 0.9, 1.6, Color(0.72, 0.74, 0.72), {vel = Vector3(_r(0.4), 0.25, _r(0.4)), fim = 1.8, alfa = 0.32, soma = 0.0, giro = _r(3.0)})
+			"vbomb":
+				if randf() < 0.25:
+					particula(q + Vector3(-2, 9, 0), BRILHO, 0.3, 0.4, Color(1, 0.7, 0.3), {vel = Vector3(5, -22, 0), fim = 0.3})
+				if randf() < 0.15:
+					fumaca(q + Vector3(0, 0.2, 0), 1, Color(0.3, 0.27, 0.25), 0.8)
+
+
+## Estrela a caminho do chão. "falta" vai de 1, no alto, a 0.
+func estrela_cadente(p: Vector3, falta: float) -> void:
+	var c := p + Vector3(-9, 22, -4) * falta
+	marca(c, 2.4, BRILHO, Color(0.8, 0.65, 1), DE_FRENTE, 1.0)
+	marca(c, 1.5, ESTRELA, Color.WHITE, DE_FRENTE, 1.0, agora * 4.0)
+	feixe(c, c + Vector3(-5, 11, -2), 0.9, Color(0.8, 0.6, 1, 0.9))
+	particula(c + Vector3(_r(0.5), _r(0.5), 0), BRILHO, 0.8, 0.6, Color(0.75, 0.55, 1))
