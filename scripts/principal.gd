@@ -40,6 +40,7 @@ func _ready() -> void:
 	%Pausar.pressed.connect(pausar)
 	%Reforcos.pressed.connect(cenario.reforcar)
 	%Recursos.pressed.connect(cenario.dar_recursos)
+	%Experiencia.pressed.connect(cenario.dar_experiencia)
 	%Ataque.pressed.connect(cenario.atacar)
 	%Nomes.toggled.connect(func(v: bool) -> void: tropas.nomes_visiveis = v)
 	%Ociosos.pressed.connect(comando.proximo_ocioso)
@@ -116,9 +117,12 @@ func _montar(partida: Partida) -> void:
 		tropas.sim.terminou.connect(_terminou)
 	else:
 		cenario.demonstrar()
-	ceu.tempo = 0.0
+	ceu.recomecar()
 	comando.comecar()
 	avisos.comecar(tropas)
+	tropas.sim.usou.connect(func(_u: Heroi, k: String, _de: Vector2, _x: float, _z: float, _t: Unidade) -> void:
+		if k == "eclipse":
+			ceu.eclipse())
 	menu.visible = not jogando
 	get_tree().call_group("jogo", "set_visible", jogando)
 	%PainelTeste.visible = jogando and Preferencias.ler("teste")

@@ -10,6 +10,7 @@ var ordem := {}
 var tecla := ""
 var _letra := Label.new()
 var _etiqueta := Label.new()
+var _espera := 0.0 ## Parte da recarga que falta, de 0 a 1.
 
 
 func _init() -> void:
@@ -61,6 +62,16 @@ func mostrar(o: Dictionary, letra: String) -> void:
 	var aceso: bool = o.get("ligado", false) or o.get("automatica", false)
 	borda.border_color = Color(1, 0.85, 0.4) if aceso else Color(0.35, 0.38, 0.5, 0.35 if o.is_empty() else 1.0)
 	borda.set_border_width_all(2 if aceso else 1)
+	var espera: float = o.get("espera", 0.0)
+	if espera != _espera:
+		_espera = espera
+		queue_redraw()
+
+
+## A recarga é uma sombra que desce até sumir.
+func _draw() -> void:
+	if _espera > 0.0:
+		draw_rect(Rect2(2, 2, size.x - 4, (size.y - 4) * _espera), Color(0, 0, 0, 0.65))
 
 
 func _make_custom_tooltip(_texto: String) -> Object:
@@ -78,9 +89,9 @@ func _make_custom_tooltip(_texto: String) -> Object:
 			if n:
 				_figura(h, q[1])
 				_linha(h, str(n), Color.WHITE, 15)
-		_linha(h, "  %d s" % ordem.custo.tempo, Color(0.75, 0.77, 0.82), 15)
+		_linha(h, ("  " if h.get_child_count() else "") + "%d s" % ordem.custo.tempo, Color(0.75, 0.77, 0.82), 15)
 	if ordem.has("mana"):
-		_linha(v, tr("MANA_E_RECARGA").format({m = int(ordem.mana[0]), s = str(ordem.mana[1])}), Color(0.6, 0.75, 1), 14)
+		_linha(v, tr("MANA_E_RECARGA").format({m = int(ordem.mana[0]), s = _segundos(ordem.mana[1])}), Color(0.6, 0.75, 1), 14)
 	if ordem.dica:
 		var d := _linha(v, tr(ordem.dica), Color(0.85, 0.87, 0.92), 14)
 		d.custom_minimum_size.x = v.custom_minimum_size.x # sem largura, a dica nasce da altura da tela
@@ -93,6 +104,12 @@ func _make_custom_tooltip(_texto: String) -> Object:
 	if falta:
 		_linha(v, tr("REQUER").format({n = tr(falta)}) if falta.begins_with("b_") else tr(falta), Color(1, 0.45, 0.35), 14)
 	return v
+
+
+## Sem ".0" e, fora do inglês, com vírgula.
+func _segundos(s: float) -> String:
+	var t := str(snappedf(s, 0.1)).trim_suffix(".0")
+	return t if TranslationServer.get_locale().begins_with("en") else t.replace(".", ",")
 
 
 func _linha(pai: Node, texto: String, cor: Color, tam: int) -> Label:

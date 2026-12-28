@@ -15,6 +15,7 @@ var dist := 25.0
 var ativa := false
 var _arrastando := false
 var _dentro := true
+var _tremor := 0.0 ## Quanto a câmera ainda balança.
 
 
 func _ready() -> void:
@@ -35,6 +36,13 @@ func pular(p: Vector2) -> void:
 	alvo = p
 	_limitar()
 	centro = alvo
+
+
+## Balanço de um golpe forte em um ponto do chão. De longe, sente-se menos.
+func tremer(p: Vector2, forca: float) -> void:
+	var longe := p.distance_to(centro)
+	if ativa and longe < 28.0:
+		_tremor = maxf(_tremor, forca * (1.0 - longe / 28.0))
 
 
 func _limitar() -> void:
@@ -76,6 +84,11 @@ func _process(dt: float) -> void:
 	centro += (alvo - centro) * f
 	dist += (alvo_dist - dist) * f * 0.8
 	posicionar()
+	if _tremor > 0.01:
+		position += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _tremor * 0.25
+		_tremor *= pow(0.02, dt)
+	else:
+		_tremor = 0.0
 
 
 func posicionar() -> void:

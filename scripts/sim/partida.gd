@@ -225,6 +225,10 @@ func preco_para_renascer(h: Heroi) -> float:
 	return OURO_PARA_RENASCER + h.nivel * 50.0
 
 
+func tempo_para_renascer(h: Heroi) -> float:
+	return 18.0 + h.nivel * 3.0
+
+
 func contar_suprimento() -> void:
 	for j in jogadores:
 		j.suprimento = 0
@@ -350,7 +354,7 @@ func produzir(b: Construcao, k: String, o_que: Variant = null) -> bool:
 		var preco := preco_da_tropa(b.dono, f)
 		ouro = preco_para_renascer(de) if de else float(preco.x)
 		madeira = 0.0 if de else float(preco.y)
-		tempo_total = 18.0 + de.nivel * 3.0 if de else f.tempo
+		tempo_total = tempo_para_renascer(de) if de else f.tempo
 	else:
 		var r := falta_para_melhoria(b.dono, o_que) if k == "melhoria" else falta_para_nivel(b.dono)
 		if r:

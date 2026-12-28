@@ -17,13 +17,20 @@ const AZUL := Color(0.3, 0.8, 1)
 @export var camera: CameraRTS
 
 const AMARELO := Color(1, 0.85, 0.3)
+const HABILIDADES_EM_CONSTRUCAO := ["umbral"] ## De mirar em alguém, as que também servem contra construções.
 
-var modo := "": ## Ordem que espera um clique: avancar, patrulhar, reparar, erguer ou nenhuma.
+var modo := "": ## Ordem que espera um clique: avancar, patrulhar, reparar, erguer, usar ou nenhuma.
 	set(v):
 		if v != modo:
 			modo = v
 			Input.set_default_cursor_shape(Input.CURSOR_CROSS if v else Input.CURSOR_ARROW)
 			modo_mudou.emit()
+var habilidade := "" ## A que espera um alvo, no modo "usar".
+var aprendendo := false: ## Lista de habilidades aberta no cartão de ordens.
+	set(v):
+		aprendendo = v
+		modo_mudou.emit()
+var _heroi := 0 ## De quem são as habilidades do cartão, quando há mais de um herói na seleção.
 var erguendo := false: ## Lista de construções aberta no cartão de ordens.
 	set(v):
 		erguendo = v
@@ -37,6 +44,8 @@ var _inicio := Vector2.INF ## Onde o retângulo de seleção começou.
 var _fim := Vector2.ZERO
 var _ultimo_grupo := 0
 var _hora_grupo := 0
+var _ultimo_heroi := -1
+var _hora_heroi := 0
 
 
 func comecar() -> void:
@@ -59,6 +68,7 @@ func selecionar(ids: Array) -> void:
 	tropas.mina_escolhida = null
 	modo = ""
 	erguendo = false
+	aprendendo = false
 	selecao_mudou.emit()
 
 
@@ -106,6 +116,66 @@ func proximo_ocioso() -> void:
 
 func todo_o_exercito() -> void:
 	selecionar(_ids(tropas.sim.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and not u.f.trabalhador and not u.f.predio)))
+
+
+## Heróis do jogador na ordem do altar: os que estão em campo e os caídos.
+func meus_herois() -> Array[Heroi]:
+	var l: Array[Heroi] = []
+	var s := tropas.sim
+	for t: String in Ficha.de("b_%s_altar" % s.jogadores[Tropas.JOGADOR].povo).treina:
+		var h := s.caido(Tropas.JOGADOR, t)
+		if not h:
+			for b in s.construcoes(Tropas.JOGADOR, "altar"):
+				for p in b.producao:
+					if p.k == "renascer" and p.o_que == t:
+						h = p.de
+		if not h:
+			for u: Unidade in s.unidades.values():
+				if u.dono == Tropas.JOGADOR and u.tipo == t:
+					h = u as Heroi
+		if h:
+			l.append(h)
+	return l
+
+
+## O herói cujas habilidades estão no cartão, ou nulo.
+func heroi() -> Heroi:
+	var l := minhas().filter(func(u: Unidade) -> bool: return u.f.heroi)
+	for h: Heroi in l:
+		if h.id == _heroi:
+			return h
+	return l[0] if l else null
+
+
+## Passa ao próximo herói da seleção.
+func trocar_heroi() -> void:
+	var l := minhas().filter(func(u: Unidade) -> bool: return u.f.heroi)
+	if l.size() < 2:
+		return
+	_heroi = l[(l.find(heroi()) + 1) % l.size()].id
+	modo = ""
+	aprendendo = false
+	selecao_mudou.emit()
+
+
+## Seleciona um herói pela posição na tela; duas vezes seguidas também leva a câmera. Se ele caiu,
+## seleciona o altar.
+func chamar_heroi(i: int) -> void:
+	var l := meus_herois()
+	if i >= l.size():
+		return
+	var h := l[i]
+	var alvo: Unidade = h
+	if h.vida <= 0.0:
+		var altares := tropas.sim.construcoes(Tropas.JOGADOR, "altar")
+		if altares.is_empty():
+			return
+		alvo = altares[0]
+	selecionar([alvo.id])
+	if _ultimo_heroi == i and Time.get_ticks_msec() - _hora_heroi < 400:
+		camera.pular(Vector2(alvo.x, alvo.z))
+	_ultimo_heroi = i
+	_hora_heroi = Time.get_ticks_msec()
 
 
 func _ids(us: Array) -> Array:
@@ -186,6 +256,29 @@ func manter() -> void:
 func escolher(qual: String) -> void:
 	if not minhas_tropas().is_empty():
 		modo = "" if modo == qual else qual
+
+
+## Usa uma habilidade do herói: na hora, se é em volta dele, ou depois do clique no alvo.
+func usar(qual: String, na_fila: bool) -> void:
+	var h := heroi()
+	var s := tropas.sim
+	var q := Habilidade.de(qual)
+	if modo == "usar" and habilidade == qual:
+		modo = ""
+	elif h.recarga_de(qual, s.tempo) > 0.0:
+		s.avisou.emit(Tropas.JOGADOR, "EM_RECARGA", {}, false)
+	elif h.mana < q.mana:
+		s.avisou.emit(Tropas.JOGADOR, "SEM_MANA", {}, false)
+	elif q.modo == "propria":
+		modo = ""
+		if na_fila:
+			s.ordenar(h, {t = "usar", habilidade = qual, x = h.x, z = h.z}, true)
+		else:
+			s.usar_habilidade(h, qual, h.x, h.z)
+	else:
+		modo = ""
+		habilidade = qual
+		modo = "usar"
 
 
 ## Mostra a construção sob o ponteiro, à espera do clique.
@@ -284,6 +377,9 @@ func ordem_do_modo(chao: Vector2, e: Unidade, na_fila: bool) -> void:
 		if modo == "erguer":
 			if not _erguer(chao, na_fila):
 				return
+		elif modo == "usar":
+			if not _mirar(chao, e, na_fila):
+				return
 		elif modo == "reparar":
 			if not e or e.dono != Tropas.JOGADOR or not (e.f.predio or e.f.maquina):
 				tropas.sim.avisou.emit(Tropas.JOGADOR, "ESCOLHA_CONSTRUCAO", {}, false)
@@ -298,6 +394,25 @@ func ordem_do_modo(chao: Vector2, e: Unidade, na_fila: bool) -> void:
 			_sinal(chao, VERMELHO if modo == "avancar" else AZUL)
 	if not na_fila:
 		modo = ""
+
+
+## Dá ao herói a ordem de usar a habilidade escolhida. Falso se o alvo não serve.
+func _mirar(chao: Vector2, e: Unidade, na_fila: bool) -> bool:
+	var h := heroi()
+	if not h:
+		return true
+	var o := {t = "usar", habilidade = habilidade, x = chao.x, z = chao.y}
+	if Habilidade.de(habilidade).modo == "alvo":
+		var em_construcao := habilidade in HABILIDADES_EM_CONSTRUCAO
+		if not e or e.dono == Tropas.JOGADOR or (e.f.predio and not em_construcao):
+			tropas.sim.avisou.emit(Tropas.JOGADOR, "ESCOLHA_INIMIGO_OU_CONSTRUCAO" if em_construcao else "ESCOLHA_INIMIGO", {}, false)
+			return false
+		o.id = e.id
+		o.x = e.x
+		o.z = e.z
+	tropas.sim.ordenar(h, o, na_fila)
+	_sinal(Vector2(o.x, o.z), VERMELHO)
+	return true
 
 
 ## Manda erguer o trabalhador mais próximo, de preferência um que ainda não esteja em outra obra; na
@@ -352,6 +467,22 @@ func _process(_dt: float) -> void:
 	tropas.mina_sobre = tropas.apontar_mina(m) if not u and modo != "erguer" and _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
 	_mostrar_obra(camera.no_relevo(m) if modo == "erguer" and get_viewport().gui_get_hovered_control() == null else Vector2.INF)
 	_marcar_obras_pedidas()
+	if modo == "usar":
+		_mostrar_mira(m)
+
+
+## Até onde o herói alcança e, sob o ponteiro, a área que a habilidade pega.
+func _mostrar_mira(m: Vector2) -> void:
+	var h := heroi()
+	if not h:
+		modo = "" # o herói caiu antes do clique
+		return
+	var q := Habilidade.de(habilidade)
+	var longe := 8.0 + h.nivel_de(habilidade) * 2.0 if habilidade == "blink" else q.alcance
+	efeitos.marca(tropas.no_solo(h.x, h.z) + Vector3(0, 0.25, 0), longe, Efeitos.SELECAO, Color(0.4, 0.7, 1, 0.8))
+	var chao := camera.no_relevo(m) if get_viewport().gui_get_hovered_control() == null else Vector2.INF
+	if q.modo == "ponto" and chao != Vector2.INF:
+		efeitos.marca(tropas.no_solo(chao.x, chao.y) + Vector3(0, 0.25, 0), maxf(q.raio, 0.8), Efeitos.SELECAO, Color(1, 0.55, 0.2))
 
 
 ## Construção transparente sob o ponteiro, com as casas livres em verde e as ocupadas em vermelho.
@@ -408,6 +539,10 @@ func _arrastando() -> bool:
 
 ## O fim do arrasto vale mesmo que o botão seja solto sobre o painel.
 func _input(e: InputEvent) -> void:
+	if camera.ativa and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_TAB and not e.alt_pressed:
+		get_viewport().set_input_as_handled() # antes que a interface a use para trocar de botão
+		trocar_heroi()
+		return
 	if _inicio == Vector2.INF:
 		return
 	if e is InputEventMouseMotion:
@@ -460,13 +595,17 @@ func _tecla(e: InputEventKey) -> void:
 		return
 	if e.ctrl_pressed or e.alt_pressed:
 		return
-	if e.keycode == KEY_PERIOD:
+	if e.keycode >= KEY_F1 and e.keycode <= KEY_F3:
+		chamar_heroi(e.keycode - KEY_F1)
+	elif e.keycode == KEY_PERIOD:
 		proximo_ocioso()
 	elif e.keycode == KEY_ESCAPE:
 		if modo:
 			modo = ""
 		elif erguendo:
 			erguendo = false
+		elif aprendendo:
+			aprendendo = false
 		elif tropas.selecao or tropas.mina_escolhida:
 			selecionar([])
 		else:

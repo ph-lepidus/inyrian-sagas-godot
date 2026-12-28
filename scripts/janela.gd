@@ -6,7 +6,7 @@ signal fechou
 signal pediu_menu
 signal pediu_tela_cheia
 
-const AJUDA := ["SELECIONAR", "BOTAO_DIREITO", "TECLAS", "FILA", "GRUPOS", "CAMERA", "BASE"]
+const AJUDA := ["SELECIONAR", "BOTAO_DIREITO", "TECLAS", "FILA", "GRUPOS", "HEROIS", "CAMERA", "BASE"]
 
 var _ao_voltar := Callable() ## O que Esc faz, ou vazio se não há para onde voltar.
 

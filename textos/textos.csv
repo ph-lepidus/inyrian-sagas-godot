@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 5: the four peoples,Protótipo · Etapa 5: os quatro povos,Prototipo · Etapa 5: los cuatro pueblos
+ETAPA,Prototype · Stage 6: heroes and altar,Protótipo · Etapa 6: heróis e altar,Prototipo · Etapa 6: héroes y altar
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -10,7 +10,7 @@ TELA_CHEIA,Full screen,Tela cheia,Pantalla completa
 SAIR,Quit,Sair,Salir
 GERANDO,Shaping the land...,Moldando a terra...,Moldeando la tierra...
 SEMENTE,Map no. {n},Mapa nº {n},Mapa n.º {n}
-AJUDA,"Right button: move, attack, gather, repair or set the rally point · Shift: queue · ` whole army · 1–9: groups · . idle worker · Alt: health bars · Space: base","Botão direito: mover, atacar, coletar, consertar ou marcar a reunião · Shift: enfileirar · ' todo o exército · 1–9: grupos · . trabalhador parado · Alt: barras de vida · Espaço: base","Botón derecho: mover, atacar, recolectar, reparar o marcar la reunión · Shift: poner en cola · º todo el ejército · 1–9: grupos · . trabajador sin tarea · Alt: barras de vida · Espacio: base"
+AJUDA,"Right button: move, attack, gather, repair or set the rally point · Shift: queue · ` whole army · 1–9: groups · . idle worker · F1–F2: heroes · Alt: health bars · Space: base","Botão direito: mover, atacar, coletar, consertar ou marcar a reunião · Shift: enfileirar · ' todo o exército · 1–9: grupos · . trabalhador parado · F1–F2: heróis · Alt: barras de vida · Espaço: base","Botón derecho: mover, atacar, recolectar, reparar o marcar la reunión · Shift: poner en cola · º todo el ejército · 1–9: grupos · . trabajador sin tarea · F1–F2: héroes · Alt: barras de vida · Espacio: base"
 h_worker,Peasant,Camponês,Campesino
 h_druz,Druzhinnik,Druzhinnik,Druzhinnik
 h_archer,Luchnik,Luchnik,Luchnik
@@ -354,3 +354,192 @@ SORTEAR,Random,Sortear,Al azar
 RIVAL,Rival {n},{n} rival,{n} rival
 SOME_EM,Vanishes in {n} s,Some em {n} s,Desaparece en {n} s
 VOADORA,Flies,Voa,Vuela
+H_radomir,Radomir,Radomir,Radomir
+H_radomir_T,Voivode of Varograd,Voivoda de Varograd,Voivoda de Varograd
+H_radomir_D,Commander of the druzhina who strengthens those who fight at his side.,Comandante da druzhina que fortalece quem luta ao seu lado.,Comandante de la druzhina que fortalece a quienes luchan a su lado.
+H_miroslava,Miroslava,Miroslava,Miroslava
+H_miroslava_T,High Volkhva,Alta Volkhva,Alta Volkhva
+H_miroslava_D,"Lady of thunder and ice, accompanied by a spirit bear.","Senhora do trovão e do gelo, acompanhada por um urso espiritual.","Señora del trueno y del hielo, acompañada por un oso espiritual."
+H_grukh,Grukh,Grukh,Grukh
+H_grukh_T,Skullbreaker Khan,Khan Quebra-Crânios,Kan Rompecráneos
+H_grukh_D,"The greatest warrior of the steppe. The closer he gets, the worse for you.","O maior guerreiro da estepe. Quanto mais perto, pior para você.","El mayor guerrero de la estepa. Cuanto más cerca, peor para ti."
+H_zharka,Zharka,Zharka,Zharka
+H_zharka_T,Archwitch of the Abyss,Arquibruxa do Abismo,Archibruja del Abismo
+H_zharka_D,Demon summoner who opens portals in the middle of battle.,Invocadora de demônios que abre portais no meio da batalha.,Invocadora de demonios que abre portales en plena batalla.
+H_naevys,Naevys,Naevys,Naevys
+H_naevys_T,Eye of the Moon,Olho da Lua,Ojo de la Luna
+H_naevys_D,The greatest archer of the Dorchai. Strengthens all nearby ranged troops.,A maior arqueira dos dorchai. Fortalece todos os atiradores próximos.,La mejor arquera de los dorchai. Fortalece a todos los tiradores cercanos.
+H_ildrath,Ildrath,Ildrath,Ildrath
+H_ildrath_T,Star Archmage,Arquimago Estelar,Archimago Estelar
+H_ildrath_D,Archmage who freezes armies and brings down stars.,Arquimago que congela exércitos e derruba estrelas.,Archimago que congela ejércitos y derriba estrellas.
+H_ludmila,Ludmila Morozini,Ludmila Morozini,Ludmila Morozini
+H_ludmila_T,Captain of the Cavalry,Capitã da Cavalaria,Capitana de la Caballería
+H_ludmila_D,Swift horsewoman who opens breaches and speeds up every troop around her.,Cavaleira veloz que abre brechas e acelera toda a tropa ao redor.,Amazona veloz que abre brechas y acelera a toda la tropa a su alrededor.
+H_dmitar,Dmitar Contarov,Dmitar Contarov,Dmitar Contarov
+H_dmitar_T,Master of the Arsenal,Mestre do Arsenal,Maestro del Arsenal
+H_dmitar_D,"Gunpowder engineer: kegs, falconets and a bombardment by the whole Arsenal.","Engenheiro da pólvora: barris, falconetes e o bombardeio do Arsenal inteiro.","Ingeniero de la pólvora: barriles, falconetes y el bombardeo del Arsenal entero."
+s_bear,Spirit Bear,Urso Espiritual,Oso Espiritual
+s_bear_D,Guardian of the forest.,Guardião do bosque.,Guardián del bosque.
+s_bogatyr,Spectral Bogatyr,Bogatyr Espectral,Bogatyr Espectral
+s_bogatyr_D,Champion of the old songs.,Campeão das velhas canções.,Campeón de las viejas canciones.
+d_hound,Infernal Hound,Cão Infernal,Sabueso Infernal
+d_hound_D,Beast of the Abyss.,Fera do Abismo.,Fiera del Abismo.
+d_lord,Lord of the Abyss,Lorde do Abismo,Señor del Abismo
+d_lord_D,"Demon lord. Stays only briefly, and that is enough.","Senhor demoníaco. Permanece por pouco tempo, e basta.","Señor demoníaco. Permanece poco tiempo, y basta."
+v_falc,Falconet,Falconete,Falconete
+v_falc_D,Light cannon hastily assembled by Dmitar.,Canhão leve montado às pressas por Dmitar.,Cañón ligero montado a toda prisa por Dmitar.
+b_h_altar,Idol of Heroes,Ídolo dos Heróis,Ídolo de los Héroes
+b_h_altar_D,Summons and revives heroes.,Convoca e revive heróis.,Convoca y revive héroes.
+b_a_altar,Altar of the Crescent,Altar do Crescente,Altar del Creciente
+b_a_altar_D,Summons and revives heroes.,Convoca e revive heróis.,Convoca y revive héroes.
+b_o_altar,Altar of the Skull,Altar do Crânio,Altar del Cráneo
+b_o_altar_D,Summons and revives heroes.,Convoca e revive heróis.,Convoca y revive héroes.
+b_v_altar,Pantheon of the Captains,Panteão dos Capitães,Panteón de los Capitanes
+b_v_altar_D,Summons and revives heroes.,Convoca e revive heróis.,Convoca y revive héroes.
+HAB_bash,Shield Charge,Investida de Escudo,Embestida de Escudo
+HAB_bash_D1,"Charges the target, deals 90 damage and stuns for 1.5 s.","Avança sobre o alvo, causa 90 de dano e atordoa por 1,5 s.","Se lanza sobre el objetivo, causa 90 de daño y lo aturde durante 1,5 s."
+HAB_bash_D2,"Charges the target, deals 160 damage and stuns for 2 s.","Avança sobre o alvo, causa 160 de dano e atordoa por 2 s.","Se lanza sobre el objetivo, causa 160 de daño y lo aturde durante 2 s."
+HAB_bash_D3,"Charges the target, deals 230 damage and stuns for 2.5 s.","Avança sobre o alvo, causa 230 de dano e atordoa por 2,5 s.","Se lanza sobre el objetivo, causa 230 de daño y lo aturde durante 2,5 s."
+HAB_cry,Cry of the Druzhina,Brado da Druzhina,Grito de la Druzhina
+HAB_cry_D1,Nearby allies recover 95 health and gain +3 armor for 12 s.,Aliados próximos recuperam 95 de vida e ganham +3 de armadura por 12 s.,Los aliados cercanos recuperan 95 de vida y ganan +3 de armadura durante 12 s.
+HAB_cry_D2,Nearby allies recover 155 health and gain +5 armor for 12 s.,Aliados próximos recuperam 155 de vida e ganham +5 de armadura por 12 s.,Los aliados cercanos recuperan 155 de vida y ganan +5 de armadura durante 12 s.
+HAB_cry_D3,Nearby allies recover 220 health and gain +7 armor for 12 s.,Aliados próximos recuperam 220 de vida e ganham +7 de armadura por 12 s.,Los aliados cercanos recuperan 220 de vida y ganan +7 de armadura durante 12 s.
+HAB_banner,Banner of the Knyaz,Estandarte do Kniaz,Estandarte del Kniaz
+HAB_banner_D1,Aura: nearby allies deal +12% damage.,Aura: aliados próximos causam +12% de dano.,Aura: los aliados cercanos causan +12% de daño.
+HAB_banner_D2,Aura: nearby allies deal +22% damage.,Aura: aliados próximos causam +22% de dano.,Aura: los aliados cercanos causan +22% de daño.
+HAB_banner_D3,Aura: nearby allies deal +32% damage.,Aura: aliados próximos causam +32% de dano.,Aura: los aliados cercanos causan +32% de daño.
+HAB_bogatyri,Call of the Bogatyri,Chamado dos Bogatyri,Llamada de los Bogatyri
+HAB_bogatyri_D1,Three spectral bogatyri fight at your side for 40 s.,Três bogatyri espectrais lutam ao seu lado por 40 s.,Tres bogatyri espectrales luchan a tu lado durante 40 s.
+HAB_bolt,Lightning of Perun,Relâmpago de Perun,Relámpago de Perun
+HAB_bolt_D1,"Lightning that leaps across up to 4 enemies, starting at 115 damage.","Relâmpago que salta por até 4 inimigos, começando em 115 de dano.","Relámpago que salta entre un máximo de 4 enemigos, empezando con 115 de daño."
+HAB_bolt_D2,"Lightning that leaps across up to 5 enemies, starting at 185 damage.","Relâmpago que salta por até 5 inimigos, começando em 185 de dano.","Relámpago que salta entre un máximo de 5 enemigos, empezando con 185 de daño."
+HAB_bolt_D3,"Lightning that leaps across up to 6 enemies, starting at 255 damage.","Relâmpago que salta por até 6 inimigos, começando em 255 de dano.","Relámpago que salta entre un máximo de 6 enemigos, empezando con 255 de daño."
+HAB_bear,Spirit of the Bear,Espírito do Urso,Espíritu del Oso
+HAB_bear_D1,Summons a spirit bear with 700 health for 50 s.,Invoca um urso espiritual por 50 s com 700 de vida.,Invoca un oso espiritual con 700 de vida durante 50 s.
+HAB_bear_D2,Summons a spirit bear with 1000 health for 50 s.,Invoca um urso espiritual por 50 s com 1000 de vida.,Invoca un oso espiritual con 1000 de vida durante 50 s.
+HAB_bear_D3,Summons a spirit bear with 1400 health for 50 s.,Invoca um urso espiritual por 50 s com 1400 de vida.,Invoca un oso espiritual con 1400 de vida durante 50 s.
+HAB_dew,Sacred Dew,Orvalho Sagrado,Rocío Sagrado
+HAB_dew_D1,Aura: allies recover 2 health and 0.5 mana per second.,"Aura: aliados recuperam 2 de vida e 0,5 de mana por segundo.","Aura: los aliados recuperan 2 de vida y 0,5 de maná por segundo."
+HAB_dew_D2,Aura: allies recover 4 health and 0.9 mana per second.,"Aura: aliados recuperam 4 de vida e 0,9 de mana por segundo.","Aura: los aliados recuperan 4 de vida y 0,9 de maná por segundo."
+HAB_dew_D3,Aura: allies recover 6 health and 1.4 mana per second.,"Aura: aliados recuperam 6 de vida e 1,4 de mana por segundo.","Aura: los aliados recuperan 6 de vida y 1,4 de maná por segundo."
+HAB_blizzard,Blizzard of Morana,Nevasca de Morana,Ventisca de Morana
+HAB_blizzard_D1,"For 8 s, a blizzard deals 60 damage per second and reduces speed by 50%.","Durante 8 s, uma nevasca causa 60 de dano por segundo e reduz a velocidade em 50%.","Durante 8 s, una ventisca causa 60 de daño por segundo y reduce la velocidad un 50%."
+HAB_stomp,Seismic Stomp,Pisão Sísmico,Pisotón Sísmico
+HAB_stomp_D1,Deals 80 damage around the hero and stuns for 1.5 s.,"Causa 80 de dano em volta e atordoa por 1,5 s.","Causa 80 de daño alrededor y aturde durante 1,5 s."
+HAB_stomp_D2,Deals 135 damage around the hero and stuns for 2 s.,Causa 135 de dano em volta e atordoa por 2 s.,Causa 135 de daño alrededor y aturde durante 2 s.
+HAB_stomp_D3,Deals 190 damage around the hero and stuns for 2.5 s.,"Causa 190 de dano em volta e atordoa por 2,5 s.","Causa 190 de daño alrededor y aturde durante 2,5 s."
+HAB_whirl,Whirlwind of Axes,Redemoinho de Machados,Torbellino de Hachas
+HAB_whirl_D1,"Spins for 5 s, dealing 55 damage per second around him. Can move while spinning.",Gira por 5 s causando 55 de dano por segundo em volta. Pode andar enquanto gira.,Gira durante 5 s y causa 55 de daño por segundo alrededor. Puede andar mientras gira.
+HAB_whirl_D2,"Spins for 5 s, dealing 90 damage per second around him. Can move while spinning.",Gira por 5 s causando 90 de dano por segundo em volta. Pode andar enquanto gira.,Gira durante 5 s y causa 90 de daño por segundo alrededor. Puede andar mientras gira.
+HAB_whirl_D3,"Spins for 5 s, dealing 125 damage per second around him. Can move while spinning.",Gira por 5 s causando 125 de dano por segundo em volta. Pode andar enquanto gira.,Gira durante 5 s y causa 125 de daño por segundo alrededor. Puede andar mientras gira.
+HAB_thirst,Blood Thirst,Sede de Sangue,Sed de Sangre
+HAB_thirst_D1,Aura: allied melee attacks heal for 10% of the damage dealt.,Aura: ataques corpo a corpo de aliados curam 10% do dano causado.,Aura: los ataques cuerpo a cuerpo de los aliados curan el 10% del daño causado.
+HAB_thirst_D2,Aura: allied melee attacks heal for 18% of the damage dealt.,Aura: ataques corpo a corpo de aliados curam 18% do dano causado.,Aura: los ataques cuerpo a cuerpo de los aliados curan el 18% del daño causado.
+HAB_thirst_D3,Aura: allied melee attacks heal for 26% of the damage dealt.,Aura: ataques corpo a corpo de aliados curam 26% do dano causado.,Aura: los ataques cuerpo a cuerpo de los aliados curan el 26% del daño causado.
+HAB_fury,Fury of the Khan,Fúria do Khan,Furia del Kan
+HAB_fury_D1,"For 25 s: +700 health, +60% damage, +25% speed and immunity to slows and stuns.","Por 25 s: +700 de vida, +60% de dano, +25% de velocidade e imunidade a lentidão e atordoamento.","Durante 25 s: +700 de vida, +60% de daño, +25% de velocidad e inmunidad a la ralentización y al aturdimiento."
+HAB_embers,Rain of Embers,Chuva de Brasas,Lluvia de Brasas
+HAB_embers_D1,"For 5 s, embers deal 40 damage per second in the area.","Por 5 s, brasas causam 40 de dano por segundo na área.","Durante 5 s, las brasas causan 40 de daño por segundo en el área."
+HAB_embers_D2,"For 5 s, embers deal 65 damage per second in the area.","Por 5 s, brasas causam 65 de dano por segundo na área.","Durante 5 s, las brasas causan 65 de daño por segundo en el área."
+HAB_embers_D3,"For 5 s, embers deal 95 damage per second in the area.","Por 5 s, brasas causam 95 de dano por segundo na área.","Durante 5 s, las brasas causan 95 de daño por segundo en el área."
+HAB_drain,Life Drain,Dreno de Vida,Drenaje de Vida
+HAB_drain_D1,Deals 110 damage to a unit and heals Zharka for the same amount.,Causa 110 de dano a uma unidade e cura Zharka no mesmo valor.,Causa 110 de daño a una unidad y cura a Zharka la misma cantidad.
+HAB_drain_D2,Deals 180 damage to a unit and heals Zharka for the same amount.,Causa 180 de dano a uma unidade e cura Zharka no mesmo valor.,Causa 180 de daño a una unidad y cura a Zharka la misma cantidad.
+HAB_drain_D3,Deals 260 damage to a unit and heals Zharka for the same amount.,Causa 260 de dano a uma unidade e cura Zharka no mesmo valor.,Causa 260 de daño a una unidad y cura a Zharka la misma cantidad.
+HAB_hound,Infernal Hound,Cão Infernal,Sabueso Infernal
+HAB_hound_D1,Summons an infernal hound with 420 health for 45 s.,Invoca um cão infernal por 45 s com 420 de vida.,Invoca un sabueso infernal con 420 de vida durante 45 s.
+HAB_hound_D2,Summons an infernal hound with 700 health for 45 s.,Invoca um cão infernal por 45 s com 700 de vida.,Invoca un sabueso infernal con 700 de vida durante 45 s.
+HAB_hound_D3,Summons two infernal hounds with 700 health each for 45 s.,Invoca dois cães infernais por 45 s com 700 de vida.,Invoca dos sabuesos infernales con 700 de vida cada uno durante 45 s.
+HAB_portal,Portal of the Abyss,Portal do Abismo,Portal del Abismo
+HAB_portal_D1,The portal explodes (180 damage and a 2 s stun) and releases a Lord of the Abyss for 45 s.,O portal explode (180 de dano e 2 s de atordoamento) e liberta um Lorde do Abismo por 45 s.,El portal explota (180 de daño y 2 s de aturdimiento) y libera a un Señor del Abismo durante 45 s.
+HAB_umbral,Umbral Arrow,Flecha Umbral,Flecha Umbral
+HAB_umbral_D1,Long-range shot that deals 100 damage and slows the target by 40% for 4 s.,Tiro de longo alcance que causa 100 de dano e deixa o alvo 40% mais lento por 4 s.,Disparo de largo alcance que causa 100 de daño y ralentiza al objetivo un 40% durante 4 s.
+HAB_umbral_D2,Long-range shot that deals 170 damage and slows the target by 40% for 4 s.,Tiro de longo alcance que causa 170 de dano e deixa o alvo 40% mais lento por 4 s.,Disparo de largo alcance que causa 170 de daño y ralentiza al objetivo un 40% durante 4 s.
+HAB_umbral_D3,Long-range shot that deals 245 damage and slows the target by 40% for 4 s.,Tiro de longo alcance que causa 245 de dano e deixa o alvo 40% mais lento por 4 s.,Disparo de largo alcance que causa 245 de daño y ralentiza al objetivo un 40% durante 4 s.
+HAB_volley,Rain of Lunar Arrows,Chuva de Flechas Lunares,Lluvia de Flechas Lunares
+HAB_volley_D1,"For 4 s, arrows deal 36 damage per second in the area.","Por 4 s, flechas causam 36 de dano por segundo na área.","Durante 4 s, las flechas causan 36 de daño por segundo en el área."
+HAB_volley_D2,"For 4 s, arrows deal 60 damage per second in the area.","Por 4 s, flechas causam 60 de dano por segundo na área.","Durante 4 s, las flechas causan 60 de daño por segundo en el área."
+HAB_volley_D3,"For 4 s, arrows deal 85 damage per second in the area.","Por 4 s, flechas causam 85 de dano por segundo na área.","Durante 4 s, las flechas causan 85 de daño por segundo en el área."
+HAB_sight,Aim of the Moon,Mira da Lua,Puntería de la Luna
+HAB_sight_D1,Aura: allied ranged troops deal +10% damage and gain +0.3 range.,"Aura: atiradores aliados causam +10% de dano e ganham +0,3 de alcance.","Aura: los tiradores aliados causan +10% de daño y ganan +0,3 de alcance."
+HAB_sight_D2,Aura: allied ranged troops deal +18% damage and gain +0.6 range.,"Aura: atiradores aliados causam +18% de dano e ganham +0,6 de alcance.","Aura: los tiradores aliados causan +18% de daño y ganan +0,6 de alcance."
+HAB_sight_D3,Aura: allied ranged troops deal +26% damage and gain +1 range.,Aura: atiradores aliados causam +26% de dano e ganham +1 de alcance.,Aura: los tiradores aliados causan +26% de daño y ganan +1 de alcance.
+HAB_eclipse,Eclipse,Eclipse,Eclipse
+HAB_eclipse_D1,Darkens the field: enemies in a huge radius take 180 damage and are slowed by 50% for 8 s. Allies gain +30% speed.,Escurece o campo: inimigos num raio enorme sofrem 180 de dano e ficam 50% mais lentos por 8 s. Aliados ganham +30% de velocidade.,Oscurece el campo: los enemigos en un radio enorme sufren 180 de daño y se ralentizan un 50% durante 8 s. Los aliados ganan +30% de velocidad.
+HAB_nova,Frost Nova,Nova Gélida,Nova Gélida
+HAB_nova_D1,Explosion that deals 70 area damage and reduces speed by 30% for 4 s.,Explosão que causa 70 de dano em área e reduz a velocidade em 30% por 4 s.,Explosión que causa 70 de daño de área y reduce la velocidad un 30% durante 4 s.
+HAB_nova_D2,Explosion that deals 120 area damage and reduces speed by 30% for 4 s.,Explosão que causa 120 de dano em área e reduz a velocidade em 30% por 4 s.,Explosión que causa 120 de daño de área y reduce la velocidad un 30% durante 4 s.
+HAB_nova_D3,Explosion that deals 170 area damage and reduces speed by 30% for 4 s.,Explosão que causa 170 de dano em área e reduz a velocidade em 30% por 4 s.,Explosión que causa 170 de daño de área y reduce la velocidad un 30% durante 4 s.
+HAB_blink,Star Step,Passo Estelar,Paso Estelar
+HAB_blink_D1,Teleports up to 10 away. 8 s cooldown.,Teleporta-se até 10 de distância. Recarga de 8 s.,Se teletransporta hasta 10 de distancia. Recarga de 8 s.
+HAB_blink_D2,Teleports up to 12 away. 6 s cooldown.,Teleporta-se até 12 de distância. Recarga de 6 s.,Se teletransporta hasta 12 de distancia. Recarga de 6 s.
+HAB_blink_D3,Teleports up to 14 away. 4 s cooldown.,Teleporta-se até 14 de distância. Recarga de 4 s.,Se teletransporta hasta 14 de distancia. Recarga de 4 s.
+HAB_font,Arcane Font,Fonte Arcana,Fuente Arcana
+HAB_font_D1,Aura: allies recover 0.8 mana per second and deal +6% magic damage.,"Aura: aliados recuperam 0,8 de mana por segundo e causam +6% de dano mágico.","Aura: los aliados recuperan 0,8 de maná por segundo y causan +6% de daño mágico."
+HAB_font_D2,Aura: allies recover 1.5 mana per second and deal +12% magic damage.,"Aura: aliados recuperam 1,5 de mana por segundo e causam +12% de dano mágico.","Aura: los aliados recuperan 1,5 de maná por segundo y causan +12% de daño mágico."
+HAB_font_D3,Aura: allies recover 2.3 mana per second and deal +18% magic damage.,"Aura: aliados recuperam 2,3 de mana por segundo e causam +18% de dano mágico.","Aura: los aliados recuperan 2,3 de maná por segundo y causan +18% de daño mágico."
+HAB_starfall,Fall of the Star,Queda da Estrela,Caída de la Estrella
+HAB_starfall_D1,"After 1.6 s, a star falls and deals 420 damage in the area (half to buildings), stunning for 1.5 s.","Após 1,6 s, uma estrela cai e causa 420 de dano na área (metade em construções), atordoando por 1,5 s.","Tras 1,6 s, una estrella cae, causa 420 de daño en el área (la mitad a los edificios) y aturde durante 1,5 s."
+HAB_vcharge,Saber Charge,Carga de Sabre,Carga de Sable
+HAB_vcharge_D1,"Gallops to the target, deals 85 damage and slows it by 45% for 3 s.","Galopa até o alvo, causa 85 de dano e o deixa 45% mais lento por 3 s.","Galopa hasta el objetivo, causa 85 de daño y lo ralentiza un 45% durante 3 s."
+HAB_vcharge_D2,"Gallops to the target, deals 150 damage and slows it by 45% for 3 s.","Galopa até o alvo, causa 150 de dano e o deixa 45% mais lento por 3 s.","Galopa hasta el objetivo, causa 150 de daño y lo ralentiza un 45% durante 3 s."
+HAB_vcharge_D3,"Gallops to the target, deals 215 damage and slows it by 45% for 3 s.","Galopa até o alvo, causa 215 de dano e o deixa 45% mais lento por 3 s.","Galopa hasta el objetivo, causa 215 de daño y lo ralentiza un 45% durante 3 s."
+HAB_vsmoke,Smokescreen,Cortina de Fumaça,Cortina de Humo
+HAB_vsmoke_D1,"For 5 s, enemies in the smoke deal 20% less damage and are 25% slower.","Por 5 s, inimigos na fumaça causam 20% menos dano e ficam 25% mais lentos.","Durante 5 s, los enemigos en el humo causan un 20% menos de daño y se ralentizan un 25%."
+HAB_vsmoke_D2,"For 5 s, enemies in the smoke deal 30% less damage and are 25% slower.","Por 5 s, inimigos na fumaça causam 30% menos dano e ficam 25% mais lentos.","Durante 5 s, los enemigos en el humo causan un 30% menos de daño y se ralentizan un 25%."
+HAB_vsmoke_D3,"For 5 s, enemies in the smoke deal 40% less damage and are 25% slower.","Por 5 s, inimigos na fumaça causam 40% menos dano e ficam 25% mais lentos.","Durante 5 s, los enemigos en el humo causan un 40% menos de daño y se ralentizan un 25%."
+HAB_vrein,Loose Rein,Rédea Solta,Rienda Suelta
+HAB_vrein_D1,Aura: allies attack 10% faster and move 5% faster.,Aura: aliados atacam 10% mais rápido e se movem 5% mais rápido.,Aura: los aliados atacan un 10% más rápido y se mueven un 5% más rápido.
+HAB_vrein_D2,Aura: allies attack 16% faster and move 8% faster.,Aura: aliados atacam 16% mais rápido e se movem 8% mais rápido.,Aura: los aliados atacan un 16% más rápido y se mueven un 8% más rápido.
+HAB_vrein_D3,Aura: allies attack 22% faster and move 11% faster.,Aura: aliados atacam 22% mais rápido e se movem 11% mais rápido.,Aura: los aliados atacan un 22% más rápido y se mueven un 11% más rápido.
+HAB_vorder,Order of the Grand Consul,Ordem do Grão-Cônsul,Orden del Gran Cónsul
+HAB_vorder_D1,"For 14 s, nearby allies deal +35% damage, attack 30% faster and move 15% faster.","Por 14 s, aliados próximos causam +35% de dano, atacam 30% mais rápido e se movem 15% mais rápido.","Durante 14 s, los aliados cercanos causan +35% de daño, atacan un 30% más rápido y se mueven un 15% más rápido."
+HAB_vkeg,Powder Keg,Barril de Pólvora,Barril de Pólvora
+HAB_vkeg_D1,"A keg that explodes for 60 area damage, buildings included.","Barril que explode e causa 60 de dano em área, inclusive em construções.","Barril que explota y causa 60 de daño de área, también a los edificios."
+HAB_vkeg_D2,"A keg that explodes for 100 area damage, buildings included.","Barril que explode e causa 100 de dano em área, inclusive em construções.","Barril que explota y causa 100 de daño de área, también a los edificios."
+HAB_vkeg_D3,"A keg that explodes for 145 area damage, buildings included.","Barril que explode e causa 145 de dano em área, inclusive em construções.","Barril que explota y causa 145 de daño de área, también a los edificios."
+HAB_vfalc,Assemble Falconet,Montar Falconete,Montar Falconete
+HAB_vfalc_D1,Assembles a light cannon with 340 health for 45 s.,Monta um canhão leve por 45 s com 340 de vida.,Monta un cañón ligero con 340 de vida durante 45 s.
+HAB_vfalc_D2,Assembles a light cannon with 500 health for 45 s.,Monta um canhão leve por 45 s com 500 de vida.,Monta un cañón ligero con 500 de vida durante 45 s.
+HAB_vfalc_D3,Assembles a light cannon with 700 health for 45 s.,Monta um canhão leve por 45 s com 700 de vida.,Monta un cañón ligero con 700 de vida durante 45 s.
+HAB_vdrill,Firing Discipline,Disciplina de Tiro,Disciplina de Tiro
+HAB_vdrill_D1,"Aura: allied ranged troops deal +7% damage, and all allies gain +1 armor.","Aura: atiradores aliados causam +7% de dano, e todos os aliados ganham +1 de armadura.","Aura: los tiradores aliados causan +7% de daño, y todos los aliados ganan +1 de armadura."
+HAB_vdrill_D2,"Aura: allied ranged troops deal +13% damage, and all allies gain +2 armor.","Aura: atiradores aliados causam +13% de dano, e todos os aliados ganham +2 de armadura.","Aura: los tiradores aliados causan +13% de daño, y todos los aliados ganan +2 de armadura."
+HAB_vdrill_D3,"Aura: allied ranged troops deal +19% damage, and all allies gain +3 armor.","Aura: atiradores aliados causam +19% de dano, e todos os aliados ganham +3 de armadura.","Aura: los tiradores aliados causan +19% de daño, y todos los aliados ganan +3 de armadura."
+HAB_vbomb,Arsenal Bombardment,Bombardeio do Arsenal,Bombardeo del Arsenal
+HAB_vbomb_D1,"For 6 s, the Arsenal's cannons deal 70 damage per second in the area and level buildings.","Por 6 s, os canhões do Arsenal causam 70 de dano por segundo na área e arrasam construções.","Durante 6 s, los cañones del Arsenal causan 70 de daño por segundo en el área y arrasan edificios."
+DANO_h,heroic,heroico,heroico
+ARMADURA_U,heroic,heroica,heroica
+CONVOCAR,Summon {n},Convocar {n},Convocar a {n}
+RENASCER,Revive {n},Reviver {n},Revivir a {n}
+RENASCER_DICA,"Returns at level {n}, with every ability already learned.","Volta no nível {n}, com todas as habilidades que já aprendeu.","Vuelve en el nivel {n}, con todas las habilidades que ya aprendió."
+HEROI_GRATIS,Your first hero is free.,O primeiro herói é de graça.,El primer héroe es gratis.
+HEROI_EM_CAMPO,Already on the field.,Já está em campo.,Ya está en el campo.
+HEROI_A_CAMINHO,Already on the way.,Já está a caminho.,Ya está en camino.
+LIMITE_DE_HEROIS,Upgrade your hall to have another hero.,Evolua a fortaleza para ter outro herói.,Mejora tu fortaleza para tener otro héroe.
+OUTRO_HEROI,Allows a second hero.,Permite um segundo herói.,Permite un segundo héroe.
+APRENDER,Learn ability,Aprender habilidade,Aprender habilidad
+APRENDER_DICA,Points to spend: {n}. Each level gained gives one.,Pontos para gastar: {n}. Cada nível ganho dá mais um.,Puntos para gastar: {n}. Cada nivel ganado da uno más.
+NOME_E_NIVEL,"{h}, level {n}","{h}, nível {n}","{h}, nivel {n}"
+PEDE_NIVEL,Requires hero level {n}.,Requer herói no nível {n}.,Requiere un héroe de nivel {n}.
+SEM_PONTOS,No ability points left.,Sem pontos de habilidade.,Sin puntos de habilidad.
+NO_MAXIMO,Already at its highest level.,Já está no nível máximo.,Ya está en el nivel máximo.
+NAO_APRENDIDA,Not learned yet.,Ainda não aprendida.,Aún no aprendida.
+EM_RECARGA,Ability on cooldown.,Habilidade em recarga.,Habilidad en recarga.
+SEM_MANA,Not enough mana.,Mana insuficiente.,Maná insuficiente.
+ESCOLHA_INIMIGO,Choose an enemy troop.,Escolha uma tropa inimiga.,Elige una tropa enemiga.
+ESCOLHA_INIMIGO_OU_CONSTRUCAO,Choose an enemy troop or building.,Escolha uma tropa ou construção inimiga.,Elige una tropa o un edificio enemigo.
+SEMPRE_ATIVA,Always active.,Sempre ativa.,Siempre activa.
+NIVEL_E_XP,Level {n}  ·  {x} / {m} experience,Nível {n}  ·  {x} / {m} de experiência,Nivel {n}  ·  {x} / {m} de experiencia
+NIVEL_MAXIMO,"Level {n}, the highest","Nível {n}, o máximo","Nivel {n}, el máximo"
+HEROI_CAIU,{n} fell in battle. Revive at: {altar}.,{n} caiu em batalha. Para reviver: {altar}.,{n} ha caído en batalla. Para revivir: {altar}.
+HEROI_INIMIGO_CAIU,"{n}, enemy hero, was defeated!","{n}, do lado inimigo, caiu em batalha!","¡{n}, del bando enemigo, ha caído en batalla!"
+HEROI_CHEGOU,{n} arrives on the battlefield.,{n} chega ao campo de batalha.,{n} llega al campo de batalla.
+HEROI_VOLTOU,{n} returns to the battlefield.,{n} volta ao campo de batalha.,{n} vuelve al campo de batalla.
+HEROI_SUBIU,{n} reached level {nivel}. Learn an ability (V).,{n} chegou ao nível {nivel}. Aprenda uma habilidade (V).,{n} ha llegado al nivel {nivel}. Aprende una habilidad (V).
+HEROI_DICA,"{n}, level {nivel}. Press twice to go there.","{n}, nível {nivel}. Aperte duas vezes para ir até lá.","{n}, nivel {nivel}. Púlsalo dos veces para ir hasta allí."
+HEROI_CAIDO_DICA,{n} has fallen. Click to select the altar.,{n} caiu. Clique para selecionar o altar.,{n} ha caído. Haz clic para seleccionar el altar.
+EXPERIENCIA,Hero level +1,Nível de herói +1,Nivel de héroe +1
+EXPERIENCIA_DICA,Test button: your heroes on the field gain one level.,Botão de teste: seus heróis em campo sobem um nível.,Botón de prueba: tus héroes en el campo suben un nivel.
+AJUDA_HEROIS,Heroes,Heróis,Héroes
+AJUDA_HEROIS_D,"Summoned at the altar, the first for free. They gain levels by fighting nearby. Q, W, E and R use abilities, V learns new ones, F1 and F2 select each hero, Tab switches between them.","Vêm do altar, o primeiro de graça. Ganham níveis nas lutas por perto. Q, W, E e R usam as habilidades, V aprende novas, F1 e F2 selecionam cada herói e Tab alterna entre eles.","Vienen del altar, el primero gratis. Ganan niveles en las luchas cercanas. Q, W, E y R usan las habilidades, V aprende otras, F1 y F2 seleccionan a cada héroe y Tab alterna entre ellos."

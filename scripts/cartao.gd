@@ -3,15 +3,15 @@ class_name Cartao
 ## fileiras do teclado, de Q a R, de A a F e de Z a V.
 ##
 ## Cada ordem é um dicionário: icone (textura), nome, dica, custo {ouro, madeira, suprimento,
-## tempo}, numeros (Ficha), falta (chave do que impede), ligado, etiqueta e acao, que recebe se o
-## Shift está apertado.
+## tempo}, numeros (Ficha), falta (chave ou texto do que impede), ligado, etiqueta, mana [mana,
+## recarga], espera (parte da recarga que falta) e acao, que recebe se o Shift está apertado.
 
 const TECLAS := "QWERASDFZXCV"
 
 const ICONES := {
 	atacar = preload("res://icones/atacar.svg"), parar = preload("res://icones/parar.svg"), manter = preload("res://icones/manter.svg"),
 	patrulhar = preload("res://icones/patrulhar.svg"), construir = preload("res://icones/construir.svg"), reparar = preload("res://icones/reparar.svg"),
-	cancelar = preload("res://icones/cancelar.svg"), voltar = preload("res://icones/voltar.svg"), nivel = preload("res://icones/nivel.svg"),
+	aprender = preload("res://icones/aprender.svg"), cancelar = preload("res://icones/cancelar.svg"), voltar = preload("res://icones/voltar.svg"), nivel = preload("res://icones/nivel.svg"),
 	melhoria0 = preload("res://icones/melhoria0.svg"), melhoria1 = preload("res://icones/melhoria1.svg"), melhoria2_h = preload("res://icones/melhoria2_h.svg"),
 	melhoria2_a = preload("res://icones/melhoria2_a.svg"), melhoria2_o = preload("res://icones/melhoria2_o.svg"), melhoria2_v = preload("res://icones/melhoria2_v.svg"),
 	heal = preload("res://icones/heal.svg"), frost = preload("res://icones/frost.svg"), wisp = preload("res://icones/wisp.svg"), starchain = preload("res://icones/starchain.svg"),
@@ -32,6 +32,8 @@ static func de(c: Comando, icones: Icones) -> Array:
 		return l
 	if meus[0].f.predio:
 		_construcao(l, c, icones)
+	elif c.aprendendo and c.heroi():
+		_aprender(l, c)
 	elif c.erguendo:
 		_lista_de_obras(l, c, icones)
 	else:
@@ -49,13 +51,16 @@ static func _tropas(l: Array, c: Comando) -> void:
 	l[5] = {icone = ICONES.parar, nome = "PARAR", dica = "PARAR_DICA", acao = func(_s: bool) -> void: c.parar()}
 	l[6] = {icone = ICONES.manter, nome = "MANTER", dica = "MANTER_DICA", acao = func(_s: bool) -> void: c.manter()}
 	l[7] = {icone = ICONES.patrulhar, nome = "PATRULHAR", dica = "PATRULHAR_DICA", ligado = c.modo == "patrulhar", acao = func(_s: bool) -> void: c.escolher("patrulhar")}
-	if us.any(func(u: Unidade) -> bool: return u.f.trabalhador):
+	var heroi := c.heroi()
+	if heroi:
+		_habilidades(l, c, heroi)
+	elif us.any(func(u: Unidade) -> bool: return u.f.trabalhador):
 		l[0] = {icone = ICONES.construir, nome = "CONSTRUIR", dica = "CONSTRUIR_DICA", acao = func(_s: bool) -> void: c.erguendo = true}
 		l[1] = {icone = ICONES.reparar, nome = "REPARAR", dica = "REPARAR_DICA", ligado = c.modo == "reparar", acao = func(_s: bool) -> void: c.escolher("reparar")}
 	var i := 8
 	for h: String in Simulacao.MAGIAS:
 		var magos := us.filter(func(u: Unidade) -> bool: return u.f.habilidade == h)
-		if magos.is_empty() or i > 11:
+		if magos.is_empty() or i > (10 if heroi else 11):
 			continue
 		var ligada: bool = magos[0].magia_ligada
 		l[i] = {icone = ICONES[h], nome = "MAGIA_" + h, dica = "MAGIA_%s_D" % h, automatica = ligada, mana = Simulacao.MAGIAS[h],
@@ -63,6 +68,63 @@ static func _tropas(l: Array, c: Comando) -> void:
 				for u: Unidade in magos:
 					u.magia_ligada = not ligada}
 		i += 1
+
+
+## As quatro habilidades do herói e, se há pontos, o botão de aprender.
+static func _habilidades(l: Array, c: Comando, h: Heroi) -> void:
+	for i in 4:
+		var k: String = h.f.habilidades[i]
+		var q := Habilidade.de(k)
+		var nivel := h.nivel_de(k)
+		var o := {icone = icone_da_habilidade(k), nome = _nome_da_habilidade(c, k, nivel), dica = "HAB_%s_D%d" % [k, maxi(1, nivel)], acao = func(_s: bool) -> void: pass}
+		if q.modo != "aura":
+			o.mana = [q.mana, Herois.recarga(k, maxi(1, nivel))]
+		if not nivel:
+			o.falta = c.tr("PEDE_NIVEL").format({n = h.nivel_pedido(k)}) if h.nivel < h.nivel_pedido(k) else "NAO_APRENDIDA"
+		elif q.modo == "aura":
+			o.dica = "%s %s" % [c.tr(o.dica), c.tr("SEMPRE_ATIVA")]
+			o.ligado = true
+		else:
+			var resta := h.recarga_de(k, c.tropas.sim.tempo)
+			o.espera = resta / Herois.recarga(k, nivel)
+			o.etiqueta = str(ceili(resta)) if resta > 0.0 else ""
+			o.caro = h.mana < q.mana
+			o.ligado = c.modo == "usar" and c.habilidade == k
+			o.acao = func(na_fila: bool) -> void: c.usar(k, na_fila)
+		l[i] = o
+	if h.pontos > 0:
+		l[11] = {icone = ICONES.aprender, nome = "APRENDER", dica = c.tr("APRENDER_DICA").format({n = h.pontos}), etiqueta = str(h.pontos), ligado = true, acao = func(_s: bool) -> void:
+			c.modo = ""
+			c.aprendendo = true}
+
+
+static func _aprender(l: Array, c: Comando) -> void:
+	var h := c.heroi()
+	for i in 4:
+		var k: String = h.f.habilidades[i]
+		var nivel := h.nivel_de(k) + 1
+		if nivel > Habilidade.de(k).niveis():
+			continue
+		var falta := ""
+		if h.nivel < h.nivel_pedido(k):
+			falta = c.tr("PEDE_NIVEL").format({n = h.nivel_pedido(k)})
+		elif not h.pontos:
+			falta = "SEM_PONTOS"
+		l[i] = {icone = icone_da_habilidade(k), nome = _nome_da_habilidade(c, k, nivel), dica = "HAB_%s_D%d" % [k, nivel], falta = falta, etiqueta = str(nivel),
+			acao = func(_s: bool) -> void:
+				h.aprender(k)
+				c.aprendendo = h.pontos > 0}
+		if Habilidade.de(k).modo != "aura":
+			l[i].mana = [Habilidade.de(k).mana, Herois.recarga(k, nivel)]
+	l[11] = {icone = ICONES.voltar, nome = "VOLTAR", dica = "", acao = func(_s: bool) -> void: c.aprendendo = false}
+
+
+static func icone_da_habilidade(k: String) -> Texture2D:
+	return load("res://icones/%s.svg" % k)
+
+
+static func _nome_da_habilidade(c: Comando, k: String, nivel: int) -> String:
+	return "HAB_" + k if Habilidade.de(k).suprema or not nivel else c.tr("NOME_E_NIVEL").format({h = c.tr("HAB_" + k), n = nivel})
 
 
 static func _lista_de_obras(l: Array, c: Comando, icones: Icones) -> void:
@@ -92,6 +154,10 @@ static func _construcao(l: Array, c: Comando, icones: Icones) -> void:
 	var i := 0
 	for t: String in b.f.treina:
 		var f := Ficha.de(t)
+		if f.heroi:
+			l[i] = _do_altar(c, icones, b, t)
+			i += 1
+			continue
 		l[i] = {icone = icones.de(t, Tropas.JOGADOR), nome = t, dica = t + "_D", custo = _custo(f), numeros = f, falta = s.falta(Tropas.JOGADOR, f),
 			acao = func(cinco: bool) -> void: treinar.call(t, cinco)}
 		i += 1
@@ -108,8 +174,39 @@ static func _construcao(l: Array, c: Comando, icones: Icones) -> void:
 		l[11] = {icone = ICONES.cancelar, nome = "CANCELAR_FILA", dica = "CANCELAR_FILA_DICA", acao = func(_s: bool) -> void: s.cancelar_producao(b, b.producao.size() - 1)}
 
 
+## Convocar ou reviver um herói.
+static func _do_altar(c: Comando, icones: Icones, b: Construcao, t: String) -> Dictionary:
+	var s := c.tropas.sim
+	var f := Ficha.de(t)
+	var nome := "%s, %s" % [c.tr(t), c.tr(t + "_T")]
+	var o := {icone = icones.de(t, Tropas.JOGADOR), nome = c.tr("CONVOCAR").format({n = nome}), dica = t + "_D", custo = _custo(f), numeros = f,
+		acao = func(_s: bool) -> void: s.produzir(b, "tropa", t)}
+	var preco := s.preco_da_tropa(b.dono, f)
+	o.custo.ouro = preco.x
+	o.custo.madeira = preco.y
+	var caido := s.caido(b.dono, t)
+	if caido:
+		o.nome = c.tr("RENASCER").format({n = nome})
+		o.dica = c.tr("RENASCER_DICA").format({n = caido.nivel})
+		o.custo = {ouro = int(s.preco_para_renascer(caido)), madeira = 0, suprimento = f.suprimento, tempo = s.tempo_para_renascer(caido)}
+		o.etiqueta = str(caido.nivel)
+		o.erase("numeros")
+		o.acao = func(_s: bool) -> void: s.produzir(b, "renascer", t)
+	elif s.na_producao(b.dono, "tropa", t) or s.na_producao(b.dono, "renascer", t):
+		o.falta = "HEROI_A_CAMINHO"
+	elif s.tem_heroi(b.dono, t):
+		o.falta = "HEROI_EM_CAMPO"
+	elif s.herois_de(b.dono) >= s.jogadores[b.dono].nivel:
+		o.falta = "LIMITE_DE_HEROIS"
+	elif preco == Vector2i.ZERO:
+		o.dica = "%s %s" % [c.tr(o.dica), c.tr("HEROI_GRATIS")]
+	return o
+
+
 ## O que o próximo nível da fortaleza libera, já traduzido.
 static func _dica_do_nivel(c: Comando, povo: String, nivel: int) -> String:
 	var texto := c.tr("NIVEL_DICA").format({n = nivel})
 	var novas := Ficha.liberadas(povo, nivel).map(func(t: String) -> String: return c.tr(t))
+	if nivel == 2: # cada povo só tem dois
+		texto += " " + c.tr("OUTRO_HEROI")
 	return texto + (" " + c.tr("LIBERA").format({n = ", ".join(novas)}) if novas else "")

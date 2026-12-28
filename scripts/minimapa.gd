@@ -56,7 +56,7 @@ func _draw() -> void:
 			if u.escondida:
 				continue
 			var c: Color = cores[u.dono]
-			var lado := Vector2.ONE * (4.0 + u.f.lado * 1.4)
+			var lado := Vector2.ONE * (7.0 if u.f.heroi else 4.0 + u.f.lado * 1.4)
 			draw_rect(Rect2(Vector2(u.x, u.z) * k - lado / 2.0, lado), Color.WHITE if u.id in tropas.selecao else c)
 	if Time.get_ticks_msec() < _alerta_ate:
 		draw_arc(_alerta * k, 6.0 + fmod(Time.get_ticks_msec() / 40.0, 14.0), 0, TAU, 24, Color(1, 0.3, 0.2), 2.0)

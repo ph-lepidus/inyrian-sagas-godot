@@ -3,11 +3,27 @@ extends WorldEnvironment
 ## Sol, céu, neblina e o ciclo de dia e noite de 8 minutos, como em sky(), em view.js.
 
 const DIA := 480.0
+const DURACAO_DO_ECLIPSE := 6.0
 
 @export var sol: DirectionalLight3D
 @export var camera: CameraRTS
 var paisagem := 0
 var tempo := 0.0 ## Segundos desde o começo da partida, que começa de manhã.
+
+
+var _eclipse_ate := -99.0
+var _escuro := 0.0 ## De 0 a 1, quanto o eclipse já tomou o céu.
+
+
+func recomecar() -> void:
+	tempo = 0.0
+	_eclipse_ate = -99.0
+	_escuro = 0.0
+
+
+## Escurece o campo por alguns segundos.
+func eclipse() -> void:
+	_eclipse_ate = tempo + DURACAO_DO_ECLIPSE
 
 
 func _faixa(a: float, b: float, x: float) -> float:
@@ -16,6 +32,7 @@ func _faixa(a: float, b: float, x: float) -> float:
 
 func _process(dt: float) -> void:
 	tempo += dt
+	_escuro = lerpf(_escuro, 1.0 if tempo < _eclipse_ate else 0.0, minf(1.0, dt * 2.5))
 	atualizar()
 
 
@@ -29,6 +46,9 @@ func atualizar() -> void:
 	var chao: Vector3 = p.chao.lerp(Vector3(.09, .1, .16), noite * .7)
 	var nev: Vector3 = p.neblina.lerp(Vector3(.05, .07, .15), noite * .85)
 	nev *= nev
+	cor_sol = cor_sol.lerp(Vector3(.2, .16, .5), _escuro * .85)
+	ceu = ceu.lerp(Vector3(.16, .13, .34), _escuro * .75)
+	nev = nev.lerp(Vector3(.004, .003, .014), _escuro * .8)
 	var a := -.9 + t * 1.2
 	var dir := Vector3(sin(a) * .7 + .25, .85, .45).normalized()
 
