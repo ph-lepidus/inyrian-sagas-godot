@@ -8,6 +8,8 @@ const DURACAO_DO_ECLIPSE := 6.0
 @export var sol: DirectionalLight3D
 @export var camera: CameraRTS
 var paisagem := 0
+var ritmo := 1.0 ## Velocidade do jogo: a noite, que encurta a visão, chega junto com a da simulação.
+var fundo_preto := false ## Com névoa, o que fica além da borda do mapa é preto como o que nunca foi visto.
 var tempo := 0.0 ## Segundos desde o começo da partida, que começa de manhã.
 
 
@@ -31,7 +33,7 @@ func _faixa(a: float, b: float, x: float) -> float:
 
 
 func _process(dt: float) -> void:
-	tempo += dt
+	tempo += dt * ritmo
 	_escuro = lerpf(_escuro, 1.0 if tempo < _eclipse_ate else 0.0, minf(1.0, dt * 2.5))
 	atualizar()
 
@@ -64,7 +66,7 @@ func atualizar() -> void:
 	sol.directional_shadow_max_distance = camera.dist * 2.0 + 14.0
 
 	environment.fog_light_color = _srgb(nev)
-	environment.background_color = _srgb(nev)
+	environment.background_color = Color.BLACK if fundo_preto else _srgb(nev)
 	environment.fog_depth_begin = camera.dist * 1.7 + 14.0
 	environment.fog_depth_end = camera.dist * 3.4 + 50.0
 

@@ -103,7 +103,7 @@ fs.writeFileSync(path.join(raiz, 'dados/itens.json'), JSON.stringify({ itens, qu
 
 const construcoes = {};
 for (const f of X.FKEYS) for (const k of X.BKEYS) {
-  const b = X.B[f + '_' + k]; construcoes[`b_${f}_${k}`] = { povo: f, papel: k, lado: b.sz, vida: b.hp, armadura: b.ar, tipo_armadura: b.ac, ouro: b.g, madeira: b.w, tempo: b.bt, suprimento: b.sup || 0, nivel: b.ti || 1, requer: (b.req || []).map(r => `b_${f}_${r}`), treina: b.tr, dano: b.d || [0, 0], tipo_dano: b.dt || '', recarga: b.cd || 0, alcance: b.rg || 0, projetil: b.pr || '' };
+  const b = X.B[f + '_' + k]; construcoes[`b_${f}_${k}`] = { povo: f, papel: k, lado: b.sz, vida: b.hp, armadura: b.ar, tipo_armadura: b.ac, ouro: b.g, madeira: b.w, tempo: b.bt, suprimento: b.sup || 0, nivel: b.ti || 1, requer: (b.req || []).map(r => `b_${f}_${r}`), treina: b.tr, visao: b.sight, dano: b.d || [0, 0], tipo_dano: b.dt || '', recarga: b.cd || 0, alcance: b.rg || 0, projetil: b.pr || '' };
 }
 const preco = c => ({ ouro: c.g, madeira: c.w, tempo: c.bt });
 fs.writeFileSync(path.join(raiz, 'dados/construcoes.json'), JSON.stringify({ construcoes, niveis: X.TIERC.slice(2).map(preco), forja: X.UPC.map(preco), propria: preco(X.UPS) }, null, 1));

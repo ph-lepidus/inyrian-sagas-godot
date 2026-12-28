@@ -29,12 +29,14 @@ class Figura:
 	var tamanho := 1.0
 	var volta := 0.0 ## Quanto já girou no Redemoinho de Machados.
 	var carga: MeshInstance3D ## O que o trabalhador traz nas costas.
+	var mudou := false ## A construção mudou de modelo enquanto o jogador não a via.
 
 @export var mapa: MapaVisual
 @export var efeitos: Efeitos
 @export var camera: CameraRTS
 
 var sim: Partida
+var nevoa := Nevoa.new(JOGADOR)
 var figuras := {} ## id -> Figura das tropas vivas e das construções.
 var selecao: Array[int] = [] ## Quem ganha círculo e barra. Escrito pelo Comando.
 var sobre := 0 ## Tropa ou construção sob o ponteiro.
@@ -56,8 +58,14 @@ var _projeteis := {} ## Projetil -> MeshInstance3D, ou null se for só brilho.
 var _sobra := 0.0
 
 
-## Mostra uma partida, que pode já ter começado.
-func comecar(partida: Partida) -> void:
+func _ready() -> void:
+	efeitos.nevoa = nevoa
+	for m: ShaderMaterial in [MapaVisual.TERRENO, MapaVisual.AGUA, Modelos.MATERIAL, Modelos.em_obra()]:
+		m.set_shader_parameter("nevoa_mapa", nevoa.imagem)
+
+
+## Mostra uma partida, que pode já ter começado. Com névoa, só aparece o que o jogador vê.
+func comecar(partida: Partida, com_nevoa := false) -> void:
 	for f in get_children():
 		remove_child(f)
 		f.queue_free()
@@ -75,6 +83,8 @@ func comecar(partida: Partida) -> void:
 	if sim:
 		sim.encerrar()
 	sim = partida
+	nevoa.recomecar(com_nevoa)
+	nevoa.acompanhar(sim, 0.0)
 	sim.nasceu.connect(_nasceu)
 	sim.morreu.connect(_morreu)
 	sim.golpeou.connect(_golpeou)
@@ -149,6 +159,7 @@ func _process(dt: float) -> void:
 		ms_passo = lerpf(ms_passo, (Time.get_ticks_usec() - t0) / 1000.0, 0.05)
 		_sobra -= Simulacao.DT
 	var parte := _sobra / Simulacao.DT
+	nevoa.acompanhar(sim, parte)
 	for f: Figura in figuras.values():
 		if f.u.f.predio:
 			_desenhar_construcao(f, dt)
@@ -158,6 +169,8 @@ func _process(dt: float) -> void:
 		if m:
 			efeitos.marca(Vector3(m.x, mapa.assento(m.x, m.z, 2.0) + 0.2, m.z), 2.8, Efeitos.SELECAO, Color(1, 0.85, 0.3))
 	for q in sim.zonas:
+		if not nevoa.ve_ponto(q.x, q.z):
+			continue
 		var p := no_solo(q.x, q.z)
 		efeitos.marca(p + Vector3(0, 0.15, 0), q.raio * 1.1, Efeitos.SELECAO, COR_DA_ZONA[q.habilidade] if q.dono == JOGADOR else Color(1, 0.25, 0.12))
 		match q.habilidade:
@@ -171,8 +184,8 @@ func _process(dt: float) -> void:
 
 func _desenhar(f: Figura, dt: float, parte: float) -> void:
 	var u := f.u
-	f.no.visible = not u.escondida
-	if u.escondida:
+	f.no.visible = not u.escondida and nevoa.ve(u)
+	if not f.no.visible:
 		return
 	var p := no_solo(lerpf(u.ax, u.x, parte), lerpf(u.az, u.z, parte))
 	var chao := p
@@ -236,6 +249,16 @@ func _mostrar_carga(f: Figura) -> void:
 func _desenhar_construcao(f: Figura, dt: float) -> void:
 	var b := f.u as Construcao
 	var p := f.no.position
+	f.no.visible = nevoa.mostra(b)
+	if not f.no.visible:
+		return
+	if not nevoa.ve(b): # só a lembrança dela: nada do que acontece lá aparece
+		f.no.set_instance_shader_parameter("estado", Vector3(5.0, 0.0, 0.0))
+		_marcar_construcao(b, p)
+		return
+	if f.mudou:
+		_por_construcao(f)
+		p = f.no.position
 	f.no.set_instance_shader_parameter("estado", Vector3(5.0, clampf(b.clarao, 0.0, 1.0) * 0.5, 0.0))
 	if not b.pronta():
 		f.no.set_instance_shader_parameter("altura_da_obra", (0.06 + b.obra * 0.94) * f.altura)
@@ -256,11 +279,8 @@ func _desenhar_construcao(f: Figura, dt: float) -> void:
 			efeitos.fumaca(p + Vector3(0.3, 3, -0.5), 1, Color(0.3, 0.3, 0.32), 0.6, 0.4, 2.0)
 		if b.producao and randf() < dt * 3.6:
 			efeitos.particula(p + Vector3(randf_range(-0.7, 0.7) * b.f.raio, 0.4, b.f.raio * 0.9), Efeitos.BRILHO, 0.12, 0.9, Color(0.3, 0.6, 1), {vel = Vector3(0, 1, 0)})
+	_marcar_construcao(b, p)
 	var escolhida := b.id in selecao
-	var cor := Color(0.35, 1, 0.4) if b.dono == JOGADOR else Color(1, 0.3, 0.22)
-	if escolhida or sobre == b.id:
-		cor.a = 1.0 if escolhida else 0.55
-		efeitos.marca(p + Vector3(0, 0.2, 0), b.f.raio * 1.38, Efeitos.SELECAO, cor)
 	if escolhida or sobre == b.id or todas_as_barras or (b.pronta() and b.vida < b.vida_max - 1.0):
 		_barra_de_vida(b, p + Vector3(0, minf(f.altura, 5.0) + 0.6, 0), b.f.raio * 0.7)
 	if escolhida and b.dono == JOGADOR and b.reuniao and b.f.treina:
@@ -269,6 +289,13 @@ func _desenhar_construcao(f: Figura, dt: float) -> void:
 		efeitos.feixe(r, r + Vector3(0, 1.8, 0), 0.06, Color(0.9, 1, 0.9))
 		efeitos.marca(r + Vector3(0, 1.8, 0), 0.32, Efeitos.CACO, Color(0.3, 0.6, 1), Efeitos.DE_FRENTE, 0.0)
 		efeitos.feixe(p + Vector3(0, 0.4, 0), r + Vector3(0, 0.4, 0), 0.07, Color(0.35, 1, 0.4, 0.35))
+
+
+## Círculo de quem está na seleção ou sob o ponteiro.
+func _marcar_construcao(b: Construcao, p: Vector3) -> void:
+	var escolhida := b.id in selecao
+	if escolhida or sobre == b.id:
+		efeitos.marca(p + Vector3(0, 0.2, 0), b.f.raio * 1.38, Efeitos.SELECAO, Color(Color(0.35, 1, 0.4) if b.dono == JOGADOR else Color(1, 0.3, 0.22), 1.0 if escolhida else 0.55))
 
 
 func _barra_de_vida(u: Unidade, p: Vector3, largo: float) -> float:
@@ -298,6 +325,10 @@ func _desenhar_projeteis(dt: float, parte: float) -> void:
 		var a := atan2(p.tx - p.x0, p.tz - p.z0)
 		var atras := Vector3(sin(a), 0, cos(a))
 		var no: MeshInstance3D = _projeteis[p]
+		if not nevoa.ve_ponto(p.x, p.z):
+			if no:
+				no.hide()
+			continue
 		if no:
 			no.position = pos
 			no.rotation.y = efeitos.agora * 6.0 if p.tipo in ["rock", "bomb"] else a
@@ -319,6 +350,9 @@ func _desenhar_projeteis(dt: float, parte: float) -> void:
 func _desenhar_itens() -> void:
 	for i: Simulacao.ItemNoChao in _itens:
 		var p: Vector3 = _itens[i].position
+		_itens[i].visible = nevoa.ve_ponto(i.x, i.z)
+		if not _itens[i].visible:
+			continue
 		efeitos.marca(p + Vector3(0, 0.1, 0), 0.9 + sin(efeitos.agora * 3.0 + i.id) * 0.1, Efeitos.CLARAO, COR_DO_NEUTRO, Efeitos.NO_CHAO, 0.8)
 		if i == item_sobre:
 			efeitos.marca(p + Vector3(0, 0.12, 0), 0.8, Efeitos.SELECAO, COR_DO_NEUTRO)
@@ -327,6 +361,7 @@ func _desenhar_itens() -> void:
 func _desenhar_corpos(dt: float) -> void:
 	for f in _corpos:
 		f.morta += dt
+		f.no.visible = nevoa.ve_ponto(f.u.x, f.u.z)
 		if f.morta < 1.0:
 			f.no.set_instance_shader_parameter("estado", Vector3(f.u.f.estilo, 0.0, minf(1.0, f.morta / 0.75)))
 		if f.u.f.voa: # despenca
@@ -362,6 +397,7 @@ func _por_construcao(f: Figura) -> void:
 	var b := f.u as Construcao
 	if f.no:
 		f.no.queue_free()
+	f.mudou = false
 	f.modelo = modelo_de(b)
 	f.no = Modelos.criar(f.modelo, Vector3(b.x, mapa.assento(b.x, b.z, b.f.raio), b.z), 0.0, cor(b.dono))
 	f.altura = f.no.mesh.get_aabb().end.y
@@ -387,7 +423,10 @@ func _por_construcao(f: Figura) -> void:
 func _terminou(b: Construcao) -> void:
 	for f: Figura in figuras.values():
 		if f.u == b or (f.u.f.predio and f.u.dono == b.dono and f.modelo != modelo_de(f.u)):
-			_por_construcao(f)
+			if nevoa.ve(f.u):
+				_por_construcao(f)
+			else:
+				f.mudou = true
 	var p := no_solo(b.x, b.z)
 	efeitos.fumaca(p + Vector3(0, 0.2, 0), 8, Color(0.6, 0.55, 0.45), 1.5)
 	for i in 18:
@@ -426,6 +465,9 @@ func _morreu(u: Unidade) -> void:
 	selecao.erase(u.id)
 	if sobre == u.id:
 		sobre = 0
+	if not nevoa.ve(u) and (u.f.predio or u.f.invocada):
+		f.no.queue_free()
+		return
 	if u.f.predio:
 		efeitos.desabou(f.no.position, u.f.raio)
 		f.rotulo.hide()
@@ -496,6 +538,8 @@ func _usou_item(h: Heroi, tipo: String) -> void:
 
 ## Palavra que sobe de uma tropa e some.
 func _letreiro(u: Unidade, texto: String, c: Color) -> void:
+	if not nevoa.ve(u):
+		return
 	var r := Label3D.new()
 	r.text = texto
 	r.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -553,7 +597,7 @@ func _usou(u: Heroi, habilidade: String, de: Vector2, x: float, z: float, alvo: 
 		"bash", "vcharge":
 			efeitos.rastro(no_solo(de.x, de.y), p, Color(1, 0.85, 0.4) if habilidade == "bash" else Color(0.7, 1, 0.85))
 			efeitos.pancada(_peito(alvo))
-			camera.tremer(aqui, 0.3)
+			_tremer(aqui, 0.3)
 		"cry":
 			efeitos.onda(p, 8.0, Color(1, 0.8, 0.35))
 			for e in sim.perto(u.x, u.z, 8.0):
@@ -561,19 +605,19 @@ func _usou(u: Heroi, habilidade: String, de: Vector2, x: float, z: float, alvo: 
 					efeitos.cura(no_solo(e.x, e.z))
 		"stomp":
 			efeitos.tremor(p, 4.5)
-			camera.tremer(aqui, 0.8)
+			_tremer(aqui, 0.8)
 		"fury":
 			efeitos.onda(p, 3.0, Color(1, 0.3, 0.1))
-			camera.tremer(aqui, 0.5)
+			_tremer(aqui, 0.5)
 		"drain":
 			efeitos.dreno(_peito(alvo), _peito(u))
 			efeitos.cura(p)
 		"portal":
 			efeitos.explosao(onde, 3.0)
-			camera.tremer(Vector2(x, z), 1.0)
+			_tremer(Vector2(x, z), 1.0)
 		"eclipse":
 			efeitos.eclipse(p, 11.0)
-			camera.tremer(aqui, 0.6)
+			_tremer(aqui, 0.6)
 		"nova": efeitos.onda(onde, 3.6, Color(0.55, 0.8, 1))
 		"blink":
 			efeitos.onda(no_solo(de.x, de.y), 1.4, Color(0.75, 0.55, 1))
@@ -581,7 +625,7 @@ func _usou(u: Heroi, habilidade: String, de: Vector2, x: float, z: float, alvo: 
 		"vorder": efeitos.onda(p, 10.0, Color(0.4, 1, 0.7))
 		"vkeg":
 			efeitos.explosao(onde, 3.4)
-			camera.tremer(Vector2(x, z), 0.6)
+			_tremer(Vector2(x, z), 0.6)
 
 
 ## A estrela que chega ao chão ou uma das balas do bombardeio.
@@ -589,10 +633,10 @@ func _explodiu(q: Simulacao.Zona, x: float, z: float) -> void:
 	if q.habilidade == "starfall":
 		efeitos.explosao(no_solo(x, z), q.raio)
 		efeitos.onda(no_solo(x, z), q.raio, Color(0.8, 0.65, 1))
-		camera.tremer(Vector2(x, z), 1.4)
+		_tremer(Vector2(x, z), 1.4)
 	else:
 		efeitos.explosao(no_solo(x, z), 1.8)
-		camera.tremer(Vector2(x, z), 0.3)
+		_tremer(Vector2(x, z), 0.3)
 
 
 ## O morto que virou esqueleto some do chão; os demônios chegam por um portal.
@@ -615,6 +659,11 @@ func _invocou(_u: Unidade, quem: Unidade, cadaver: int) -> void:
 			return
 
 
+func _tremer(p: Vector2, forca: float) -> void:
+	if nevoa.ve_ponto(p.x, p.y):
+		camera.tremer(p, forca)
+
+
 # ---- consultas da interface ----
 
 ## Tropa ou construção sob um ponto da tela, ou nula: a mais próxima da câmera entre as que o raio
@@ -626,7 +675,7 @@ func apontar(tela: Vector2) -> Unidade:
 	var menor := INF
 	for f: Figura in figuras.values():
 		var d := INF
-		if f.u.escondida:
+		if f.u.escondida or not nevoa.mostra(f.u):
 			continue
 		if f.u.f.predio:
 			d = _distancia_da_caixa(o, fim, f.no.position, f.u.f.raio * 0.85, f.altura * 0.85)
@@ -645,6 +694,8 @@ func apontar_item(tela: Vector2) -> Simulacao.ItemNoChao:
 	var o := camera.project_ray_origin(tela)
 	var fim := o + camera.project_ray_normal(tela) * 120.0
 	for i: Simulacao.ItemNoChao in _itens:
+		if not nevoa.ve_ponto(i.x, i.z):
+			continue
 		var p: Vector3 = _itens[i].position + BOLSA
 		if Geometry3D.get_closest_point_to_segment(p, o, fim).distance_to(p) < 0.75:
 			return i
@@ -655,7 +706,7 @@ func apontar_mina(tela: Vector2) -> Mina:
 	var o := camera.project_ray_origin(tela)
 	var fim := o + camera.project_ray_normal(tela) * 120.0
 	for m: Mina in sim.minas.values():
-		if _distancia_da_caixa(o, fim, no_solo(m.x, m.z), 1.8, 2.4) < INF:
+		if nevoa.conhece_mina(m) and _distancia_da_caixa(o, fim, no_solo(m.x, m.z), 1.8, 2.4) < INF:
 			return m
 	return null
 

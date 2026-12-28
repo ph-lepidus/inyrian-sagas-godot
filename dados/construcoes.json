@@ -16,6 +16,7 @@
    "treina": [
     "h_worker"
    ],
+   "visao": 13,
    "dano": [
     22,
     28
@@ -39,6 +40,7 @@
    "nivel": 1,
    "requer": [],
    "treina": [],
+   "visao": 8,
    "dano": [
     0,
     0
@@ -69,6 +71,7 @@
     "h_vityaz",
     "h_porok"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -95,6 +98,7 @@
     "H_radomir",
     "H_miroslava"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -120,6 +124,7 @@
     "b_h_barr"
    ],
    "treina": [],
+   "visao": 8,
    "dano": [
     0,
     0
@@ -145,6 +150,7 @@
     "b_h_barr"
    ],
    "treina": [],
+   "visao": 11,
    "dano": [
     26,
     34
@@ -173,6 +179,7 @@
     "h_volkhv",
     "h_vedun"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -201,6 +208,7 @@
     "w_axe",
     "w_gun"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -229,6 +237,7 @@
     "l_scout",
     "l_witch"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -254,6 +263,7 @@
    "treina": [
     "a_worker"
    ],
+   "visao": 13,
    "dano": [
     22,
     28
@@ -277,6 +287,7 @@
    "nivel": 1,
    "requer": [],
    "treina": [],
+   "visao": 8,
    "dano": [
     0,
     0
@@ -307,6 +318,7 @@
     "a_elk",
     "a_serpe"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -333,6 +345,7 @@
     "H_naevys",
     "H_ildrath"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -358,6 +371,7 @@
     "b_a_barr"
    ],
    "treina": [],
+   "visao": 8,
    "dano": [
     0,
     0
@@ -383,6 +397,7 @@
     "b_a_barr"
    ],
    "treina": [],
+   "visao": 11,
    "dano": [
     30,
     38
@@ -411,6 +426,7 @@
     "a_mage",
     "a_priest"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -439,6 +455,7 @@
     "g_raider",
     "g_bomber"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -467,6 +484,7 @@
     "n_necro",
     "n_knight"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -492,6 +510,7 @@
    "treina": [
     "o_worker"
    ],
+   "visao": 13,
    "dano": [
     22,
     28
@@ -515,6 +534,7 @@
    "nivel": 1,
    "requer": [],
    "treina": [],
+   "visao": 8,
    "dano": [
     0,
     0
@@ -545,6 +565,7 @@
     "o_boar",
     "o_cata"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -571,6 +592,7 @@
     "H_grukh",
     "H_zharka"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -596,6 +618,7 @@
     "b_o_barr"
    ],
    "treina": [],
+   "visao": 8,
    "dano": [
     0,
     0
@@ -621,6 +644,7 @@
     "b_o_barr"
    ],
    "treina": [],
+   "visao": 11,
    "dano": [
     26,
     34
@@ -649,6 +673,7 @@
     "o_warlock",
     "o_shaman"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -677,6 +702,7 @@
     "t_spear",
     "t_healer"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -705,6 +731,7 @@
     "y_hill",
     "y_war"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -730,6 +757,7 @@
    "treina": [
     "v_worker"
    ],
+   "visao": 13,
    "dano": [
     22,
     28
@@ -753,6 +781,7 @@
    "nivel": 1,
    "requer": [],
    "treina": [],
+   "visao": 8,
    "dano": [
     0,
     0
@@ -783,6 +812,7 @@
     "v_strad",
     "v_carab"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -809,6 +839,7 @@
     "H_ludmila",
     "H_dmitar"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -834,6 +865,7 @@
     "b_v_barr"
    ],
    "treina": [],
+   "visao": 8,
    "dano": [
     0,
     0
@@ -859,6 +891,7 @@
     "b_v_barr"
    ],
    "treina": [],
+   "visao": 11,
    "dano": [
     40,
     52
@@ -887,6 +920,7 @@
     "v_alch",
     "v_surg"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -916,6 +950,7 @@
     "v_cannon",
     "v_organ"
    ],
+   "visao": 9,
    "dano": [
     0,
     0
@@ -944,6 +979,7 @@
     "v_duel",
     "v_guard"
    ],
+   "visao": 9,
    "dano": [
     0,
     0

@@ -6,7 +6,7 @@ signal fechou
 signal pediu_menu
 signal pediu_tela_cheia
 
-const AJUDA := ["SELECIONAR", "BOTAO_DIREITO", "TECLAS", "FILA", "GRUPOS", "HEROIS", "CRIATURAS", "CAMERA", "BASE"]
+const AJUDA := ["SELECIONAR", "BOTAO_DIREITO", "TECLAS", "FILA", "GRUPOS", "HEROIS", "CRIATURAS", "NEVOA", "CAMERA", "BASE"]
 
 var _ao_voltar := Callable() ## O que Esc faz, ou vazio se não há para onde voltar.
 
@@ -34,7 +34,7 @@ func ajuda(volta := fechar) -> void:
 		_celula("AJUDA_" + a, Color(0.95, 0.8, 0.45))
 		var r := _celula("AJUDA_%s_D" % a, Color(0.88, 0.9, 0.94))
 		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		r.custom_minimum_size.x = 600
+		r.custom_minimum_size.x = 700
 	_botao("VOLTAR", volta)
 
 

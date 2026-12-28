@@ -10,17 +10,18 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 4. **Partida completa:** IA inimiga, vitória e derrota (aprovada)
 5. **Os quatro povos:** Dorchaion, Nogoons e Velachia, ainda sem heróis (aprovada)
 6. **Heróis e altar:** dois heróis por povo, com experiência, níveis e habilidades (aprovada)
-7. **Criaturas neutras e itens:** acampamentos pelo mapa e uma bolsa para cada herói (esta etapa)
+7. **Criaturas neutras e itens:** acampamentos pelo mapa e uma bolsa para cada herói (aprovada)
+8. **Névoa de guerra:** só aparece o que as suas tropas e construções veem (esta etapa)
 
-## O que há na etapa 7
+## O que há na etapa 8
 
-- Acampamentos de criaturas neutras pelo mapa, dos lobos à Serpente do Gelo Antigo. Elas só brigam se forem atacadas, e voltam para casa se a briga se afasta.
-- As criaturas dão ouro e experiência. O acampamento vencido deixa um item, melhor quanto mais forte ele era.
-- São nove itens: três de usar (poções e pergaminho) e seis que valem enquanto estão na bolsa. Cada herói leva até seis e continua com eles depois de renascer.
-- A bolsa aparece no painel do herói só quando há algum item. No minimapa, cada acampamento é um ponto: quanto mais vermelho, mais forte.
-- A IA também caça criaturas, recolhe itens e usa as poções.
-- O **modo de teste** ganhou um botão que solta um item perto da base, um diferente a cada vez.
-- Ficam para depois: névoa de guerra, sons e salvar a partida.
+- O mapa começa escuro. Onde já se passou, o terreno e as construções inimigas continuam na tela, apagados; as tropas inimigas, os itens e os efeitos só aparecem à vista.
+- Heróis e quem voa enxergam um pouco mais longe. À noite todos enxergam menos, exceto Dorchaion.
+- O minimapa tem a mesma névoa e só mostra minas e acampamentos já encontrados.
+- Não dá para mirar no que não se vê, nem construir onde nunca se passou.
+- A IA não depende da névoa, como no jogo web: ela sabe onde fica a sua base.
+- O **modo de teste** ganhou um botão que liga e desliga a névoa.
+- Ficam para depois: sons e salvar a partida.
 
 ## Controles
 
@@ -73,9 +74,9 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 ## Pastas
 
 - `scripts/`: o código. `gerador_mapa.gd` faz as contas do mapa e `mapa.gd` monta a cena.
-- `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia e do fim da partida; `ia.gd`, do inimigo.
+- `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia e do fim da partida; `ia.gd`, do inimigo. A névoa, em `scripts/nevoa.gd`, só muda o que o jogador vê.
 - `dados/`: os números das tropas, construções, habilidades e itens, copiados do jogo web pela mesma ferramenta que gera os modelos.
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.
 - `modelos/`, `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
 - `textos/textos.csv`: todos os textos, nos três idiomas.
-- `testes/`: comparação dos mapas, das lutas, da economia e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), controles simulados, fotos da cena e vitórias por povo em partidas da IA (`equilibrio.gd`). O modo de usar está no começo de cada arquivo.
+- `testes/`: comparação dos mapas, das lutas, da economia, da névoa e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), controles simulados, fotos da cena e vitórias por povo em partidas da IA (`equilibrio.gd`). O modo de usar está no começo de cada arquivo.

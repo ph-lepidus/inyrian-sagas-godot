@@ -1,7 +1,7 @@
 'use strict';
 /* Joga no jogo web partidas inteiras entre os quatro povos, os dois lados pela IA, e guarda o que
    aconteceu em testes/partidas_web.json, para testes/comparar_partidas.gd conferir com a daqui.
-   Sem névoa, que a versão em Godot ainda não tem.
+   Sem névoa, que só interessa à tela.
    Uso: node ferramentas/exportar_partidas.js [pasta do jogo web] */
 const fs = require('fs'), path = require('path'), { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 const MINUTOS = 40, PARTIDAS = [[42, [0, 0]], [7, [1, 1]], [1234, [2, 2]], [5, [2, 0]], [99, [2, 1]], [31, [1, 0]], [64, [2, 2]], [88, [1, 1]], [17, [1, 2]], [23, [0, 1]],

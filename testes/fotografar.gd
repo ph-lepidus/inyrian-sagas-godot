@@ -3,7 +3,8 @@ extends SceneTree
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma] [povos]
 ## "povos" são duas letras, a do jogador e a do rival: h, a, o ou v.
 ## Vistas: menu, inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, ajuda, vitoria,
-## derrota, altar, heroi, aprender, mira, fera0 a fera4 (um acampamento de cada tipo), caca, itens, longe, bolsa, e uma por habilidade: usa_ e o nome dela.
+## derrota, altar, heroi, aprender, mira, fera0 a fera4 (um acampamento de cada tipo), caca, itens, longe, bolsa,
+## nevoa (o começo), nevoa_rival (tropas à beira da base rival, que já foi vista), nevoa_noite, e uma por habilidade: usa_ e o nome dela.
 
 const Lugares := preload("lugares.gd")
 
@@ -41,6 +42,9 @@ func _rodar() -> void:
 		for v in vistas:
 			jogo.gerar(semente, v != "menu") # cada vista parte da mesma situação
 			await _pronto()
+			if not v.begins_with("nevoa") and v != "menu": # as outras vistas mostram o mapa inteiro
+				jogo.tropas.nevoa.ativa = false
+				jogo.ceu.fundo_preto = false
 			await _vista(v)
 			jogo.camera.dist = jogo.camera.alvo_dist
 			await process_frame
@@ -70,6 +74,11 @@ func _vista(v: String) -> void:
 	jogo.ceu.tempo = 480.0 * 0.65 if v == "noite" else 0.0
 	tropas.nomes_visiveis = v == "vila"
 	jogo.camera.alvo_dist = {inicio = 22.0, luta = 24.0, erguer = 24.0, ataque = 26.0}.get(v, 30.0)
+	if v == "nevoa":
+		_andar(4.0)
+		await create_timer(1.0).timeout
+		jogo.camera.pular(cenario.base + Vector2(0, 1))
+		return
 	if v != "inicio":
 		_povoar()
 		_andar(15.0)
@@ -86,6 +95,22 @@ func _vista(v: String) -> void:
 		await create_timer(0.5).timeout
 		return
 	match v:
+		"nevoa_rival", "nevoa_noite":
+			if v == "nevoa_noite":
+				s.tempo = 480.0 * 0.65
+				jogo.ceu.tempo = s.tempo
+			var ela := s.construcoes(Tropas.RIVAL, "hall")[0]
+			var quem := s.criar(povo + "_worker", Tropas.JOGADOR, ela.x, ela.z + 6.0) # vê a base inteira e volta
+			tropas.nevoa.atualizar(s)
+			s.unidades.erase(quem.id)
+			tropas.figuras[quem.id].no.queue_free()
+			tropas.figuras.erase(quem.id)
+			for i in 6:
+				s.criar(povo + "_" + {h = "druz", a = "blade", o = "grunt", v = "pike"}[povo], Tropas.JOGADOR, ela.x - 5.0 + i * 2.0, ela.z + 14.0)
+			for i in 3:
+				await create_timer(0.3).timeout
+			jogo.camera.alvo_dist = 34.0
+			jogo.camera.pular(Vector2(ela.x, ela.z + 7.0))
 		"caca": # um herói e reforços contra o acampamento das expansões
 			var h := _heroi("", 3)
 			cenario.reforcar()

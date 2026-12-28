@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 7: neutral creatures and items,Protótipo · Etapa 7: criaturas neutras e itens,Prototipo · Etapa 7: criaturas neutrales y objetos
+ETAPA,Prototype · Stage 8: fog of war,Protótipo · Etapa 8: névoa de guerra,Prototipo · Etapa 8: niebla de guerra
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -576,3 +576,6 @@ CAIR_ITEM,Drop an item,Cair um item,Soltar un objeto
 CAIR_ITEM_DICA,"Test button: an item falls in front of your base, a different one each time.","Botão de teste: um item cai na frente da sua base, um diferente a cada vez.","Botón de prueba: un objeto cae frente a tu base, uno distinto cada vez."
 AJUDA_CRIATURAS,Creatures,Criaturas,Criaturas
 AJUDA_CRIATURAS_D,"Their camps are the dots on the minimap, stronger as they turn red. They only fight if attacked, and give gold, experience and items. Right-click an item with a hero to take it.","Os acampamentos são os pontos do minimapa, mais fortes quanto mais vermelhos. Só brigam se atacadas e dão ouro, experiência e itens. Com um herói, clique com o botão direito no item para pegá-lo.","Sus campamentos son los puntos del minimapa, más fuertes cuanto más rojos. Solo luchan si las atacan y dan oro, experiencia y objetos. Con un héroe, haz clic derecho en el objeto para recogerlo."
+NEVOA,Fog of war,Névoa de guerra,Niebla de guerra
+AJUDA_NEVOA,Fog of war,Névoa,Niebla
+AJUDA_NEVOA_D,"You only see enemies near your troops and buildings. At night they see less far, except the Dorchaion.","Você só vê o inimigo perto das suas tropas e construções. À noite elas enxergam menos longe, exceto as de Dorchaion.","Solo ves al enemigo cerca de tus tropas y edificios. De noche ven menos lejos, excepto los de Dorchaion."

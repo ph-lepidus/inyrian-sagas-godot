@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled;
 #include "comum.gdshaderinc"
+#include "nevoa.gdshaderinc"
 
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec3 cores[7]; // grama 1, grama 2, estrada, rocha, praia, chão de floresta, neve
@@ -33,6 +34,7 @@ void fragment() {
 	float neve = smoothstep(3.2, 5.2, mundo.y + (b.g - 0.5) * 2.0) * smoothstep(0.5, 0.75, n.y);
 	g = mix(g, linear(cores[6]) * (0.8 + 0.3 * c.g), neve);
 
+	g = sob_nevoa(g, a_vista(mundo.xz));
 	n = normalize(n + vec3(b.r - 0.5, 0.0, b.g - 0.5) * 0.28 + vec3(c.g - 0.5, 0.0, c.b - 0.5) * 0.25);
 	NORMAL = (VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	ALBEDO = saida(g, OUTPUT_IS_SRGB);

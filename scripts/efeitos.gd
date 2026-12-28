@@ -17,6 +17,7 @@ const COR_MAGIA := {star = Color(0.65, 0.6, 1.0), ice = Color(0.5, 0.82, 1.0), w
 const TAMANHO_MAGIA := {star = 0.42, ice = 0.42, wisp = 0.4, moon = 0.75, fire = 0.45, skull = 0.45, marrow = 0.3, umbral = 0.7}
 const DURACAO_DO_RAIO := 0.32
 
+var nevoa: Nevoa ## Nenhuma partícula nasce onde o jogador não vê.
 var agora := 0.0
 var _particulas: MultiMesh
 var _marcas: MultiMesh
@@ -121,8 +122,10 @@ func barra(p: Vector3, largura: float, altura: float, parte: float, cor: Color) 
 
 # ---- partículas ----
 
-## o: vel, peso, fim (tamanho final), giro, alfa, soma, orienta.
+## o: vel, peso, fim (tamanho final), giro, alfa, soma, orienta; sempre, para nascer também sob a névoa.
 func particula(p: Vector3, forma: int, tam: float, duracao: float, cor: Color, o := {}) -> void:
+	if nevoa and not nevoa.ve_ponto(p.x, p.z) and not o.has("sempre"):
+		return
 	var fim: float = o.get("fim", tam * 0.3 if forma in [BRILHO, ESTRELA, CACO] else tam)
 	cor.a = o.get("alfa", 1.0)
 	_escrever(_particulas, _prox, p, o.get("vel", Vector3.ZERO), Vector3(o.get("peso", 0.0), tam, fim), Vector3(duracao, agora, o.get("giro", 0.0)), cor, Color(forma, o.get("soma", 1.0), o.get("orienta", DE_FRENTE), randf()))
@@ -179,6 +182,8 @@ func hipnose(p: Vector3) -> void:
 
 ## Relâmpago quebrado entre dois pontos.
 func raio(de: Vector3, ate: Vector3, c: Color) -> void:
+	if nevoa and not nevoa.ve_ponto(ate.x, ate.z):
+		return
 	var antes := de
 	for i in range(1, 7):
 		var q := de.lerp(ate, i / 6.0)
@@ -268,8 +273,8 @@ func desabou(p: Vector3, r: float) -> void:
 ## Sinal no chão de que a ordem foi dada.
 func ordem(p: Vector3, cor: Color) -> void:
 	p.y += 0.12
-	particula(p, ONDA, 0.95, 0.5, cor, {fim = 0.15, orienta = NO_CHAO})
-	particula(p, CLARAO, 0.5, 0.5, cor, {fim = 0.1, orienta = NO_CHAO})
+	particula(p, ONDA, 0.95, 0.5, cor, {fim = 0.15, orienta = NO_CHAO, sempre = true})
+	particula(p, CLARAO, 0.5, 0.5, cor, {fim = 0.1, orienta = NO_CHAO, sempre = true})
 
 
 # ---- heróis ----

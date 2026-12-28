@@ -3,6 +3,7 @@ class_name Modelos
 
 const MATERIAL := preload("res://materiais/modelo.tres")
 static var _em_obra: ShaderMaterial
+static var _sem_nevoa: ShaderMaterial
 static var _malhas := {}
 
 
@@ -36,3 +37,11 @@ static func em_obra() -> ShaderMaterial:
 		_em_obra = ShaderMaterial.new()
 		_em_obra.shader = preload("res://shaders/modelo_em_obra.gdshader")
 	return _em_obra
+
+
+## Material que a névoa de guerra não escurece.
+static func sem_nevoa() -> ShaderMaterial:
+	if not _sem_nevoa:
+		_sem_nevoa = MATERIAL.duplicate()
+		_sem_nevoa.set_shader_parameter("sem_nevoa", true)
+	return _sem_nevoa

@@ -48,6 +48,7 @@ var papel: String ## hall, house, barr, altar, forge, tower, magic, ally1 ou all
 var lado: int ## Casas que a construção ocupa, de cada lado.
 var requer: Array ## Construções que precisam existir antes.
 var treina: Array ## Tropas que saem dela.
+var visao: float ## Até onde a construção enxerga, em casas.
 
 static var _todas := {}
 static var _dano := {}

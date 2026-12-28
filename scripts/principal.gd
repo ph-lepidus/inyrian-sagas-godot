@@ -43,6 +43,9 @@ func _ready() -> void:
 	%Experiencia.pressed.connect(cenario.dar_experiencia)
 	%Item.pressed.connect(cenario.dar_item)
 	%Ataque.pressed.connect(cenario.atacar)
+	%Nevoa.toggled.connect(func(v: bool) -> void:
+		tropas.nevoa.ativa = v
+		ceu.fundo_preto = v)
 	%Nomes.toggled.connect(func(v: bool) -> void: tropas.nomes_visiveis = v)
 	%Ociosos.pressed.connect(comando.proximo_ocioso)
 	randomize()
@@ -112,7 +115,8 @@ func _exit_tree() -> void:
 func _montar(partida: Partida) -> void:
 	_dados = partida.mapa
 	_vestir()
-	tropas.comecar(partida)
+	tropas.comecar(partida, jogando and (%Nevoa.button_pressed or not Preferencias.ler("teste")))
+	ceu.fundo_preto = tropas.nevoa.ativa
 	if jogando:
 		cenario.comecar(Preferencias.ler("dificuldade"))
 		tropas.sim.terminou.connect(_terminou)
@@ -180,6 +184,7 @@ func _parar() -> void:
 func _retomar() -> void:
 	tropas.velocidade = Preferencias.ritmo() if jogando else 1.0
 	camera.ativa = jogando
+	ceu.ritmo = tropas.velocidade
 	ceu.set_process(true)
 
 
