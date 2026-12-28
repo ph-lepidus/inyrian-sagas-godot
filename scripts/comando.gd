@@ -288,6 +288,29 @@ func preparar_obra(tipo: String) -> void:
 	modo = "erguer"
 
 
+## Usa um item da bolsa do herói ativo.
+func usar_item(vaga: int) -> void:
+	var h := heroi()
+	if h:
+		tropas.sim.usar_item(h, vaga)
+
+
+## Item caído sob um ponto da tela. Com um herói na seleção, ele vence a tropa ou construção que o cobre.
+func _item_em(p: Vector2, u: Unidade) -> Simulacao.ItemNoChao:
+	return tropas.apontar_item(p) if not u or (heroi() and u.dono == Tropas.JOGADOR) else null
+
+
+## O herói vai buscar o item; as outras tropas selecionadas vão junto. Falso se não há herói.
+func _recolher(i: Simulacao.ItemNoChao, na_fila: bool) -> bool:
+	var h := heroi()
+	if not h:
+		return false
+	tropas.sim.ordenar(h, {t = "recolher", id = i.id, x = i.x, z = i.z}, na_fila)
+	tropas.sim.ordenar_grupo(minhas_tropas().filter(func(u: Unidade) -> bool: return u != h), "mover", i.x, i.z, na_fila)
+	_sinal(Vector2(i.x, i.z), AMARELO)
+	return true
+
+
 ## Botão direito: ataca, coleta, conserta, segue ou anda, conforme o que está sob o ponteiro. "e" é
 ## a tropa ou construção apontada. Só com construções selecionadas, marca o ponto de reunião.
 func ordem_automatica(chao: Vector2, e: Unidade, na_fila: bool, mina: Mina = null) -> void:
@@ -463,7 +486,8 @@ func _process(_dt: float) -> void:
 	tropas.todas_as_barras = Input.is_key_pressed(KEY_ALT)
 	var m := get_viewport().get_mouse_position()
 	var u := tropas.apontar(m) if _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
-	tropas.sobre = u.id if u else 0
+	tropas.item_sobre = _item_em(m, u) if modo == "" and _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
+	tropas.sobre = u.id if u and not tropas.item_sobre else 0
 	tropas.mina_sobre = tropas.apontar_mina(m) if not u and modo != "erguer" and _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
 	_mostrar_obra(camera.no_relevo(m) if modo == "erguer" and get_viewport().gui_get_hovered_control() == null else Vector2.INF)
 	_marcar_obras_pedidas()
@@ -578,6 +602,9 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _direito(p: Vector2, na_fila: bool) -> void:
 	var u := tropas.apontar(p)
+	var i := _item_em(p, u)
+	if i and _recolher(i, na_fila):
+		return
 	ordem_automatica(camera.no_relevo(p), u, na_fila, null if u else tropas.apontar_mina(p))
 
 
@@ -589,6 +616,9 @@ func _tecla(e: InputEventKey) -> void:
 			guardar_grupo(n)
 		else:
 			chamar_grupo(n)
+		return
+	if e.physical_keycode >= KEY_KP_1 and e.physical_keycode < KEY_KP_1 + Item.VAGAS:
+		usar_item(e.physical_keycode - KEY_KP_1)
 		return
 	if e.physical_keycode == KEY_QUOTELEFT:
 		todo_o_exercito()

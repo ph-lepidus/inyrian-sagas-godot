@@ -11,6 +11,8 @@ const COR_REPETIDA := {h = Vector3(0.8, 0.09, 0.1), a = Vector3(0.8, 0.09, 0.1),
 const COR_DA_MAGIA := {h = Color(0.6, 0.8, 1), a = Color(0.7, 0.6, 1), o = Color(1, 0.4, 0.15), v = Color(0.5, 1, 0.7)}
 const COM_MODELO := {arrow = "p_arrow", rock = "p_rock", spear = "p_spear", bomb = "p_bomb", ball = "p_ball"} ## Projéteis que são objetos.
 const COR_DA_ZONA := {alch = Color(0.5, 1, 0.3), blizzard = Color(0.6, 0.85, 1), embers = Color(1, 0.45, 0.1), volley = Color(0.7, 0.7, 1), starfall = Color(0.8, 0.6, 1), vsmoke = Color(0.6, 0.65, 0.62), vbomb = Color(1, 0.6, 0.2)}
+const COR_DO_NEUTRO := Color(1, 0.85, 0.3)
+const BOLSA := Vector3(0, 0.5, 0) ## Do chão ao meio de um item caído.
 const TAMANHO_DO_HEROI := 1.05
 const TEMPO_CORPO := 24.0 ## Segundos até o corpo começar a afundar.
 
@@ -38,6 +40,7 @@ var selecao: Array[int] = [] ## Quem ganha círculo e barra. Escrito pelo Comand
 var sobre := 0 ## Tropa ou construção sob o ponteiro.
 var mina_escolhida: Mina
 var mina_sobre: Mina
+var item_sobre: Simulacao.ItemNoChao
 var nomes_visiveis := false:
 	set(v):
 		nomes_visiveis = v
@@ -48,6 +51,8 @@ var todas_as_barras := false
 var velocidade := 1.0 ## Do jogo; 0 é pausa.
 var ms_passo := 0.0 ## Tempo médio de um passo da simulação, em milissegundos.
 var _corpos: Array[Figura] = []
+var _itens := {} ## ItemNoChao -> MeshInstance3D
+var _nome_do_item: Label3D
 var _projeteis := {} ## Projetil -> MeshInstance3D, ou null se for só brilho.
 var _sobra := 0.0
 
@@ -64,6 +69,10 @@ func comecar(partida: Partida) -> void:
 	sobre = 0
 	mina_escolhida = null
 	mina_sobre = null
+	item_sobre = null
+	_itens.clear()
+	_nome_do_item = _novo_rotulo()
+	add_child(_nome_do_item)
 	_sobra = 0.0
 	efeitos.limpar()
 	if sim:
@@ -83,6 +92,9 @@ func comecar(partida: Partida) -> void:
 	sim.chegou.connect(func(h: Heroi) -> void: efeitos.nivel(no_solo(h.x, h.z)))
 	sim.invocou.connect(_invocou)
 	sim.saqueou.connect(_saqueou)
+	sim.caiu_item.connect(_caiu_item)
+	sim.recolheu.connect(_recolheu)
+	sim.usou_item.connect(_usou_item)
 	sim.terminou_construcao.connect(_terminou)
 	sim.obra_comecou.connect(func(b: Construcao) -> void: efeitos.fumaca(no_solo(b.x, b.z), 10, Color(0.55, 0.47, 0.36), 1.4))
 	sim.trabalhou.connect(_trabalhou)
@@ -91,6 +103,10 @@ func comecar(partida: Partida) -> void:
 	sim.mina_acabou.connect(_mina_acabou)
 	for u: Unidade in sim.unidades.values():
 		_nasceu(u)
+	for i in sim.itens: # a luta do menu já chega andando
+		_caiu_item(i)
+	for p in sim.projeteis:
+		_atirou(p)
 
 
 func _exit_tree() -> void:
@@ -100,6 +116,8 @@ func _exit_tree() -> void:
 
 ## Cor do time: a do povo ou, se os dois lados são do mesmo, outra para o rival.
 func cor(dono: int) -> Vector3:
+	if dono == Simulacao.NEUTRO:
+		return MapaVisual.COR_NEUTRA
 	var povo := sim.jogadores[dono].povo
 	return COR_REPETIDA[povo] if dono == RIVAL and povo == sim.jogadores[JOGADOR].povo else COR_DO_POVO[povo]
 
@@ -151,6 +169,7 @@ func _process(dt: float) -> void:
 			_: efeitos.chuva(q.habilidade, p, q.raio, dt)
 	_desenhar_projeteis(dt, parte)
 	_desenhar_corpos(dt)
+	_desenhar_itens()
 
 
 func _desenhar(f: Figura, dt: float, parte: float) -> void:
@@ -196,7 +215,7 @@ func _desenhar(f: Figura, dt: float, parte: float) -> void:
 			efeitos.marca(chao + Vector3(0, 0.12, 0), 0.8, Efeitos.CLARAO, Color(1, 0.3, 0.12), Efeitos.NO_CHAO, 1.0)
 	var escolhida := u.id in selecao
 	if escolhida or sobre == u.id:
-		var c := Color(0.35, 1, 0.4) if u.dono == JOGADOR else Color(1, 0.3, 0.22)
+		var c := Color(0.35, 1, 0.4) if u.dono == JOGADOR else COR_DO_NEUTRO if u.dono == Simulacao.NEUTRO else Color(1, 0.3, 0.22)
 		c.a = 1.0 if escolhida else 0.55
 		efeitos.marca(chao + Vector3(0, 0.1, 0), u.f.raio * 1.35 + 0.12, Efeitos.SELECAO, c)
 	if escolhida or sobre == u.id or todas_as_barras or u.vida < u.vida_max - 1.0 or u.f.heroi:
@@ -260,6 +279,8 @@ func _barra_de_vida(u: Unidade, p: Vector3, largo: float) -> float:
 	var c := Color(0.95, 0.2, 0.14)
 	if u.dono == JOGADOR:
 		c = Color(0.25, 0.9, 0.25) if k > 0.6 else Color(0.95, 0.8, 0.15) if k > 0.3 else Color(1, 0.25, 0.15)
+	elif u.dono == Simulacao.NEUTRO:
+		c = Color(0.95, 0.7, 0.25)
 	var alto := 0.072 * maxf(1.0, camera.dist / 24.0)
 	efeitos.barra(p, largo, alto, k, c)
 	return alto
@@ -295,6 +316,19 @@ func _desenhar_projeteis(dt: float, parte: float) -> void:
 			efeitos.marca(pos, tam * 0.5, Efeitos.ESTRELA, Color(1, 1, 1, 0.9), Efeitos.DE_FRENTE, 1.0, efeitos.agora * 5.0)
 			if randf() < dt * 42.0: # rastro igual com qualquer número de quadros por segundo
 				efeitos.particula(pos, Efeitos.BRILHO, tam * 0.6, 0.35, c)
+
+
+## O baú, com um brilho. Sob o ponteiro, mostra o que tem dentro.
+func _desenhar_itens() -> void:
+	for i: Simulacao.ItemNoChao in _itens:
+		var p: Vector3 = _itens[i].position
+		efeitos.marca(p + Vector3(0, 0.1, 0), 0.9 + sin(efeitos.agora * 3.0 + i.id) * 0.1, Efeitos.CLARAO, COR_DO_NEUTRO, Efeitos.NO_CHAO, 0.8)
+		if i == item_sobre:
+			efeitos.marca(p + Vector3(0, 0.12, 0), 0.8, Efeitos.SELECAO, COR_DO_NEUTRO)
+	_nome_do_item.visible = item_sobre != null
+	if item_sobre:
+		_nome_do_item.position = _itens[item_sobre].position + Vector3(0, 1.5, 0)
+		_nome_do_item.text = "%s\n%s" % [tr("ITEM_" + item_sobre.tipo), tr("ITEM_%s_D" % item_sobre.tipo)]
 
 
 func _desenhar_corpos(dt: float) -> void:
@@ -342,18 +376,23 @@ func _por_construcao(f: Figura) -> void:
 		f.no.material_override = Modelos.em_obra()
 		f.no.set_instance_shader_parameter("altura_da_obra", 0.0)
 	add_child(f.no)
-	var r := Label3D.new()
+	var r := _novo_rotulo()
 	r.text = f.modelo # a chave de tradução; o Label3D traduz sozinho
+	r.position.y = f.altura + 0.25
+	r.visible = nomes_visiveis
+	f.no.add_child(r)
+	f.rotulo = r
+
+
+func _novo_rotulo() -> Label3D:
+	var r := Label3D.new()
 	r.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	r.no_depth_test = true
 	r.fixed_size = true
 	r.pixel_size = 0.0011
 	r.font_size = 26
 	r.outline_size = 10
-	r.position.y = f.altura + 0.25
-	r.visible = nomes_visiveis
-	f.no.add_child(r)
-	f.rotulo = r
+	return r
 
 
 ## Obra pronta ou fortaleza que subiu de nível, que muda todas as do mesmo dono.
@@ -435,6 +474,36 @@ func _esquivou(u: Unidade) -> void:
 func _saqueou(u: Unidade, vitima: Unidade, ouro: int) -> void:
 	if u.dono == JOGADOR:
 		_letreiro(vitima, "+%d" % ouro, Color(1, 0.84, 0.35))
+
+
+func _caiu_item(i: Simulacao.ItemNoChao) -> void:
+	var no := Modelos.criar("item", no_solo(i.x, i.z), 0.4, Vector3.ONE)
+	add_child(no)
+	_itens[i] = no
+	efeitos.coluna(no.position, 5.0, COR_DO_NEUTRO)
+
+
+func _recolheu(h: Heroi, i: Simulacao.ItemNoChao) -> void:
+	_itens[i].queue_free()
+	_itens.erase(i)
+	if item_sobre == i:
+		item_sobre = null
+	efeitos.nivel(no_solo(h.x, h.z))
+
+
+func _usou_item(h: Heroi, tipo: String) -> void:
+	var p := no_solo(h.x, h.z)
+	var i := Item.de(tipo)
+	if i.da_mana:
+		efeitos.conjurou(p, Color(0.4, 0.6, 1))
+		efeitos.particula(p + Vector3(0, 0.12, 0), Efeitos.ONDA, 0.3, 0.7, Color(0.4, 0.6, 1), {fim = 1.3, orienta = Efeitos.NO_CHAO})
+	elif not i.cura_em_volta:
+		efeitos.cura(p)
+	else:
+		efeitos.onda(p, Item.RAIO_DA_CURA, Color(0.5, 1, 0.5))
+		for e in sim.perto(h.x, h.z, Item.RAIO_DA_CURA):
+			if e.dono == h.dono and not e.f.predio:
+				efeitos.cura(no_solo(e.x, e.z))
 
 
 ## Palavra que sobe de uma tropa e some.
@@ -582,6 +651,16 @@ func apontar(tela: Vector2) -> Unidade:
 			menor = d
 			melhor = f.u
 	return melhor
+
+
+func apontar_item(tela: Vector2) -> Simulacao.ItemNoChao:
+	var o := camera.project_ray_origin(tela)
+	var fim := o + camera.project_ray_normal(tela) * 120.0
+	for i: Simulacao.ItemNoChao in _itens:
+		var p: Vector3 = _itens[i].position + BOLSA
+		if Geometry3D.get_closest_point_to_segment(p, o, fim).distance_to(p) < 0.75:
+			return i
+	return null
 
 
 func apontar_mina(tela: Vector2) -> Mina:

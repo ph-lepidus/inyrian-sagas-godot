@@ -3,7 +3,7 @@ extends SceneTree
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma] [povos]
 ## "povos" são duas letras, a do jogador e a do rival: h, a, o ou v.
 ## Vistas: menu, inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, ajuda, vitoria,
-## derrota, altar, heroi, aprender, mira, e uma por habilidade: usa_ e o nome dela.
+## derrota, altar, heroi, aprender, mira, fera0 a fera4 (um acampamento de cada tipo), caca, itens, bolsa, e uma por habilidade: usa_ e o nome dela.
 
 const Lugares := preload("lugares.gd")
 
@@ -78,7 +78,42 @@ func _vista(v: String) -> void:
 	if v.begins_with("usa_"):
 		await _usar(v.trim_prefix("usa_"))
 		return
+	if v.begins_with("fera"): # uma criatura escolhida
+		var a: Simulacao.Acampamento = s.acampamentos.filter(func(q: Simulacao.Acampamento) -> bool: return q.tipo == int(v[4]))[0]
+		jogo.camera.alvo_dist = 18.0
+		jogo.camera.pular(Vector2(a.x, a.z))
+		comando.selecionar([s.perto(a.x, a.z, 6.0).filter(func(u: Unidade) -> bool: return u.dono == Simulacao.NEUTRO)[0].id])
+		await create_timer(0.5).timeout
+		return
 	match v:
+		"caca": # um herói e reforços contra o acampamento das expansões
+			var h := _heroi("", 3)
+			cenario.reforcar()
+			var a: Simulacao.Acampamento = s.acampamentos.filter(func(q: Simulacao.Acampamento) -> bool: return q.tipo == 1)[0]
+			for u: Unidade in s.unidades.values():
+				if u.dono == Tropas.JOGADOR and not u.f.predio and not u.f.trabalhador:
+					var p := s.caminhos.livre_perto(a.x + randf_range(-2, 2), a.z + 7.0)
+					u.x = p[0]
+					u.z = p[1]
+			comando.selecionar([h.id])
+			var todos: Array[Unidade] = []
+			todos.assign(s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and not u.f.predio and not u.f.trabalhador))
+			s.ordenar_grupo(todos, "avancar", a.x, a.z)
+			_andar(4.0)
+			jogo.camera.alvo_dist = 20.0
+			jogo.camera.pular(Vector2(a.x, a.z + 2.0))
+		"itens", "bolsa": # a bolsa cheia, e o ponteiro num item do chão ou da bolsa
+			var h := _heroi("", 4)
+			comando.selecionar([h.id])
+			for k in ["potion", "claws", "scroll", "mana", "crown"]:
+				h.guardar(k, Item.de(k).cargas)
+			s.por_item("boots", h.x + 3.0, h.z + 1.0)
+			s.por_item("heart", h.x - 3.0, h.z + 2.0)
+			jogo.camera.alvo_dist = 20.0
+			jogo.camera.pular(Vector2(h.x, h.z))
+			await create_timer(1.0).timeout
+			var b: Control = jogo.get_node("%Bolsa").get_child(2)
+			root.warp_mouse(b.global_position + b.size / 2.0 if v == "bolsa" else jogo.camera.unproject_position(tropas.no_solo(h.x + 3.0, h.z + 1.0) + Vector3(0, 0.4, 0)))
 		"inicio":
 			comando.selecionar(_meus(povo + "_worker").slice(0, 1))
 		"vila", "noite":

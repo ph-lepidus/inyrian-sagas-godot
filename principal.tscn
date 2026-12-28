@@ -205,6 +205,13 @@ focus_mode = 0
 text = "EXPERIENCIA"
 tooltip_text = "EXPERIENCIA_DICA"
 
+[node name="Item" type="Button" parent="Interface/Esquerda/PainelTeste/Lista"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "CAIR_ITEM"
+tooltip_text = "CAIR_ITEM_DICA"
+
 [node name="Ataque" type="Button" parent="Interface/Esquerda/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -443,6 +450,12 @@ auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
+
+[node name="Bolsa" type="HBoxContainer" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
 
 [node name="Descricao" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
 unique_name_in_owner = true

@@ -49,7 +49,7 @@ static func por_etiqueta(b: Button, r: Label, embaixo: bool) -> void:
 
 func mostrar(o: Dictionary, letra: String) -> void:
 	ordem = o
-	tecla = letra
+	tecla = o.get("atalho", letra)
 	disabled = o.is_empty()
 	icon = o.get("icone")
 	var dica := tr(o.get("nome", ""))
@@ -80,7 +80,7 @@ func _make_custom_tooltip(_texto: String) -> Object:
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 320
 	v.add_theme_constant_override("separation", 5)
-	_linha(v, "%s  [%s]" % [tr(ordem.nome), tecla], Color(0.95, 0.8, 0.45), 18)
+	_linha(v, tr(ordem.nome) + ("  [%s]" % tecla if tecla else ""), Color(0.95, 0.8, 0.45), 18)
 	if ordem.has("custo"):
 		var h := HBoxContainer.new()
 		v.add_child(h)

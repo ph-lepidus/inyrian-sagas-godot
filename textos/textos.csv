@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 6: heroes and altar,Protótipo · Etapa 6: heróis e altar,Prototipo · Etapa 6: héroes y altar
+ETAPA,Prototype · Stage 7: neutral creatures and items,Protótipo · Etapa 7: criaturas neutras e itens,Prototipo · Etapa 7: criaturas neutrales y objetos
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -543,3 +543,36 @@ EXPERIENCIA,Hero level +1,Nível de herói +1,Nivel de héroe +1
 EXPERIENCIA_DICA,Test button: your heroes on the field gain one level.,Botão de teste: seus heróis em campo sobem um nível.,Botón de prueba: tus héroes en el campo suben un nivel.
 AJUDA_HEROIS,Heroes,Heróis,Héroes
 AJUDA_HEROIS_D,"Summoned at the altar, the first for free. They gain levels by fighting nearby. Q, W, E and R use abilities, V learns new ones, F1 and F2 select each hero, Tab switches between them.","Vêm do altar, o primeiro de graça. Ganham níveis nas lutas por perto. Q, W, E e R usam as habilidades, V aprende novas, F1 e F2 selecionam cada herói e Tab alterna entre eles.","Vienen del altar, el primero gratis. Ganan niveles en las luchas cercanas. Q, W, E y R usan las habilidades, V aprende otras, F1 y F2 seleccionan a cada héroe y Tab alterna entre ellos."
+c_wolf,Gray Wolf,Lobo Cinzento,Lobo Gris
+c_bandit,Bandit,Bandoleiro,Bandolero
+c_band2,Outlaw Archer,Arqueiro Fora da Lei,Arquero Forajido
+c_spider,Cave Spider,Aranha da Gruta,Araña de la Gruta
+c_golem,Runic Golem,Golem Rúnico,Gólem Rúnico
+c_wyrm,Serpent of the Ancient Ice,Serpente do Gelo Antigo,Serpiente del Hielo Antiguo
+CRIATURA_NEUTRA_D,Neutral creature. Only fights those who attack its camp.,Criatura neutra. Só briga com quem ataca o acampamento dela.,Criatura neutral. Solo lucha contra quien ataca su campamento.
+ITEM_potion,Health Potion,Poção de Vida,Poción de Vida
+ITEM_potion_D,Restores 250 health.,Restaura 250 de vida.,Restaura 250 de vida.
+ITEM_mana,Mana Potion,Poção de Mana,Poción de Maná
+ITEM_mana_D,Restores 150 mana.,Restaura 150 de mana.,Restaura 150 de maná.
+ITEM_scroll,Healing Scroll,Pergaminho de Cura,Pergamino de Curación
+ITEM_scroll_D,Heals the hero and nearby allied troops for 150.,Cura 150 de vida do herói e das tropas aliadas por perto.,Cura 150 de vida al héroe y a las tropas aliadas cercanas.
+ITEM_claws,Claws of the Lynx,Garras do Lince,Garras del Lince
+ITEM_claws_D,+9 damage.,+9 de dano.,+9 de daño.
+ITEM_ring,Amber Ring,Anel de Âmbar,Anillo de Ámbar
+ITEM_ring_D,+4 armor.,+4 de armadura.,+4 de armadura.
+ITEM_amulet,Amulet of the River,Amuleto do Rio,Amuleto del Río
+ITEM_amulet_D,+100 maximum mana and +1 mana per second.,+100 de mana máxima e +1 de mana por segundo.,+100 de maná máximo y +1 de maná por segundo.
+ITEM_boots,Boots of the Wind,Botas do Vento,Botas del Viento
+ITEM_boots_D,+15% speed.,+15% de velocidade.,+15% de velocidad.
+ITEM_heart,Heart of Oak,Coração de Carvalho,Corazón de Roble
+ITEM_heart_D,+250 maximum health.,+250 de vida máxima.,+250 de vida máxima.
+ITEM_crown,Crown of the Ancient Ice,Coroa do Gelo Antigo,Corona del Hielo Antiguo
+ITEM_crown_D,"+18 damage, +5 armor and +300 health.","+18 de dano, +5 de armadura e +300 de vida.","+18 de daño, +5 de armadura y +300 de vida."
+ITEM_DE_USAR,Click to use.,Clique para usar.,Haz clic para usar.
+TECLADO_NUMERICO,Numpad {n},Num {n},Num {n}
+ITEM_RECEBIDO,{n} received: {item}.,{n} recebeu: {item}.,{n} recibió: {item}.
+BOLSA_CHEIA,{n} cannot carry more items.,{n} não consegue levar mais itens.,{n} no puede llevar más objetos.
+CAIR_ITEM,Drop an item,Cair um item,Soltar un objeto
+CAIR_ITEM_DICA,"Test button: an item falls in front of your base, a different one each time.","Botão de teste: um item cai na frente da sua base, um diferente a cada vez.","Botón de prueba: un objeto cae frente a tu base, uno distinto cada vez."
+AJUDA_CRIATURAS,Creatures,Criaturas,Criaturas
+AJUDA_CRIATURAS_D,"Their camps are the dots on the minimap, stronger as they turn red. They only fight if attacked, and give gold, experience and items. Right-click an item with a hero to take it.","Os acampamentos são os pontos do minimapa, mais fortes quanto mais vermelhos. Só brigam se atacadas e dão ouro, experiência e itens. Com um herói, clique com o botão direito no item para pegá-lo.","Sus campamentos son los puntos del minimapa, más fuertes cuanto más rojos. Solo luchan si las atacan y dan oro, experiencia y objetos. Con un héroe, haz clic derecho en el objeto para recogerlo."

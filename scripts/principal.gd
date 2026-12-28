@@ -41,6 +41,7 @@ func _ready() -> void:
 	%Reforcos.pressed.connect(cenario.reforcar)
 	%Recursos.pressed.connect(cenario.dar_recursos)
 	%Experiencia.pressed.connect(cenario.dar_experiencia)
+	%Item.pressed.connect(cenario.dar_item)
 	%Ataque.pressed.connect(cenario.atacar)
 	%Nomes.toggled.connect(func(v: bool) -> void: tropas.nomes_visiveis = v)
 	%Ociosos.pressed.connect(comando.proximo_ocioso)

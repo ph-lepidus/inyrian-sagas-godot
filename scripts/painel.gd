@@ -6,6 +6,7 @@ extends Control
 @export var comando: Comando
 @export var icones: Icones
 var _botoes: Array[BotaoOrdem] = []
+var _vagas: Array[BotaoOrdem] = [] ## A bolsa do herói.
 var _espera := 0.0
 var _fila_mostrada := []
 
@@ -16,6 +17,12 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: apertar(i, Input.is_key_pressed(KEY_SHIFT)))
 		%Ordens.add_child(b)
 		_botoes.append(b)
+	for i in Item.VAGAS:
+		var b := BotaoOrdem.new()
+		b.custom_minimum_size = Vector2(32, 32)
+		b.pressed.connect(comando.usar_item.bind(i))
+		%Bolsa.add_child(b)
+		_vagas.append(b)
 	comando.selecao_mudou.connect(refazer)
 	comando.modo_mudou.connect(_cartao)
 	comando.apertou_ordem.connect(apertar)
@@ -74,7 +81,7 @@ func refazer() -> void:
 		%Retrato.texture = icones.de(modelo, us[0].dono if us else -1)
 		var heroi: bool = us and us[0].f.heroi
 		%Nome.text = "%s, %s" % [tr(modelo), tr(modelo + "_T")] if heroi else modelo
-		%Descricao.text = "" if heroi else (us[0].tipo if us else "b_mine") + "_D"
+		%Descricao.text = "" if heroi else "CRIATURA_NEUTRA_D" if us and us[0].dono == Simulacao.NEUTRO else (us[0].tipo if us else "b_mine") + "_D"
 	_grupos()
 	_cartao()
 	_numeros()
@@ -85,6 +92,7 @@ func _numeros() -> void:
 	var mina := comando.tropas.mina_escolhida
 	%Vida.visible = us.size() == 1
 	%BarraDeExperiencia.visible = us.size() == 1 and us[0].f.heroi
+	_bolsa(us[0] as Heroi if us.size() == 1 else null)
 	if us.size() != 1:
 		%Mana.hide()
 		%Producao.hide()
@@ -120,6 +128,25 @@ func _numeros() -> void:
 		partes.append("%s: %d" % [tr("OURO" if u.carga_ouro else "MADEIRA"), u.carga])
 	%Numeros.text = "  ·  ".join(partes)
 	_producao(u as Construcao if u.dono == Tropas.JOGADOR else null)
+
+
+## Os itens do herói. A fileira só aparece quando ele tem algum.
+func _bolsa(h: Heroi) -> void:
+	%Bolsa.visible = h != null and not h.itens.is_empty()
+	if not %Bolsa.visible:
+		return
+	for n in Item.VAGAS:
+		if n >= h.itens.size():
+			_vagas[n].mostrar({}, "")
+			continue
+		var i := Item.de(h.itens[n].tipo)
+		var o := {icone = load("res://icones/item_%s.svg" % i.tipo), nome = "ITEM_" + i.tipo, dica = "ITEM_%s_D" % i.tipo, atalho = ""}
+		if i.cargas:
+			o.etiqueta = str(h.itens[n].cargas)
+			o.espera = maxf(0.0, h.item_volta_em - comando.tropas.sim.tempo) / Item.RECARGA
+			o.atalho = tr("TECLADO_NUMERICO").format({n = n + 1})
+			o.dica = "%s %s" % [tr(o.dica), tr("ITEM_DE_USAR")]
+		_vagas[n].mostrar(o, str(n + 1) if i.cargas else "")
 
 
 func _experiencia(h: Heroi) -> void:
