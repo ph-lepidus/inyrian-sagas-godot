@@ -14,7 +14,7 @@ var _etiqueta := Label.new()
 
 func _init() -> void:
 	focus_mode = Control.FOCUS_NONE
-	custom_minimum_size = Vector2(54, 54)
+	custom_minimum_size = Vector2(42, 42)
 	expand_icon = true
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -35,12 +35,12 @@ func _ready() -> void:
 ## Texto pequeno num canto de um botão: embaixo à direita ou em cima à esquerda.
 static func por_etiqueta(b: Button, r: Label, embaixo: bool) -> void:
 	r.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	r.add_theme_font_size_override("font_size", 13)
+	r.add_theme_font_size_override("font_size", 12)
 	r.add_theme_color_override("font_color", Color.WHITE if embaixo else Color(1, 0.85, 0.4))
 	r.add_theme_color_override("font_outline_color", Color.BLACK)
 	r.add_theme_constant_override("outline_size", 5)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 4)
+	r.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 3)
 	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if embaixo else HORIZONTAL_ALIGNMENT_LEFT
 	r.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if embaixo else VERTICAL_ALIGNMENT_TOP
 	b.add_child(r)

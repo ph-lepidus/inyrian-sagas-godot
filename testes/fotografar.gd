@@ -1,7 +1,7 @@
 extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma]
-## Vistas: menu, inicio, vila, erguer, dica, luta, ataque, noite, pausa, ajuda, vitoria, derrota.
+## Vistas: menu, inicio, vila, erguer, dica, volkhv, muitas, luta, ataque, noite, pausa, ajuda, vitoria, derrota.
 
 const Lugares := preload("lugares.gd")
 
@@ -86,6 +86,14 @@ func _vista(v: String) -> void:
 			await process_frame
 			var b: Control = jogo.get_node("%Ordens").get_child(0)
 			root.warp_mouse(b.global_position + b.size / 2.0)
+		"volkhv": # a tropa com mais números no painel
+			cenario.reforcar()
+			comando.selecionar(_meus("h_volkhv"))
+		"muitas": # um botão por tipo e três grupos
+			cenario.reforcar()
+			comando.selecionar(s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and not u.f.predio).map(func(u: Unidade) -> int: return u.id))
+			for n in range(1, 4):
+				comando.guardar_grupo(n)
 		"luta":
 			cenario.reforcar()
 			cenario.reforcar()

@@ -546,7 +546,9 @@ func _tropas(j: Node) -> void:
 	_ok("botão direito manda andar", arqueira.ordem.get("t") == "mover")
 	await _clicar(MOUSE_BUTTON_RIGHT, _na_tela(j, arqueira), true)
 	_ok("Shift enfileira", arqueira.fila.size() == 1)
-	await _espera(1.5)
+	var ate := sim.tempo + 1.5 # pelo relógio do jogo, que atrasa num computador ocupado
+	while sim.tempo < ate:
+		await process_frame
 	_ok("a tropa andou", antes.distance_to(Vector2(arqueira.x, arqueira.z)) > 1.5)
 	await _toque(KEY_S)
 	_ok("S para", arqueira.ordem.is_empty() and arqueira.fila.is_empty())
