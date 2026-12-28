@@ -1,61 +1,46 @@
 class_name Cenario
 extends Node
-## Começo da partida na etapa 3: as duas bases, as minas e uma tropa rival de guarda. O rival colhe
-## e se defende, mas ainda não decide nada: a IA chega na etapa 4. Os botões de teste põem tropas e
-## recursos.
+## Começo da partida: as minas, as duas bases e a IA. Também atende aos botões do modo de teste.
 
-const GUARDA := {h_druz = 4, h_vityaz = 1, w_axe = 1, h_archer = 3, h_vedun = 1, h_volkhv = 1}
 const REFORCO := {h_druz = 3, h_vityaz = 1, h_archer = 2, h_vedun = 1, h_volkhv = 1}
 const ATAQUE := {h_druz = 3, w_axe = 1, h_vityaz = 1, h_archer = 2, l_scout = 1, h_porok = 1}
-const VILA_RIVAL := ["b_h_barr", "b_h_house", "b_h_tower", "b_h_house"]
-const LIMITE := 80 ## Tropas de cada lado.
+const LIMITE := 80 ## Tropas de cada lado que os botões de teste respeitam.
 const PRESENTE := 500
 
 @export var tropas: Tropas
 
+var fortaleza: Construcao ## A primeira do jogador.
 var base: Vector2
 var base_rival: Vector2
 
 
-func comecar() -> void:
+func comecar(dificuldade: int) -> void:
+	_por_bases()
+	var s := tropas.sim
+	var mina := s.mina_perto(base.x, base.y)
+	fortaleza.reuniao = {x = mina.x, z = mina.z, id = mina.id}
+	s.por_ia(Tropas.RIVAL, dificuldade)
+	s.em_disputa = true
+
+
+## Partida que a IA joga sozinha atrás do menu, já com alguns minutos andados.
+func demonstrar() -> void:
+	_por_bases()
+	for lado in 2:
+		tropas.sim.por_ia(lado, 2)
+	for i in 110 * 20:
+		tropas.sim.passo()
+	tropas.efeitos.limpar()
+
+
+func _por_bases() -> void:
 	var s := tropas.sim
 	s.por_minas()
-	var casa := s.por_base(Tropas.JOGADOR, 0)
-	var rival := s.por_base(Tropas.RIVAL, 1)
-	base = Vector2(casa.x, casa.z)
-	base_rival = Vector2(rival.x, rival.z)
-	for tipo in VILA_RIVAL:
-		var p := achar_lugar(tipo, Tropas.RIVAL, base_rival)
-		if p != Vector2.INF:
-			s.criar_construcao(tipo, Tropas.RIVAL, p.x, p.y)
-	_por_tropas(GUARDA, Tropas.RIVAL, _na_frente(base_rival, base), base_rival.direction_to(base))
-
-
-## Lugar livre para uma construção em volta de um ponto, longe do caminho até a mina.
-func achar_lugar(tipo: String, dono: int, centro: Vector2) -> Vector2:
-	var m := tropas.sim.mina_perto(centro.x, centro.y)
-	var mina := Vector2(m.x, m.z)
-	for r in range(7, 20):
-		for i in 24:
-			var p := centro + Vector2.from_angle(i / 24.0 * TAU) * r
-			p = Partida.alinhar(tipo, p.x, p.y)
-			if p.distance_to(mina) > 7.0 and absf(angle_difference(centro.angle_to_point(p), centro.angle_to_point(mina))) > 0.5 and _com_folga(tipo, dono, p):
-				return p
-	return Vector2.INF
-
-
-## Deixa uma casa de passagem em volta.
-func _com_folga(tipo: String, dono: int, p: Vector2) -> bool:
-	var s := tropas.sim
-	if not s.pode_construir(tipo, dono, p.x, p.y):
-		return false
-	var r := Ficha.de(tipo).raio + 0.5
-	for i in 12:
-		var d := Vector2.from_angle(i / 12.0 * TAU)
-		d *= r / maxf(absf(d.x), absf(d.y))
-		if s.caminhos.bloqueado(p.x + d.x, p.y + d.y):
-			return false
-	return true
+	var bases := Partida.sortear_bases(s.mapa.semente)
+	fortaleza = s.por_base(Tropas.JOGADOR, bases[0])
+	s.por_base(Tropas.RIVAL, bases[1])
+	base = s.jogadores[Tropas.JOGADOR].casa
+	base_rival = s.jogadores[Tropas.RIVAL].casa
 
 
 func _na_frente(de: Vector2, para: Vector2) -> Vector2:
@@ -91,11 +76,9 @@ func dar_recursos() -> void:
 	tropas.sim.jogadores[Tropas.JOGADOR].madeira += PRESENTE
 
 
-## Uma tropa rival marcha da base dela para a sua. Sem a base, não há de onde sair.
+## Põe uma tropa na base rival e manda a IA atacar já, com tudo o que tiver.
 func atacar() -> void:
-	var s := tropas.sim
-	if s.construcoes(Tropas.RIVAL).is_empty():
-		s.avisou.emit(Tropas.JOGADOR, "RIVAL_SEM_BASE", {}, true)
-		return
-	var novas := _por_tropas(ATAQUE, Tropas.RIVAL, _na_frente(base_rival, base), base_rival.direction_to(base))
-	s.ordenar_grupo(novas, "avancar", base.x, base.y + 4.0)
+	var rival := tropas.sim.jogadores[Tropas.RIVAL]
+	if rival.vivo:
+		_por_tropas(ATAQUE, Tropas.RIVAL, _na_frente(base_rival, base), base_rival.direction_to(base))
+		rival.ia.atacar_ja()

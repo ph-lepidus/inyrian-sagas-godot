@@ -1,0 +1,522 @@
+class_name IA
+## Joga por um lado: economia, ordem de construção, recrutamento e ondas de ataque. Segue ai.js, do
+## jogo web, sem a parte dos heróis e dos acampamentos neutros, que ainda não existem aqui.
+## testes/comparar_partidas.gd confere uma com a outra.
+
+## Perfil de cada dificuldade.
+class Nivel:
+	var renda: float ## Quanto rende cada carga de ouro ou madeira.
+	var passos: int ## Passos entre uma decisão e outra.
+	var atraso: float ## Atraso das construções.
+	var trabalhadores: int ## Com uma fortaleza só.
+	var teto: Array ## Poder máximo das tropas: o do começo e o que ganha por minuto.
+	var primeiro: float ## Segundos até o primeiro ataque.
+	var tregua: float ## Segundos entre um ataque que recuou e o próximo.
+	var poder: Array ## Poder que cada onda exige para marchar.
+	var recuam: int ## Quantas das primeiras ondas voltam sozinhas depois de um tempo.
+	var torres: int
+	var expandir: float ## Segundos até querer outra base; antes, só se a mina estiver acabando.
+
+	func _init(a: Array) -> void:
+		renda = a[0]
+		passos = a[1]
+		atraso = a[2]
+		trabalhadores = a[3]
+		teto = a[4]
+		primeiro = a[5]
+		tregua = a[6]
+		poder = a[7]
+		recuam = a[8]
+		torres = a[9]
+		expandir = a[10]
+
+## Fácil, Normal e Difícil.
+static var NIVEIS: Array[Nivel] = [
+	Nivel.new([0.55, 60, 1.7, 8, [250.0, 50.0], 660.0, 210.0, [700.0, 950.0, 1300.0, 1700.0], 9, 1, 1e9]),
+	Nivel.new([0.7, 36, 1.3, 10, [350.0, 65.0], 510.0, 150.0, [900.0, 1300.0, 1800.0, 2400.0], 5, 2, 960.0]),
+	Nivel.new([1.3, 14, 1.0, 10, [1e9, 0.0], 250.0, 25.0, [1250.0, 2500.0, 3900.0, 5200.0], 2, 4, 380.0]),
+]
+const FATOR_DO_TETO := 1.12 ## O de Varograd. Cada povo tem o seu no jogo web.
+## Proporção de cada tropa no exército.
+const MISTURA := {h_druz = 4.0, h_archer = 3.5, h_vityaz = 2.0, h_porok = 0.7, h_volkhv = 1.8, h_vedun = 1.5, w_axe = 2.0, w_gun = 2.0, l_scout = 1.5, l_witch = 1.2}
+const NUNCA := -1e9
+const N := GeradorMapa.N
+
+## O que ela tem no momento da decisão.
+class Retrato:
+	var trabalhadores: Array[Unidade] = []
+	var tropas: Array[Unidade] = []
+	var predios: Array[Construcao] = []
+	var por_tipo := {} ## Tipo -> construções, prontas ou não.
+	var conta := {} ## Tipo -> tropas, contando as que estão em treino.
+	var pedidas := {} ## Tipo -> obras que alguém já foi começar.
+
+	func do_tipo(t: String) -> Array:
+		return por_tipo.get(t, [])
+
+	func quantas(t: String) -> int:
+		return do_tipo(t).size() + pedidas.get(t, 0)
+
+var s: Partida
+var dono: int
+var nivel: Nivel
+var estado := "reunir" ## Ou "atacar".
+var onda := 0
+var _j: Jogador
+var _casa: Vector2
+var _espera_ate := 0.0 ## Não ataca antes disto.
+var _guardar := Vector2.ZERO ## Ouro e madeira reservados para a próxima construção.
+var _atacada_em := NUNCA ## Última vez que a base apanhou, e de onde veio o golpe.
+var _agressor_x := 0.0 # floats soltos: os de Vector2 têm só 32 bits
+var _agressor_z := 0.0
+var _alvo := Vector2.ZERO
+var _poder_ao_sair := 0.0
+var _saiu_em := 0.0
+
+
+func _init(partida: Partida, qual: int, dificuldade: int) -> void:
+	s = partida
+	dono = qual
+	nivel = NIVEIS[dificuldade]
+	_j = s.jogadores[dono]
+	_j.renda = nivel.renda
+	_casa = _j.casa
+
+
+## Alguém bateu em algo deste lado: conta como ataque à base se foi numa construção ou perto dela.
+func apanhou(t: Unidade, de: Unidade) -> void:
+	if t.f.predio or Vector2(t.x, t.z).distance_to(_casa) < 20.0:
+		_atacada_em = s.tempo
+		_agressor_x = de.x
+		_agressor_z = de.z
+
+
+func passo() -> void:
+	if (s.passo_n + dono * 5) % nivel.passos:
+		return
+	var r := _olhar()
+	_economia(r)
+	_construir(r)
+	_recrutar(r)
+	_exercito(r)
+
+
+func _olhar() -> Retrato:
+	var r := Retrato.new()
+	for e: Unidade in s.unidades.values():
+		if e.dono != dono:
+			continue
+		if not e.f.predio:
+			r.conta[e.tipo] = r.conta.get(e.tipo, 0) + 1
+			(r.trabalhadores if e.f.trabalhador else r.tropas).append(e)
+			continue
+		var b := e as Construcao
+		r.predios.append(b)
+		if not r.por_tipo.has(b.tipo):
+			r.por_tipo[b.tipo] = []
+		r.por_tipo[b.tipo].append(b)
+		for p in b.producao:
+			if p.k == "tropa":
+				r.conta[p.o_que] = r.conta.get(p.o_que, 0) + 1
+	for w in r.trabalhadores:
+		for o: Dictionary in [w.ordem] + w.fila:
+			if o.get("t") == "construir":
+				r.pedidas[o.tipo] = r.pedidas.get(o.tipo, 0) + 1
+	return r
+
+
+## Poder de um grupo: o preço de cada tropa, menos quando está ferida.
+func poder(us: Array[Unidade]) -> float:
+	var p := 0.0
+	for u in us:
+		p += (u.f.ouro + u.f.madeira) * (u.vida / u.vida_max * 0.7 + 0.3)
+	return p
+
+
+# ---- economia ----
+
+func _economia(r: Retrato) -> void:
+	var casas := r.do_tipo("b_h_hall").filter(func(b: Construcao) -> bool: return b.pronta())
+	if casas.is_empty():
+		return
+	var minas: Array[Mina] = []
+	for h: Construcao in casas:
+		for m: Mina in s.minas.values():
+			if s._dist(m.x, m.z, h.x, h.z) < 15.0:
+				minas.append(m)
+	var na_mina := {}
+	var lenhadores := 0
+	var parados: Array[Unidade] = []
+	for w in r.trabalhadores:
+		if (w.ordem.is_empty() and w.ultima_coleta.is_empty()) or w.ordem.get("t") == "mover":
+			parados.append(w)
+			continue
+		var g: Dictionary = w.ordem if w.ordem.get("t") == "coletar" else w.ultima_coleta
+		if g.get("id", 0):
+			na_mina[g.id] = na_mina.get(g.id, 0) + 1
+		elif g:
+			lenhadores += 1
+
+	var na_madeira := clampi(r.trabalhadores.size() - 5, 1, 5)
+	for w in parados:
+		var m: Mina = null
+		for x in minas:
+			if na_mina.get(x.id, 0) < 5:
+				m = x
+				break
+		if m and (lenhadores >= na_madeira * 0.45 or r.trabalhadores.size() < 6 or not na_mina.get(m.id, 0)):
+			s.ordenar(w, {t = "coletar", id = m.id})
+			na_mina[m.id] = na_mina.get(m.id, 0) + 1
+		else:
+			_cortar(w, casas[0].x, casas[0].z, casas[0])
+			lenhadores += 1
+	for m in minas:
+		if na_mina.get(m.id, 0) < 4 and lenhadores > 3:
+			var w := _achar(r.trabalhadores, func(u: Unidade) -> bool: return u.ordem.get("t") == "coletar" and not u.ordem.id and not u.carga)
+			if w:
+				s.ordenar(w, {t = "coletar", id = m.id})
+				lenhadores -= 1
+				na_mina[m.id] = na_mina.get(m.id, 0) + 1
+		while na_mina.get(m.id, 0) > 5:
+			var w := _achar(r.trabalhadores, func(u: Unidade) -> bool: return u.ordem.get("t") == "coletar" and u.ordem.id == m.id and not u.escondida)
+			if not w:
+				break
+			_cortar(w, w.x, w.z, casas[0])
+			na_mina[m.id] -= 1
+			lenhadores += 1
+	if _j.madeira < 60.0 and _j.ouro > 400.0 and lenhadores < 5:
+		var w := _achar(r.trabalhadores, func(u: Unidade) -> bool: return u.ordem.get("t") == "coletar" and u.ordem.id and not u.escondida and not u.carga)
+		if w:
+			_cortar(w, w.x, w.z, casas[0])
+
+	var quer := mini(22, nivel.trabalhadores + (casas.size() - 1) * 5 + (1 if _j.madeira < 150.0 else 0))
+	if r.trabalhadores.size() < quer and _j.suprimento < _j.limite:
+		for h: Construcao in casas:
+			if h.producao.is_empty():
+				s.produzir(h, "tropa", "h_worker")
+				break
+	for b in r.predios:
+		var largada := not b.pronta() and s.tempo - _atacada_em >= 6.0 \
+			and not r.trabalhadores.any(func(w: Unidade) -> bool: return w.ordem.get("t") == "reparar" and w.ordem.id == b.id)
+		var ferida := b.pronta() and b.vida < b.vida_max * 0.75 and s.tempo - b.ultimo_combate > 5.0 \
+			and not r.trabalhadores.any(func(w: Unidade) -> bool: return w.ordem.get("id", 0) == b.id)
+		if largada or ferida:
+			var w := _operario(r, b.x, b.z)
+			if w:
+				s.ordenar(w, {t = "reparar", id = b.id})
+
+
+func _achar(us: Array[Unidade], serve: Callable) -> Unidade:
+	for u in us:
+		if serve.call(u):
+			return u
+	return null
+
+
+func _cortar(w: Unidade, x: float, z: float, casa: Construcao) -> void:
+	s.ordenar(w, {t = "coletar", id = 0, casa = s.caminhos.arvore_perto(x, z, 22, casa)})
+
+
+## Trabalhador mais à mão para uma obra, de preferência um lenhador de mãos vazias.
+func _operario(r: Retrato, x: float, z: float) -> Unidade:
+	var melhor: Unidade = null
+	var menor := 1e9
+	for w in r.trabalhadores:
+		if w.escondida or (w.ordem and w.ordem.t != "coletar"):
+			continue
+		var d := s._dist(w.x, w.z, x, z) + (4.0 if w.carga else 0.0) + (3.0 if w.ordem.get("id", 0) else 0.0)
+		if d < menor:
+			menor = d
+			melhor = w
+	return melhor
+
+
+# ---- construções ----
+
+## Lugar para uma construção em volta de um ponto: do lado do centro do mapa, com passagem em volta
+## e fora do caminho das minas.
+func _lugar(tipo: String, perto_de: Vector2) -> Vector2:
+	var f := Ficha.de(tipo)
+	var base := atan2(N / 2.0 - perto_de.x, N / 2.0 - perto_de.y)
+	var meia := 0.5 if f.lado % 2 else 0.0
+	var raio := 7.0 if tipo == "b_h_hall" else 5.5 + f.lado / 2.0
+	while raio < 21.0:
+		for i in 16:
+			var a := base + (1 if i % 2 else -1) * ceilf(i / 2.0) * 0.39 + (1.9 if tipo == "b_h_house" else 0.0)
+			var x := floorf(perto_de.x + sin(a) * raio) + meia
+			var z := floorf(perto_de.y + cos(a) * raio) + meia
+			if s.mapa.alcance[Caminhos.casa(clampf(x, 1, N - 2), clampf(z, 1, N - 2))] and s.pode_construir(tipo, dono, x, z) \
+				and _com_passagem(x, z, f.lado) and _fora_do_caminho(x, z, f.lado, perto_de):
+				return Vector2(x, z)
+		raio += 1.5
+	return Vector2.INF
+
+
+func _com_passagem(x: float, z: float, lado: int) -> bool:
+	for j in lado + 2:
+		for i in lado + 2:
+			if s.mapa.bloqueio[int(roundf(z - lado / 2.0 - 1.0 + j)) * N + int(roundf(x - lado / 2.0 - 1.0 + i))] > 0:
+				return false
+	return true
+
+
+func _fora_do_caminho(x: float, z: float, lado: int, casa: Vector2) -> bool:
+	for m: Mina in s.minas.values():
+		var dx := m.x - casa.x
+		var dz := m.z - casa.y
+		var q := dx * dx + dz * dz
+		if sqrt(q) >= 14.0:
+			continue
+		var t := clampf(((x - casa.x) * dx + (z - casa.y) * dz) / q, 0.0, 1.0)
+		if s._dist(x - casa.x, z - casa.y, dx * t, dz * t) < lado / 2.0 + 2.2:
+			return false
+	return true
+
+
+## Manda erguer. Devolve "ok", "esperar" se falta recurso ou "pular" se não dá agora.
+func _erguer(r: Retrato, tipo: String, perto_de := _casa) -> String:
+	var f := Ficha.de(tipo)
+	if s.falta(dono, f):
+		return "pular"
+	if _j.ouro < f.ouro or _j.madeira < f.madeira:
+		return "esperar"
+	var p := _lugar(tipo, perto_de)
+	var w := _operario(r, p.x, p.y) if p != Vector2.INF else null
+	if not w:
+		return "pular"
+	s.ordenar(w, {t = "construir", tipo = tipo, x = p.x, z = p.y})
+	r.pedidas[tipo] = 1
+	return "ok"
+
+
+func _construir(r: Retrato) -> void:
+	_guardar = Vector2.ZERO
+	if r.do_tipo("b_h_hall").is_empty():
+		if r.trabalhadores and _j.ouro >= 380.0 and not r.pedidas.has("b_h_hall"):
+			_erguer(r, "b_h_hall")
+		return
+	if r.pedidas.size() >= 2 or (s.tempo - _atacada_em < 8.0 and r.tropas.size() < 4):
+		return
+	var casas_vindo: int = r.do_tipo("b_h_house").filter(func(b: Construcao) -> bool: return not b.pronta()).size() + r.pedidas.get("b_h_house", 0)
+	if _j.limite < Jogador.LIMITE_MAXIMO and _j.suprimento + 4 + _j.nivel * 2 > _j.limite + casas_vindo * 10:
+		if _erguer(r, "b_h_house") == "esperar":
+			_guardar = Vector2(80, 25)
+			return
+
+	var t := s.tempo / nivel.atraso
+	var seca := not _rica(r)
+	var evoluindo := s.na_producao(dono, "nivel")
+	var lista: Array[String] = []
+	var querer := func(tipo: String, quantas: int, desde: float) -> void:
+		if r.quantas(tipo) < quantas and t > desde:
+			lista.append(tipo)
+	querer.call("b_h_barr", 1, 20.0)
+	querer.call("b_h_ally1", 1, 105.0)
+	querer.call("b_h_forge", 1, 200.0)
+	if _j.nivel == 1 and t > 150.0 and r.quantas("b_h_barr") and r.tropas.size() > 3 and not evoluindo:
+		lista.append("nivel")
+	if _j.nivel > 1:
+		querer.call("b_h_magic", 1, 200.0)
+		querer.call("b_h_ally2", 1, 260.0)
+		querer.call("b_h_barr", 2, 330.0)
+		querer.call("b_h_tower", 2, 240.0)
+	if _j.nivel == 2 and t > 380.0 and r.quantas("b_h_forge") and r.quantas("b_h_magic") and not evoluindo:
+		lista.push_front("nivel")
+	querer.call("b_h_tower", nivel.torres, 620.0)
+	if (s.tempo > nivel.expandir or seca) and r.quantas("b_h_hall") < (3 if t > 900.0 else 2) and r.tropas.size() > (0 if seca else 7) and estado != "atacar":
+		lista.push_front("expandir")
+	if _j.ouro > 600.0 and t > 60.0 and r.quantas("b_h_barr") == 1:
+		lista.push_front("b_h_barr")
+
+	for q in lista.slice(0, 2):
+		if q == "nivel":
+			var preco := Ficha.preco("niveis", _j.nivel - 1)
+			var h: Construcao = null
+			for x: Construcao in r.do_tipo("b_h_hall"):
+				if not h and x.pronta() and x.producao.size() < 2:
+					h = x
+			if h and _j.ouro >= preco.ouro and _j.madeira >= preco.madeira:
+				if h.producao and h.producao[0].k == "tropa":
+					continue
+				s.produzir(h, "nivel")
+			else:
+				_guardar = Vector2(preco.ouro, preco.madeira)
+			return
+		if q == "expandir":
+			var m := _mina_livre()
+			if not m:
+				continue
+			var f := Ficha.de("b_h_hall")
+			if _j.ouro < f.ouro or _j.madeira < f.madeira:
+				if seca or r.tropas.size() > 8:
+					_guardar = Vector2(f.ouro, f.madeira)
+					return
+			elif _erguer(r, "b_h_hall", Vector2(m.x, m.z)) == "ok":
+				return
+			continue
+		match _erguer(r, q):
+			"ok":
+				return
+			"esperar":
+				_guardar = Vector2(Ficha.de(q).ouro, Ficha.de(q).madeira)
+				return
+
+
+## Ainda há bastante ouro perto de alguma fortaleza?
+func _rica(r: Retrato) -> bool:
+	var ouro := 0
+	for m: Mina in s.minas.values():
+		if r.do_tipo("b_h_hall").any(func(h: Construcao) -> bool: return s._dist(m.x, m.z, h.x, h.z) < 15.0):
+			ouro += m.ouro
+	return ouro > 3500
+
+
+## Mina mais próxima de casa que ninguém está usando.
+func _mina_livre() -> Mina:
+	var melhor: Mina = null
+	var menor := 60.0
+	for m: Mina in s.minas.values():
+		var d := s._dist(m.x, m.z, _casa.x, _casa.y)
+		if m.ouro >= 2000 and d < menor and not s.perto(m.x, m.z, 13.0).any(func(e: Unidade) -> bool: return e.dono != dono or e.tipo == "b_h_hall"):
+			menor = d
+			melhor = m
+	return melhor
+
+
+# ---- tropas ----
+
+func _recrutar(r: Retrato) -> void:
+	# Espaço até o teto de poder, contando as tropas em treino.
+	var espaco: float = (nivel.teto[0] + nivel.teto[1] * s.tempo / 60.0) * FATOR_DO_TETO - poder(r.tropas)
+	for b in r.predios:
+		for p in b.producao:
+			if p.k == "tropa" and MISTURA.has(p.o_que):
+				espaco -= p.ouro + p.madeira
+	if _j.suprimento >= _j.limite or espaco <= 0.0:
+		return
+	var urgente := s.tempo - _atacada_em < 10.0 or r.tropas.size() < 5
+	var guardar := Vector2.ZERO if urgente else _guardar
+	var opcoes := []
+	var mais_em_falta := 1e9
+	for b in r.predios:
+		if not b.pronta() or b.tipo == "b_h_hall":
+			continue
+		for t: String in b.f.treina:
+			var f := Ficha.de(t)
+			if not MISTURA.has(t) or s.falta(dono, f):
+				continue
+			var parte: float = r.conta.get(t, 0) / MISTURA[t]
+			mais_em_falta = minf(mais_em_falta, parte)
+			if b.producao.size() < (3 if _j.ouro > 700.0 else 1) and _j.suprimento + f.suprimento <= _j.limite:
+				opcoes.append([b, f, parte, parte + s.sorteio.prox() * 0.25])
+	opcoes.sort_custom(func(a: Array, b: Array) -> bool: return a[3] < b[3])
+	var usadas := {}
+	for o in opcoes:
+		var b: Construcao = o[0]
+		var f: Ficha = o[1]
+		if espaco <= 0.0:
+			break
+		# Não gasta com o que já sobra: guarda ouro para as tropas em falta.
+		if usadas.has(b.id) or (not urgente and _j.ouro < 500.0 and o[2] > mais_em_falta + 0.6):
+			continue
+		if _j.ouro - f.ouro >= guardar.x and _j.madeira - f.madeira >= guardar.y and s.produzir(b, "tropa", f.tipo):
+			usadas[b.id] = true
+			espaco -= f.ouro + f.madeira
+
+	for forja: Construcao in r.do_tipo("b_h_forge"):
+		if not forja.pronta():
+			continue
+		if forja.producao.is_empty() and r.tropas.size() > 7:
+			for i in 3:
+				if s.falta_para_melhoria(dono, i) in ["", "PESQUISANDO"]:
+					var c := s.preco_da_melhoria(dono, i)
+					if _j.ouro - c.ouro > _guardar.x * 0.5 + 60.0 and _j.madeira - c.madeira > _guardar.y * 0.5:
+						s.produzir(forja, "melhoria", i)
+						break
+		break
+
+
+func _exercito(r: Retrato) -> void:
+	var us := r.tropas
+	if us.is_empty():
+		return
+	var t := s.tempo
+	var dx := N / 2.0 - _casa.x
+	var dz := N / 2.0 - _casa.y
+	var dist := sqrt(dx * dx + dz * dz)
+	var rx := _casa.x + dx / dist * 9.0
+	var rz := _casa.y + dz / dist * 9.0
+	var meio := Vector2.ZERO
+	for u in us:
+		meio += Vector2(u.x, u.z) / us.size()
+	var forca := poder(us)
+
+	if estado == "reunir":
+		if t - _atacada_em < 7.0:
+			if s._dist(_agressor_x, _agressor_z, meio.x, meio.y) > 4.0:
+				_mandar(us, _agressor_x, _agressor_z)
+			return
+		var juntos := us.filter(func(u: Unidade) -> bool: return s._dist(u.x, u.z, rx, rz) < 14.0).size() > us.size() * 0.7
+		if (forca > nivel.poder[mini(3, onda)] or _j.suprimento > 88) and t > nivel.primeiro and t > _espera_ate and juntos:
+			var b := _alvo_perto(_casa)
+			if b:
+				_marchar(us, b)
+				return
+		if not juntos:
+			_mandar(us, rx, rz)
+		return
+
+	if t - _atacada_em < 5.0 and meio.distance_to(_casa) < 45.0 and forca > 0.0:
+		estado = "reunir"
+		_mandar(us, _agressor_x, _agressor_z, "avancar", true)
+		return
+	var inimigos := s.perto(meio.x, meio.y, 14.0).filter(func(e: Unidade) -> bool: return e.dono != dono and not e.f.predio and not e.f.trabalhador)
+	if forca < _poder_ao_sair * 0.33 or (poder(inimigos) > forca * 2.1 and forca < _poder_ao_sair * 0.7) or (onda <= nivel.recuam and t - _saiu_em > 80.0 + onda * 45.0):
+		estado = "reunir"
+		_espera_ate = t + nivel.tregua
+		_mandar(us, rx, rz, "mover", true)
+		return
+	var b := _alvo_perto(meio)
+	if not b:
+		return
+	if _alvo.distance_to(Vector2(b.x, b.z)) > 3.0:
+		_alvo = Vector2(b.x, b.z)
+	_mandar(us, _alvo.x, _alvo.y)
+
+
+func _marchar(us: Array[Unidade], b: Construcao) -> void:
+	estado = "atacar"
+	onda += 1
+	_alvo = Vector2(b.x, b.z)
+	_poder_ao_sair = poder(us)
+	_saiu_em = s.tempo
+	_mandar(us, _alvo.x, _alvo.y, "avancar", true)
+
+
+## Marcha sem esperar a hora nem o tamanho do exército.
+func atacar_ja() -> void:
+	var us := _olhar().tropas
+	var b := _alvo_perto(_casa)
+	if us and b:
+		_marchar(us, b)
+
+
+## Manda ao ponto quem ainda não está indo para lá; "todos" refaz até as ordens iguais.
+func _mandar(us: Array[Unidade], x: float, z: float, o_que := "avancar", todos := false) -> void:
+	var quem: Array[Unidade] = us.filter(func(u: Unidade) -> bool: return todos or u.ordem.get("t") != o_que or s._dist(u.ordem.x, u.ordem.z, x, z) > 7.0)
+	if quem:
+		s.ordenar_grupo(quem, o_que, x, z)
+
+
+## Construção inimiga mais próxima de um ponto. As casas valem menos.
+func _alvo_perto(p: Vector2) -> Construcao:
+	var melhor: Construcao = null
+	var menor := 1e9
+	for e: Unidade in s.unidades.values():
+		if not e.f.predio or e.dono == dono:
+			continue
+		var d := s._dist(e.x, e.z, p.x, p.y) + (6.0 if e.tipo == "b_h_house" else 0.0)
+		if d < menor:
+			menor = d
+			melhor = e
+	return melhor

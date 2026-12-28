@@ -17,6 +17,8 @@
 [ext_resource type="Texture2D" path="res://icones/ouro.svg" id="14"]
 [ext_resource type="Texture2D" path="res://icones/madeira.svg" id="15"]
 [ext_resource type="Texture2D" path="res://icones/suprimento.svg" id="16"]
+[ext_resource type="PackedScene" path="res://menu.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://janela.tscn" id="18"]
 
 [sub_resource type="Environment" id="amb"]
 background_mode = 1
@@ -111,108 +113,82 @@ tropas = NodePath("../../Tropas")
 efeitos = NodePath("../../Efeitos")
 camera = NodePath("../../Camera")
 
-[node name="Painel" type="PanelContainer" parent="Interface"]
+[node name="Topo" type="HBoxContainer" parent="Interface" groups=["jogo"]]
+visible = false
 offset_left = 16.0
 offset_top = 16.0
+offset_right = 420.0
+offset_bottom = 54.0
+theme = ExtResource("7")
+theme_override_constants/separation = 14
+mouse_filter = 2
+
+[node name="Pausar" type="Button" parent="Interface/Topo"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "MENU"
+tooltip_text = "MENU_DICA"
+
+[node name="Quadros" type="Label" parent="Interface/Topo"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 6
+
+[node name="Semente" type="Label" parent="Interface/Topo"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 6
+
+[node name="PainelTeste" type="PanelContainer" parent="Interface"]
+unique_name_in_owner = true
+visible = false
+offset_left = 16.0
+offset_top = 64.0
 offset_right = 266.0
 theme = ExtResource("7")
 
-[node name="Lista" type="VBoxContainer" parent="Interface/Painel"]
+[node name="Lista" type="VBoxContainer" parent="Interface/PainelTeste"]
 layout_mode = 2
 
-[node name="Titulo" type="Label" parent="Interface/Painel/Lista"]
+[node name="Titulo" type="Label" parent="Interface/PainelTeste/Lista"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.8, 0.45, 1)
-theme_override_font_sizes/font_size = 24
-text = "Inyrian Sagas"
-auto_translate_mode = 2
+text = "MODO_DE_TESTE"
 
-[node name="Etapa" type="Label" parent="Interface/Painel/Lista"]
-layout_mode = 2
-text = "ETAPA"
-
-[node name="Semente" type="Label" parent="Interface/Painel/Lista"]
-unique_name_in_owner = true
-layout_mode = 2
-auto_translate_mode = 2
-
-[node name="Quadros" type="Label" parent="Interface/Painel/Lista"]
-unique_name_in_owner = true
-layout_mode = 2
-auto_translate_mode = 2
-
-[node name="Reforcos" type="Button" parent="Interface/Painel/Lista"]
+[node name="Reforcos" type="Button" parent="Interface/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "REFORCOS"
 tooltip_text = "REFORCOS_DICA"
 
-[node name="Recursos" type="Button" parent="Interface/Painel/Lista"]
+[node name="Recursos" type="Button" parent="Interface/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "RECURSOS"
 tooltip_text = "RECURSOS_DICA"
 
-[node name="Ataque" type="Button" parent="Interface/Painel/Lista"]
+[node name="Ataque" type="Button" parent="Interface/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "ATAQUE"
 tooltip_text = "ATAQUE_DICA"
 
-[node name="Paisagem" type="OptionButton" parent="Interface/Painel/Lista"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-text = ""
-tooltip_text = "PAISAGEM"
-
-[node name="Novo" type="Button" parent="Interface/Painel/Lista"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-text = "NOVO_MAPA"
-
-[node name="Base" type="Button" parent="Interface/Painel/Lista"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-text = "IR_BASE"
-
-[node name="Nomes" type="CheckButton" parent="Interface/Painel/Lista"]
+[node name="Nomes" type="CheckButton" parent="Interface/PainelTeste/Lista"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "NOMES"
 
-[node name="TelaCheia" type="Button" parent="Interface/Painel/Lista"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-text = "TELA_CHEIA"
-
-[node name="Idioma" type="OptionButton" parent="Interface/Painel/Lista"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-layout_mode = 2
-focus_mode = 0
-item_count = 3
-popup/item_0/text = "English"
-popup/item_0/id = 0
-popup/item_1/text = "Português (Brasil)"
-popup/item_1/id = 1
-popup/item_2/text = "Español"
-popup/item_2/id = 2
-
-[node name="Sair" type="Button" parent="Interface/Painel/Lista"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-text = "SAIR"
-
-[node name="Barra" type="PanelContainer" parent="Interface"]
+[node name="Barra" type="PanelContainer" parent="Interface" groups=["jogo"]]
+visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
@@ -233,6 +209,14 @@ visible = false
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "OCIOSOS_DICA"
+
+[node name="Relogio" type="Label" parent="Interface/Barra/Linha"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.77, 0.82, 1)
+theme_override_font_sizes/font_size = 17
 
 [node name="IconeOuro" type="TextureRect" parent="Interface/Barra/Linha"]
 custom_minimum_size = Vector2(26, 26)
@@ -279,7 +263,8 @@ custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
 
-[node name="Minimapa" type="Control" parent="Interface" node_paths=PackedStringArray("camera", "comando", "tropas")]
+[node name="Minimapa" type="Control" parent="Interface" node_paths=PackedStringArray("camera", "comando", "tropas") groups=["jogo"]]
+visible = false
 unique_name_in_owner = true
 clip_contents = true
 anchors_preset = 2
@@ -294,20 +279,20 @@ camera = NodePath("../../Camera")
 comando = NodePath("../Comando")
 tropas = NodePath("../../Tropas")
 
-[node name="PainelTropas" type="VBoxContainer" parent="Interface" node_paths=PackedStringArray("comando", "icones")]
+[node name="PainelTropas" type="VBoxContainer" parent="Interface" node_paths=PackedStringArray("comando", "icones") groups=["jogo"]]
+visible = false
 unique_name_in_owner = true
-anchors_preset = 12
+anchors_preset = 2
 anchor_top = 1.0
-anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 272.0
-offset_top = -320.0
-offset_right = -16.0
-offset_bottom = -46.0
+offset_top = -220.0
+offset_right = 872.0
+offset_bottom = -16.0
 grow_vertical = 0
 mouse_filter = 2
 theme = ExtResource("7")
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 alignment = 2
 script = ExtResource("11")
 comando = NodePath("../Comando")
@@ -322,22 +307,23 @@ theme_override_constants/separation = 6
 [node name="Caixa" type="PanelContainer" parent="Interface/PainelTropas"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 200)
+custom_minimum_size = Vector2(0, 156)
 layout_mode = 2
+size_flags_horizontal = 0
 
 [node name="Linha" type="HBoxContainer" parent="Interface/PainelTropas/Caixa"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="Uma" type="HBoxContainer" parent="Interface/PainelTropas/Caixa/Linha"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="Retrato" type="TextureRect" parent="Interface/PainelTropas/Caixa/Linha/Uma"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(108, 108)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 size_flags_vertical = 4
 expand_mode = 1
@@ -346,21 +332,22 @@ expand_mode = 1
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_constants/separation = 5
+theme_override_constants/separation = 3
+custom_minimum_size = Vector2(280, 0)
 
 [node name="Nome" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.8, 0.45, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 17
 
 [node name="Barras" type="HBoxContainer" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="Vida" type="ProgressBar" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/Barras"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 20)
+custom_minimum_size = Vector2(156, 16)
 layout_mode = 2
 theme_override_styles/background = SubResource("fundo")
 theme_override_styles/fill = SubResource("vida")
@@ -373,13 +360,13 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Mana" type="ProgressBar" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/Barras"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 20)
+custom_minimum_size = Vector2(116, 16)
 layout_mode = 2
 theme_override_styles/background = SubResource("fundo")
 theme_override_styles/fill = SubResource("mana")
@@ -392,7 +379,7 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -400,25 +387,26 @@ vertical_alignment = 1
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
 
 [node name="Descricao" type="Label" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.77, 0.82, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 autowrap_mode = 3
 
 [node name="Producao" type="VBoxContainer" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Progresso" type="ProgressBar" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/Producao"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(360, 22)
+custom_minimum_size = Vector2(280, 18)
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_styles/background = SubResource("fundo")
@@ -434,31 +422,33 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Fila" type="HBoxContainer" parent="Interface/PainelTropas/Caixa/Linha/Uma/Dados/Producao"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Varias" type="HFlowContainer" parent="Interface/PainelTropas/Caixa/Linha"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
+custom_minimum_size = Vector2(364, 0)
 
 [node name="Ordens" type="GridContainer" parent="Interface/PainelTropas/Caixa/Linha"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
 columns = 4
 
-[node name="Avisos" type="VBoxContainer" parent="Interface" node_paths=PackedStringArray("minimapa", "camera")]
+[node name="Avisos" type="VBoxContainer" parent="Interface" node_paths=PackedStringArray("minimapa", "camera") groups=["jogo"]]
+visible = false
 unique_name_in_owner = true
 anchors_preset = 10
 anchor_right = 1.0
@@ -472,7 +462,9 @@ script = ExtResource("13")
 minimapa = NodePath("../Minimapa")
 camera = NodePath("../../Camera")
 
-[node name="Ajuda" type="Label" parent="Interface"]
+[node name="Ajuda" type="Label" parent="Interface" groups=["jogo"]]
+visible = false
+unique_name_in_owner = true
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
@@ -487,6 +479,14 @@ theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 14
 text = "AJUDA"
 horizontal_alignment = 1
+
+[node name="Menu" parent="Interface" instance=ExtResource("17")]
+unique_name_in_owner = true
+visible = false
+
+[node name="Janela" parent="Interface" instance=ExtResource("18")]
+unique_name_in_owner = true
+visible = false
 
 [node name="Carregando" type="ColorRect" parent="Interface"]
 unique_name_in_owner = true

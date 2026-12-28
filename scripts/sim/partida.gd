@@ -1,6 +1,7 @@
 class_name Partida
 extends Simulacao
-## A economia por cima do combate: minas, árvores, obras, produção e melhorias. Segue a parte de
+## A economia por cima do combate: minas, árvores, obras, produção e melhorias. Também chama a IA e
+## decide quando a partida acaba. Segue a parte de
 ## economia de sim.js, do jogo web, e testes/comparar_economia.gd confere uma com a outra.
 
 signal avisou(dono: int, chave: String, dados: Dictionary, bom: bool) ## Mensagem para a tela.
@@ -10,12 +11,63 @@ signal obra_comecou(b: Construcao)
 signal trabalhou(u: Unidade, alvo: Unidade) ## Uma martelada, em obra ou conserto.
 signal cortou(u: Unidade, casa: int)
 signal sob_ataque(t: Unidade)
+signal terminou(vencedor: int)
 
 const POR_VIAGEM := 10
 const FILA_MAXIMA := 6
 const DEVOLUCAO_DE_OBRA := 0.75
 
 var minas := {} ## id -> Mina
+var em_disputa := false ## Quem ficar sem construções perde.
+var vencedor := -1
+
+
+func passo() -> void:
+	super()
+	for j in jogadores:
+		if j.ia and j.vivo:
+			j.ia.passo()
+	if em_disputa and passo_n % 20 == 0:
+		_conferir_fim()
+
+
+## Quem perdeu a última construção sai da partida, com tudo o que ainda tinha.
+func _conferir_fim() -> void:
+	for i in jogadores.size():
+		if not jogadores[i].vivo or not construcoes(i).is_empty():
+			continue
+		jogadores[i].vivo = false
+		for u: Unidade in unidades.values():
+			if u.dono == i:
+				matar(u)
+	var vivos := range(jogadores.size()).filter(func(i: int) -> bool: return jogadores[i].vivo)
+	if vivos.size() < 2:
+		em_disputa = false
+		vencedor = vivos[0] if vivos else -1
+		terminou.emit(vencedor)
+
+
+## Entrega um lado à IA. A dificuldade vai de 0, fácil, a 2, difícil.
+func por_ia(dono: int, dificuldade: int) -> void:
+	jogadores[dono].ia = IA.new(self, dono, dificuldade)
+
+
+## A IA e a partida apontam uma para a outra; sem isto, nenhuma das duas sai da memória.
+func encerrar() -> void:
+	for j in jogadores:
+		j.ia = null
+
+
+## Em qual das três bases do mapa cada lado começa.
+static func sortear_bases(semente: int) -> Array[int]:
+	var l: Array[int] = [0, 1, 2]
+	var r := GeradorMapa.Sorteio.new(semente + 5)
+	for i in [2, 1]:
+		var k := int(r.prox() * (i + 1))
+		var a := l[i]
+		l[i] = l[k]
+		l[k] = a
+	return l
 
 
 func criar_mina(x: float, z: float, ouro: int) -> Mina:
@@ -53,6 +105,7 @@ func criar_construcao(tipo: String, dono: int, x: float, z: float, obra := 1.0) 
 
 func criar(tipo: String, dono: int, x: float, z: float) -> Unidade:
 	var u := super(tipo, dono, x, z)
+	jogadores[dono].treinadas += 1
 	contar_suprimento()
 	return u
 
@@ -68,6 +121,7 @@ func por_minas() -> void:
 func por_base(dono: int, qual: int) -> Construcao:
 	var c: Array = mapa.bases[qual]
 	var casa := criar_construcao("b_h_hall", dono, floorf(c[0]) + 0.5, floorf(c[1]) + 0.5)
+	jogadores[dono].casa = Vector2(casa.x, casa.z)
 	var lugar: Array = mapa.minas[qual]
 	var a := atan2(lugar[1] - c[1], lugar[0] - c[0])
 	var mina := mina_perto(lugar[0], lugar[1])
@@ -184,15 +238,23 @@ func pode_construir(tipo: String, dono: int, x: float, z: float) -> bool:
 func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade) -> float:
 	if de and de.dono != t.dono and t.vida > 0.0:
 		sob_ataque.emit(t)
+		if jogadores[t.dono].ia:
+			jogadores[t.dono].ia.apanhou(t, de)
 	return super(t, a, tipo_dano, de)
 
 
-func matar(t: Unidade) -> void:
+func matar(t: Unidade, de: Unidade = null) -> void:
+	jogadores[t.dono].perdas += 1
+	if de and de.dono != t.dono:
+		jogadores[de.dono].abates += 1
+		if t.f.predio:
+			jogadores[de.dono].destruidas += 1
+			avisou.emit(t.dono, "DESTRUIDA", {n = t.tipo}, false)
 	if t.f.predio:
 		caminhos.ocupar(t.x, t.z, t.f.lado, 0)
 		for p in (t as Construcao).producao:
 			_devolver(t.dono, p.ouro, p.madeira)
-	super(t)
+	super(t, de)
 	contar_suprimento()
 
 
@@ -494,10 +556,14 @@ func _entregar_carga(u: Unidade) -> void:
 	if vao(u, b) >= 0.55:
 		_ir(u, b.x, b.z, 0.1, b.id)
 		return
+	var j := jogadores[u.dono]
+	var ganho := u.carga * j.renda
 	if u.carga_ouro:
-		jogadores[u.dono].ouro += u.carga
+		j.ouro += ganho
+		j.ouro_colhido += ganho
 	else:
-		jogadores[u.dono].madeira += u.carga
+		j.madeira += ganho
+		j.madeira_colhida += ganho
 	u.carga = 0
 	u.sede = 0
 	u.entregando = false

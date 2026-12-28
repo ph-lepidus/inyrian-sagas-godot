@@ -7,11 +7,13 @@ const N := GeradorMapa.N
 
 var mapa: GeradorMapa.Mapa
 var _grade := AStarGrid2D.new()
+var _a_pe: PackedByteArray ## Casas a que se chega andando, contando as que as árvores cortadas abriram.
 var _quadros := {} ## Número de quem ocupa -> [x, z, lado] do canto.
 
 
 func _init(m: GeradorMapa.Mapa) -> void:
 	mapa = m
+	_a_pe = m.alcance.duplicate()
 	_grade.region = Rect2i(0, 0, N, N)
 	_grade.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grade.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
@@ -49,6 +51,24 @@ func ocupar(x: float, z: float, s: int, valor: int) -> void:
 func liberar(j: int) -> void:
 	mapa.bloqueio[j] = 0
 	_grade.set_point_solid(Vector2i(j % N, j / N), false)
+	if not _a_pe[j] and _vizinha_a_pe(j):
+		_abrir_clareira(j)
+
+
+## Uma árvore a menos pode ligar ao resto do mapa uma clareira que estava fechada.
+func _abrir_clareira(j: int) -> void:
+	var pilha := [j]
+	_a_pe[j] = 1
+	while pilha:
+		var k: int = pilha.pop_back()
+		for d in [1, -1, N, -N]:
+			if k + d >= 0 and k + d < N * N and not _a_pe[k + d] and not mapa.bloqueio[k + d]:
+				_a_pe[k + d] = 1
+				pilha.append(k + d)
+
+
+func _vizinha_a_pe(j: int) -> bool:
+	return _a_pe[j + 1] or _a_pe[j - 1] or _a_pe[j + N] or _a_pe[j - N]
 
 
 ## Dá para ir em linha reta, com folga dos dois lados? Quem vai até uma construção ou árvore
@@ -144,7 +164,7 @@ func livre_perto(x: float, z: float, raio := 9.0) -> Array[float]:
 	return [x, z]
 
 
-## Árvore que dá para cortar mais próxima, ou -1. "volta" é a fortaleza: entre duas árvores à mesma
+## Árvore que dá para cortar mais próxima, ou -1. Pula as que ficam em clareiras fechadas. "volta" é a fortaleza: entre duas árvores à mesma
 ## distância, ganha a do lado dela. "fora" traz as casas a pular.
 func arvore_perto(x: float, z: float, raio: int, volta: Unidade = null, fora := {}) -> int:
 	var melhor := -1
@@ -162,7 +182,7 @@ func arvore_perto(x: float, z: float, raio: int, volta: Unidade = null, fora := 
 				if a < 1 or c < 1 or a >= N - 1 or c >= N - 1:
 					continue
 				var j := c * N + a
-				if mapa.arvores[j] <= 0 or fora.has(j) or (bl[j + 1] and bl[j - 1] and bl[j + N] and bl[j - N]):
+				if mapa.arvores[j] <= 0 or fora.has(j) or (bl[j + 1] and bl[j - 1] and bl[j + N] and bl[j - N]) or not _vizinha_a_pe(j):
 					continue
 				var d := sqrt((a + 0.5 - x) ** 2 + (c + 0.5 - z) ** 2)
 				if volta:

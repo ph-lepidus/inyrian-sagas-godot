@@ -1,8 +1,5 @@
 extends Node3D
-## Gera o mapa, monta a cena e liga os botões.
-
-const IDIOMAS := ["en", "pt_BR", "es"]
-const PREFS := "user://preferencias.cfg"
+## Leva do menu à partida e de volta: gera o mapa, monta a cena e liga os botões.
 
 @onready var mapa: MapaVisual = $Mapa
 @onready var cenario: Cenario = $Cenario
@@ -13,73 +10,151 @@ const PREFS := "user://preferencias.cfg"
 @onready var avisos: Avisos = %Avisos
 @onready var minimapa: Minimapa = %Minimapa
 @onready var carregando: Control = %Carregando
+@onready var menu: Menu = %Menu
+@onready var janela: Janela = %Janela
 
-var paisagem := 0
 var semente := 1
+var jogando := false ## Falso no menu, onde a IA joga sozinha ao fundo.
+var _paisagem := 0
 var _dados: GeradorMapa.Mapa
 ## Thread própria: gerar() já divide as linhas do relevo pelo WorkerThreadPool e, se também
 ## rodasse nele, esperaria por vagas que ela mesma ocupa.
 var _tarefa: Thread
 
 
+func _enter_tree() -> void:
+	Preferencias.carregar() # antes de o menu ficar pronto e ler as escolhas
+
+
 func _ready() -> void:
-	var c := ConfigFile.new()
-	c.load(PREFS)
-	var idioma: String = c.get_value("jogo", "idioma", "en")
-	if idioma not in IDIOMAS:
-		idioma = "en"
-	TranslationServer.set_locale(idioma)
-	%Idioma.select(IDIOMAS.find(idioma))
-	for i in Paisagens.LISTA.size():
-		%Paisagem.add_item("MAPA_%d" % i)
-	%Idioma.item_selected.connect(_trocar_idioma)
-	%Paisagem.item_selected.connect(_trocar_paisagem)
-	%Novo.pressed.connect(func(): gerar(randi_range(1, 100000)))
-	%Base.pressed.connect(ir_para_base)
+	menu.comecou.connect(comecar_partida)
+	menu.mudou_paisagem.connect(_mudar_paisagem)
+	menu.pediu_ajuda.connect(janela.ajuda)
+	menu.pediu_tela_cheia.connect(_tela_cheia)
+	janela.fechou.connect(_retomar)
+	janela.pediu_menu.connect(abrir_menu)
+	janela.pediu_tela_cheia.connect(_tela_cheia)
+	comando.pediu_pausa.connect(pausar)
+	%Pausar.pressed.connect(pausar)
 	%Reforcos.pressed.connect(cenario.reforcar)
-	%Ataque.pressed.connect(cenario.atacar)
 	%Recursos.pressed.connect(cenario.dar_recursos)
+	%Ataque.pressed.connect(cenario.atacar)
+	%Nomes.toggled.connect(func(v: bool) -> void: tropas.nomes_visiveis = v)
 	%Ociosos.pressed.connect(comando.proximo_ocioso)
-	%Nomes.toggled.connect(func(v: bool): tropas.nomes_visiveis = v)
-	%TelaCheia.pressed.connect(_tela_cheia)
-	%Sair.pressed.connect(func(): get_tree().quit())
 	randomize()
-	gerar(randi_range(1, 100000))
+	abrir_menu()
 
 
-func gerar(nova: int) -> void:
+func abrir_menu() -> void:
+	gerar(randi_range(1, 100000), false)
+
+
+func comecar_partida() -> void:
+	gerar(randi_range(1, 100000), true)
+
+
+func gerar(nova: int, para_jogar: bool) -> void:
 	if _tarefa:
 		return
 	semente = nova
+	jogando = para_jogar
 	camera.ativa = false
+	tropas.velocidade = 0.0
 	carregando.show()
 	_tarefa = Thread.new()
 	_tarefa.start(GeradorMapa.gerar.bind(nova))
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	%Quadros.text = "%d FPS" % Engine.get_frames_per_second()
-	if tropas.sim:
+	if _tarefa:
+		if not _tarefa.is_alive():
+			_dados = _tarefa.wait_to_finish()
+			_tarefa = null
+			_montar()
+	elif jogando:
 		_mostrar_recursos()
-	if _tarefa and not _tarefa.is_alive():
-		_dados = _tarefa.wait_to_finish()
-		_tarefa = null
-		mapa.montar(_dados, paisagem)
-		tropas.comecar(_dados)
-		cenario.comecar()
-		comando.comecar()
-		avisos.comecar(tropas)
-		_vestir()
-		ir_para_base()
-		camera.dist = 34.0
-		camera.alvo_dist = 25.0
-		camera.ativa = true
-		carregando.hide()
+	else:
+		_passear(dt)
 
 
 func _exit_tree() -> void:
 	if _tarefa:
 		_tarefa.wait_to_finish()
+
+
+func _montar() -> void:
+	_vestir()
+	tropas.comecar(_dados)
+	if jogando:
+		cenario.comecar(Preferencias.ler("dificuldade"))
+		tropas.sim.terminou.connect(_terminou)
+	else:
+		cenario.demonstrar()
+	ceu.tempo = 0.0
+	comando.comecar()
+	avisos.comecar(tropas)
+	menu.visible = not jogando
+	get_tree().call_group("jogo", "set_visible", jogando)
+	%PainelTeste.visible = jogando and Preferencias.ler("teste")
+	%Semente.text = tr("SEMENTE").format({n = semente})
+	ir_para_base()
+	camera.dist = 34.0
+	camera.alvo_dist = 25.0
+	_retomar()
+	carregando.hide()
+	if jogando:
+		comando.selecionar([cenario.fortaleza.id])
+		avisos.mostrar(tr("DICA_INICIAL"), Avisos.BOM)
+
+
+## Chão, árvores, luz e minimapa da paisagem escolhida.
+func _vestir() -> void:
+	_paisagem = Preferencias.ler("paisagem")
+	mapa.montar(_dados, _paisagem)
+	ceu.paisagem = _paisagem
+	minimapa.montar(_dados, _paisagem)
+
+
+func _mudar_paisagem() -> void:
+	if _dados and not _tarefa:
+		_vestir()
+		tropas.reassentar()
+
+
+## A câmera do menu ronda a base, deixada à direita do texto.
+func _passear(dt: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var ponto := cenario.base + Vector2(sin(t * 0.07) * 6.0 - 9.0, cos(t * 0.05) * 5.0 + 2.0)
+	camera.centro = camera.centro.lerp(ponto, minf(1.0, dt))
+	camera.dist = lerpf(camera.dist, 27.0, minf(1.0, dt * 0.5))
+	camera.posicionar()
+
+
+# ---- partida ----
+
+func pausar() -> void:
+	if jogando and not janela.visible and not _tarefa:
+		_parar()
+		janela.pausa()
+
+
+func _parar() -> void:
+	tropas.velocidade = 0.0
+	camera.ativa = false
+	comando.modo = ""
+	ceu.set_process(false)
+
+
+func _retomar() -> void:
+	tropas.velocidade = Preferencias.ritmo() if jogando else 1.0
+	camera.ativa = jogando
+	ceu.set_process(true)
+
+
+func _terminou(_vencedor: int) -> void:
+	_parar()
+	janela.fim(tropas.sim)
 
 
 func _mostrar_recursos() -> void:
@@ -88,44 +163,14 @@ func _mostrar_recursos() -> void:
 	%Madeira.text = str(int(j.madeira))
 	%Suprimento.text = "%d/%d" % [j.suprimento, j.limite]
 	%Suprimento.modulate = Color(1, 0.45, 0.35) if j.suprimento >= j.limite else Color.WHITE
+	%Relogio.text = Janela.relogio(tropas.sim.tempo)
 	var n := comando.ociosos().size()
 	%Ociosos.visible = n > 0
 	%Ociosos.text = tr("OCIOSOS").format({n = n})
 
 
-## O que depende só da paisagem, fora o mapa.
-func _vestir() -> void:
-	ceu.paisagem = paisagem
-	minimapa.montar(_dados, paisagem)
-	_escrever()
-
-
-func _escrever() -> void:
-	%Semente.text = tr("SEMENTE").format({n = semente})
-
-
 func ir_para_base() -> void:
-	if _dados:
-		camera.pular(Vector2(_dados.bases[0][0], _dados.bases[0][1] + 3.0))
-
-
-func _trocar_paisagem(i: int) -> void:
-	paisagem = i
-	%Paisagem.select(i)
-	if _dados and not _tarefa: # a partida continua de onde estava
-		mapa.montar(_dados, paisagem)
-		tropas.reassentar()
-		_vestir()
-
-
-func _trocar_idioma(i: int) -> void:
-	%Idioma.select(i)
-	TranslationServer.set_locale(IDIOMAS[i])
-	_escrever()
-	var c := ConfigFile.new()
-	c.load(PREFS)
-	c.set_value("jogo", "idioma", IDIOMAS[i])
-	c.save(PREFS)
+	camera.pular(cenario.base + Vector2(0, 3))
 
 
 func _tela_cheia() -> void:
@@ -133,9 +178,15 @@ func _tela_cheia() -> void:
 	j.mode = Window.MODE_MAXIMIZED if j.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 
 
+func _notification(o_que: int) -> void:
+	if o_que == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		%Semente.text = tr("SEMENTE").format({n = semente})
+
+
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed or e.echo:
 		return
 	match e.keycode:
 		KEY_F11: _tela_cheia()
-		KEY_SPACE: ir_para_base()
+		KEY_F10: pausar()
+		KEY_SPACE when camera.ativa: ir_para_base()

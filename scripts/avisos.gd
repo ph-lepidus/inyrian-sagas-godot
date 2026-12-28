@@ -4,6 +4,8 @@ extends VBoxContainer
 
 const DURACAO := 5.0
 const ENTRE_ALERTAS := 14.0
+const BOM := Color(0.65, 1, 0.6)
+const RUIM := Color(1, 0.6, 0.45)
 
 @export var minimapa: Minimapa
 @export var camera: CameraRTS
@@ -22,7 +24,7 @@ func comecar(tropas: Tropas) -> void:
 
 func _avisou(dono: int, chave: String, dados: Dictionary, bom: bool) -> void:
 	if dono == Tropas.JOGADOR:
-		mostrar(tr(chave).format({n = tr(dados.get("n", ""))}), Color(0.65, 1, 0.6) if bom else Color(1, 0.6, 0.45))
+		mostrar(tr(chave).format({n = tr(dados.get("n", ""))}), BOM if bom else RUIM)
 
 
 func mostrar(texto: String, cor: Color) -> void:

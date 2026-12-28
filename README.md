@@ -6,17 +6,17 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 
 1. **Mapa:** terreno, câmera e os primeiros modelos (aprovada)
 2. **Tropas de Varograd:** seleção, movimento e combate (aprovada)
-3. **Economia:** trabalhadores, recursos e construções (esta etapa)
-4. **Partida completa:** IA inimiga, vitória e derrota
+3. **Economia:** trabalhadores, recursos e construções (aprovada)
+4. **Partida completa:** IA inimiga, vitória e derrota (esta etapa)
 
-## O que há na etapa 3
+## O que há na etapa 4
 
-- Camponeses coletam ouro e madeira, erguem as oito construções de Varograd e aliados e consertam o que foi danificado. As árvores cortadas caem e as minas se esgotam.
-- Treino das 11 tropas, com fila, suprimento e ponto de reunião; dois níveis novos da fortaleza e três melhorias na forja. Preços e tempos são os do jogo web.
-- Cartão de ordens com ícones, atalhos e dicas, barra de recursos, avisos na tela e alerta de ataque no minimapa.
-- Torres e fortalezas atiram; construções pegam fogo e desabam.
-- Uma base rival, em vermelho, que coleta e se defende, mas ainda não toma decisões. Os botões **Reforços**, **+500 de ouro e madeira** e **Ataque inimigo** servem para testar.
-- Ficam para depois: IA, vitória e derrota (etapa 4), heróis, névoa de guerra e sons.
+- Uma partida do começo ao fim: cada lado parte de uma fortaleza e cinco camponeses, e vence quem destruir todas as construções do outro.
+- A IA do jogo web, em três dificuldades. Ela coleta, constrói, treina, pesquisa, ataca em ondas, recua quando perde e volta para defender a base.
+- Menu inicial com dificuldade, paisagem, velocidade e idioma, e duas IAs lutando ao fundo. As escolhas ficam guardadas.
+- Pausa, ajuda e um resumo dos dois lados no fim.
+- O **modo de teste**, ligado no menu, mostra os botões que trazem tropas e recursos ou fazem o inimigo atacar na hora.
+- Ficam para depois: heróis, criaturas neutras, névoa de guerra, sons, salvar a partida e as outras facções.
 
 ## Controles
 
@@ -39,7 +39,8 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 | Guardar grupo | Alt, Shift ou Ctrl + 1 a 9, ou o botão + |
 | Chamar grupo | 1 a 9; duas vezes leva a câmera |
 | Mostrar todas as barras de vida | Alt |
-| Cancelar | Esc |
+| Cancelar ou tirar a seleção | Esc |
+| Pausar | F10, o botão Menu, ou Esc sem nada selecionado |
 | Mover a câmera | Setas, borda da tela ou clique no minimapa |
 | Arrastar o mapa | Botão do meio do mouse |
 | Aproximar e afastar | Roda do mouse |
@@ -61,9 +62,9 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 ## Pastas
 
 - `scripts/`: o código. `gerador_mapa.gd` faz as contas do mapa e `mapa.gd` monta a cena.
-- `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia.
+- `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia e do fim da partida; `ia.gd`, do inimigo.
 - `dados/`: os números das tropas e construções, copiados do jogo web pela mesma ferramenta que gera os modelos.
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.
 - `modelos/`, `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
 - `textos/textos.csv`: todos os textos, nos três idiomas.
-- `testes/`: comparação dos mapas, das lutas e da economia com o jogo web, controles simulados e fotos da cena. O modo de usar está no começo de cada arquivo.
+- `testes/`: comparação dos mapas, das lutas, da economia e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), controles simulados e fotos da cena. O modo de usar está no começo de cada arquivo.

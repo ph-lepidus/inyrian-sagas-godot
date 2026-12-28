@@ -1,7 +1,9 @@
 extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma]
-## Vistas: inicio, vila, erguer, dica, luta, ataque, noite.
+## Vistas: menu, inicio, vila, erguer, dica, volkhv, muitas, luta, ataque, noite, pausa, ajuda, vitoria, derrota.
+
+const Lugares := preload("lugares.gd")
 
 var jogo: Node
 
@@ -20,15 +22,17 @@ func _rodar() -> void:
 	root.size = Vector2i(1600, 900)
 	# Só desenha na hora da foto: sem placa de vídeo, cada quadro custa caro.
 	RenderingServer.render_loop_enabled = false
+	Preferencias.arquivo = "user://testes.cfg"
 	jogo = load("res://principal.tscn").instantiate()
 	root.add_child(jogo)
-	jogo._trocar_idioma(int(a[4]) if a.size() > 4 else 0)
+	Preferencias.mudar("idioma", str(Preferencias.IDIOMAS.keys()[int(a[4]) if a.size() > 4 else 0]))
+	Preferencias.mudar("teste", false)
 	await _pronto()
 	root.warp_mouse(Vector2(800, 400)) # longe da borda, que move a câmera
 	for q in quais:
-		jogo._trocar_paisagem(int(q))
+		Preferencias.mudar("paisagem", int(q))
 		for v in vistas:
-			jogo.gerar(semente) # cada vista parte da mesma situação
+			jogo.gerar(semente, v != "menu") # cada vista parte da mesma situação
 			await _pronto()
 			await _vista(v)
 			jogo.camera.dist = jogo.camera.alvo_dist
@@ -43,11 +47,15 @@ func _rodar() -> void:
 
 
 func _pronto() -> void:
-	while not jogo.camera.ativa:
+	while jogo.carregando.visible:
 		await process_frame
 
 
 func _vista(v: String) -> void:
+	if v == "menu":
+		jogo.menu._mostrar_escolhas()
+		await create_timer(6.0).timeout
+		return
 	var cenario: Cenario = jogo.cenario
 	var tropas: Tropas = jogo.tropas
 	var comando: Comando = jogo.comando
@@ -59,6 +67,7 @@ func _vista(v: String) -> void:
 		_povoar()
 		_andar(15.0)
 	jogo.camera.pular(cenario.base + Vector2(0, 1))
+	comando.selecionar([])
 	match v:
 		"inicio":
 			comando.selecionar(_meus("h_worker").slice(0, 1))
@@ -77,6 +86,14 @@ func _vista(v: String) -> void:
 			await process_frame
 			var b: Control = jogo.get_node("%Ordens").get_child(0)
 			root.warp_mouse(b.global_position + b.size / 2.0)
+		"volkhv": # a tropa com mais números no painel
+			cenario.reforcar()
+			comando.selecionar(_meus("h_volkhv"))
+		"muitas": # um botão por tipo e três grupos
+			cenario.reforcar()
+			comando.selecionar(s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and not u.f.predio).map(func(u: Unidade) -> int: return u.id))
+			for n in range(1, 4):
+				comando.guardar_grupo(n)
 		"luta":
 			cenario.reforcar()
 			cenario.reforcar()
@@ -92,6 +109,16 @@ func _vista(v: String) -> void:
 			comando.todo_o_exercito()
 			while not s.construcoes(Tropas.JOGADOR).any(func(b: Construcao) -> bool: return b.pronta() and b.vida < b.vida_max) and s.tempo < 260.0:
 				s.passo()
+		"pausa":
+			jogo.pausar()
+		"ajuda":
+			jogo.pausar()
+			jogo.janela.ajuda(jogo.janela.pausa)
+		"vitoria", "derrota":
+			_andar(400.0)
+			for b in s.construcoes(Tropas.RIVAL if v == "vitoria" else Tropas.JOGADOR):
+				s.matar(b)
+			_andar(2.0)
 	await create_timer(1.6).timeout
 
 
@@ -112,6 +139,6 @@ func _povoar() -> void:
 		c.dar_recursos()
 	var gente := _meus("h_worker").map(func(i: int) -> Unidade: return s.pegar(i))
 	for tipo in ["b_h_barr", "b_h_house", "b_h_forge", "b_h_tower"]:
-		var p := c.achar_lugar(tipo, Tropas.JOGADOR, c.base)
+		var p := Lugares.achar(s, tipo, Tropas.JOGADOR, c.base)
 		s.ordenar(gente.pop_back(), {t = "construir", tipo = tipo, x = p.x, z = p.y})
 		_andar(8.0) # a próxima só procura lugar depois que esta começou

@@ -1,12 +1,10 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 3: economy,Protótipo · Etapa 3: economia,Prototipo · Etapa 3: economía
+ETAPA,Prototype · Stage 4: full match,Protótipo · Etapa 4: partida completa,Prototipo · Etapa 4: partida completa
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
 MAPA_3,Winter of Zimograd,Inverno de Zimograd,Invierno de Zimograd
 PAISAGEM,Landscape,Paisagem,Paisaje
-NOVO_MAPA,New map,Novo mapa,Nuevo mapa
-IR_BASE,Go to base,Ir para a base,Ir a la base
 NOMES,Show names,Mostrar nomes,Mostrar nombres
 TELA_CHEIA,Full screen,Tela cheia,Pantalla completa
 SAIR,Quit,Sair,Salir
@@ -36,7 +34,7 @@ b_mine,Gold Mine,Mina de Ouro,Mina de Oro
 REFORCOS,Reinforcements,Reforços,Refuerzos
 REFORCOS_DICA,Test button: brings 8 more troops to your base.,Botão de teste: traz mais 8 tropas para a sua base.,Botón de prueba: trae 8 tropas más a tu base.
 ATAQUE,Enemy attack,Ataque inimigo,Ataque enemigo
-ATAQUE_DICA,Test button: a rival party of 9 marches from their base to yours.,Botão de teste: uma tropa rival de 9 marcha da base dela até a sua.,Botón de prueba: una tropa rival de 9 marcha de su base a la tuya.
+ATAQUE_DICA,"Test button: 9 more rival troops, and their whole army marches at once.","Botão de teste: mais 9 tropas rivais, e todo o exército delas marcha na hora.","Botón de prueba: 9 tropas rivales más, y todo su ejército marcha al instante."
 ATACAR,Attack,Atacar,Atacar
 ATACAR_DICA,Advance to a point and fight whatever appears on the way. Click an enemy to attack only that one.,Avança até um ponto e luta com o que aparecer no caminho. Clique em um inimigo para atacar só ele.,Avanza hasta un punto y lucha con lo que aparezca en el camino. Haz clic en un enemigo para atacar solo a ese.
 PARAR,Stop,Parar,Detener
@@ -72,7 +70,6 @@ l_scout_D,Nimble fox that dodges 30% of blows.,Raposa ligeira que esquiva 30% do
 l_witch_D,Her will-o'-the-wisp hypnotizes an enemy for a few seconds.,Seu fogo-fátuo hipnotiza um inimigo por alguns segundos.,Su fuego fatuo hipnotiza a un enemigo durante unos segundos.
 RECURSOS,+500 gold and wood,+500 de ouro e madeira,+500 de oro y madera
 RECURSOS_DICA,Test button: use it to try everything without waiting.,Botão de teste: use para experimentar tudo sem esperar.,Botón de prueba: úsalo para probarlo todo sin esperar.
-RIVAL_SEM_BASE,The rival has no base left to attack from.,O rival não tem mais base de onde atacar.,El rival ya no tiene base desde donde atacar.
 OURO,Gold,Ouro,Oro
 MADEIRA,Wood,Madeira,Madera
 SUPRIMENTO,Supply,Suprimento,Suministros
@@ -127,11 +124,64 @@ MAGIA_frost,Winter's Breath,Sopro de Inverno,Soplo de Invierno
 MAGIA_frost_D,Deals 35 damage in an area and slows enemies by 35% for 4 s. Automatic: click to turn on or off.,Causa 35 de dano em área e deixa os inimigos 35% mais lentos por 4 s. Uso automático: clique para ligar ou desligar.,Causa 35 de daño en área y ralentiza a los enemigos un 35% durante 4 s. Uso automático: haz clic para activarlo o desactivarlo.
 MAGIA_wisp,Will-o'-the-Wisp,Fogo-Fátuo,Fuego Fatuo
 MAGIA_wisp_D,Hypnotizes an enemy for 3.5 s. Automatic: click to turn on or off.,"Hipnotiza um inimigo por 3,5 s. Uso automático: clique para ligar ou desligar.","Hipnotiza a un enemigo durante 3,5 s. Uso automático: haz clic para activarlo o desactivarlo."
-b_h_hall_D,Wooden fortress and heart of the principality. Trains peasants and receives resources.,Fortaleza de madeira e centro do principado. Treina camponeses e recebe recursos.,Fortaleza de madera y centro del principado. Entrena campesinos y recibe recursos.
-b_h_house_D,Log house. Provides 10 supply.,Casa de toras. Fornece 10 de suprimento.,Casa de troncos. Proporciona 10 de suministros.
-b_h_barr_D,"Hall of the druzhina, where the army is trained.","Salão da druzhina, onde se treina o exército.","Salón de la druzhina, donde se entrena el ejército."
-b_h_forge_D,Smithy that improves weapons and armor.,Ferraria que melhora armas e armaduras.,Herrería que mejora armas y armaduras.
-b_h_tower_D,Watchtower manned by archers.,Torre de vigia com arqueiros.,Torre de vigilancia con arqueros.
-b_h_magic_D,Golden-domed sanctuary. Trains mages and healers.,Santuário de cúpula dourada. Treina magos e curandeiras.,Santuario de cúpula dorada. Entrena magos y curanderas.
-b_h_ally1_D,Dwarves whose mines were looted by Velachia. Recruits axemen and arquebusiers.,Anões que tiveram as minas saqueadas por Velachia. Recruta machadeiros e arcabuzeiros.,Enanos cuyas minas fueron saqueadas por Velachia. Recluta hacheros y arcabuceros.
-b_h_ally2_D,Fox folk whose valley was attacked by Velachia. Recruits scouts and witches.,Povo raposa que teve seu vale atacado por Velachia. Recruta batedores e feiticeiras.,Pueblo zorro cuyo valle fue atacado por Velachia. Recluta exploradores y hechiceras.
+b_h_hall_D,Trains peasants and receives resources. Shoots at enemy troops.,Treina camponeses e recebe recursos. Atira em tropas inimigas.,Entrena campesinos y recibe recursos. Dispara a las tropas enemigas.
+b_h_house_D,Provides 10 supply.,Fornece 10 de suprimento.,Proporciona 10 de suministros.
+b_h_barr_D,"Trains warriors, archers, horsemen and siege engines.","Treina guerreiros, arqueiros, cavaleiros e engenhos de cerco.","Entrena guerreros, arqueros, jinetes y máquinas de asedio."
+b_h_forge_D,Researches upgrades for the whole army.,Pesquisa melhorias para todo o exército.,Investiga mejoras para todo el ejército.
+b_h_tower_D,"Shoots at enemy troops in range. With none, shoots at buildings.","Atira nas tropas inimigas no alcance. Sem nenhuma, atira nas construções.","Dispara a las tropas enemigas a su alcance. Si no hay, dispara a los edificios."
+b_h_magic_D,Trains mages and healers.,Treina magos e curandeiras.,Entrena magos y curanderas.
+b_h_ally1_D,Recruits axemen and arquebusiers.,Recruta machadeiros e arcabuzeiros.,Recluta hacheros y arcabuceros.
+b_h_ally2_D,Recruits scouts and witches.,Recruta batedores e feiticeiras.,Recluta exploradores y hechiceras.
+MENU,Menu,Menu,Menú
+MENU_DICA,Pause (F10),Pausar (F10),Pausar (F10)
+LADO_VAROGRAD,Principality of Varograd,Principado de Varograd,Principado de Varograd
+LADO_0,Principality of Varograd (you),Principado de Varograd (você),Principado de Varograd (tú)
+LADO_1,Principality of Zimograd,Principado de Zimograd,Principado de Zimograd
+VAROGRAD_D,"Prince Velich Borovich's people have an answer for everything, but they win by combining troops, not by the strength of a single one. Dwarves and Limoth fight at their side.","O povo do príncipe Velich Borovich tem resposta para tudo, mas vence pela combinação, não pela força de uma só tropa. Anões e Limoth lutam ao seu lado.","El pueblo del príncipe Velich Borovich tiene respuesta para todo, pero vence por la combinación, no por la fuerza de una sola tropa. Enanos y Limoth luchan a su lado."
+DIFICULDADE,Difficulty,Dificuldade,Dificultad
+FACIL,Easy,Fácil,Fácil
+NORMAL,Normal,Normal,Normal
+DIFICIL,Hard,Difícil,Difícil
+FACIL_D,"The enemy grows slowly, attacks for the first time after 11 minutes and pulls back often.","O inimigo cresce devagar, ataca pela primeira vez depois de 11 minutos e recua com frequência.","El enemigo crece despacio, ataca por primera vez tras 11 minutos y se retira a menudo."
+NORMAL_D,"The first attack comes after 8 and a half minutes, and there is a truce between one wave and the next.","O primeiro ataque vem depois de 8 minutos e meio, e há uma trégua entre uma onda e outra.","El primer ataque llega tras 8 minutos y medio, y hay una tregua entre una oleada y otra."
+DIFICIL_D,"The enemy gathers more from each trip, attacks after 4 minutes and barely gives you time to breathe.","O inimigo rende mais em cada viagem, ataca depois de 4 minutos e quase não dá descanso.","El enemigo obtiene más en cada viaje, ataca tras 4 minutos y apenas da respiro."
+VELOCIDADE,Speed,Velocidade,Velocidad
+LENTA,Slow,Lenta,Lenta
+RAPIDA,Fast,Rápida,Rápida
+MUITO_RAPIDA,Very fast,Muito rápida,Muy rápida
+IDIOMA,Language,Idioma,Idioma
+MODO_DE_TESTE,Test mode,Modo de teste,Modo de prueba
+MODO_DE_TESTE_DICA,"Shows buttons that bring troops and resources, or make the enemy attack at once.","Mostra botões que trazem tropas e recursos, ou fazem o inimigo atacar na hora.","Muestra botones que traen tropas y recursos, o hacen que el enemigo ataque al instante."
+COMECAR,Start battle,Começar batalha,Comenzar batalla
+COMO_JOGAR,How to play,Como jogar,Cómo jugar
+PAUSA,Paused,Pausa,Pausa
+CONTINUAR,Back to game,Voltar ao jogo,Volver al juego
+SAIR_PARA_MENU,Leave the match,Abandonar a partida,Abandonar la partida
+VOLTAR_AO_MENU,Back to menu,Voltar ao menu,Volver al menú
+CONTINUAR_OLHANDO,Keep watching,Continuar olhando,Seguir mirando
+VITORIA,Victory!,Vitória!,¡Victoria!
+DERROTA,Defeat,Derrota,Derrota
+VITORIA_D,The enemy banners have fallen. The songs of this day are already being written.,As bandeiras inimigas caíram. As canções deste dia já estão sendo escritas.,Los estandartes enemigos han caído. Las canciones de este día ya se están escribiendo.
+DERROTA_D,Your last building has fallen. The survivors will carry your name far from here.,Sua última construção caiu. Os sobreviventes levarão seu nome para longe daqui.,Tu último edificio ha caído. Los supervivientes llevarán tu nombre lejos de aquí.
+DURACAO,Duration: {t},Duração: {t},Duración: {t}
+TREINADAS,Trained,Treinadas,Tropas
+ABATES,Kills,Abates,Abatidos
+PERDAS,Losses,Perdas,Pérdidas
+ARRASADAS,Razed,Arrasadas,Arrasados
+DESTRUIDA,Building destroyed: {n}.,Construção destruída: {n}.,Edificio destruido: {n}.
+DICA_INICIAL,Train peasants (Q) and raise your first buildings.,Treine camponeses (Q) e erga suas primeiras construções.,Entrena campesinos (Q) y levanta tus primeros edificios.
+AJUDA_META,"Destroy every enemy building to win. You lose if your last one falls. Peasants gather gold and wood; use them to build, train troops and research upgrades.","Destrua todas as construções inimigas para vencer. Você perde se a sua última cair. Camponeses coletam ouro e madeira, que servem para construir, treinar tropas e pesquisar melhorias.","Destruye todos los edificios enemigos para vencer. Pierdes si cae el último de los tuyos. Los campesinos recolectan oro y madera, que sirven para construir, entrenar tropas e investigar mejoras."
+AJUDA_SELECIONAR,Left button,Botão esquerdo,Botón izquierdo
+AJUDA_SELECIONAR_D,"Selects. Drag to pick a group, double-click to pick every unit of the same kind in view.","Seleciona. Arraste para pegar um grupo, dê dois cliques para pegar todas do mesmo tipo à vista.","Selecciona. Arrastra para elegir un grupo, haz doble clic para elegir todas las del mismo tipo a la vista."
+AJUDA_BOTAO_DIREITO,Right button,Botão direito,Botón derecho
+AJUDA_BOTAO_DIREITO_D,"Moves, attacks, gathers, repairs or, with a building selected, sets the rally point.","Move, ataca, coleta, conserta ou, com uma construção selecionada, marca o ponto de reunião.","Mueve, ataca, recolecta, repara o, con un edificio seleccionado, marca el punto de reunión."
+AJUDA_TECLAS,Q to V,Q a V,Q a V
+AJUDA_TECLAS_D,"The buttons in the corner: build, train, upgrade, attack, stop, hold and patrol. Rest the pointer on one to read about it.","Os botões do canto: construir, treinar, melhorar, atacar, parar, manter e patrulhar. Pare o ponteiro em um para ler sobre ele.","Los botones de la esquina: construir, entrenar, mejorar, atacar, detener, mantener y patrullar. Deja el puntero sobre uno para leer sobre él."
+AJUDA_FILA,Shift,Shift,Shift
+AJUDA_FILA_D,"Queues orders and buildings, adds to the selection or trains five at once.","Enfileira ordens e construções, soma à seleção ou treina cinco de uma vez.","Pone en cola órdenes y edificios, suma a la selección o entrena cinco a la vez."
+AJUDA_GRUPOS,1 to 9,1 a 9,1 a 9
+AJUDA_GRUPOS_D,"Call a group. Save one with Alt, Shift or Ctrl and the number, or with the + button.","Chamam um grupo. Guarde um com Alt, Shift ou Ctrl e o número, ou com o botão +.","Llaman a un grupo. Guarda uno con Alt, Shift o Ctrl y el número, o con el botón +."
+AJUDA_CAMERA,Camera,Câmera,Cámara
+AJUDA_CAMERA_D,"Arrows, screen edges, middle button or minimap. The wheel zooms and Space goes back to the base.","Setas, bordas da tela, botão do meio ou minimapa. A roda aproxima e Espaço volta à base.","Flechas, bordes de la pantalla, botón central o minimapa. La rueda acerca y Espacio vuelve a la base."
+AJUDA_BASE,Defense,Defesa,Defensa
+AJUDA_BASE_D,Halls and towers shoot on their own. A Vezha and a few troops at home hold the first waves.,Fortalezas e torres atiram sozinhas. Uma Vezha e algumas tropas em casa seguram as primeiras ondas.,Las fortalezas y torres disparan solas. Una Vezha y algunas tropas en casa frenan las primeras oleadas.

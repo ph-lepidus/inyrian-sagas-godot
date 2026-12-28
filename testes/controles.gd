@@ -1,7 +1,9 @@
 extends SceneTree
-## Simula teclado e mouse e confere câmera, minimapa, seleção, ordens, grupos, economia,
-## construções, cartão de ordens e idiomas.
+## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
+## economia, construções, cartão de ordens, idiomas, vitória e derrota.
 ## Uso: godot --path . -s testes/controles.gd   (precisa de janela, por causa da borda da tela)
+
+const Lugares := preload("lugares.gd")
 
 var erros := 0
 
@@ -64,10 +66,12 @@ func _rodar() -> void:
 	RenderingServer.render_loop_enabled = false # aqui só interessa a lógica
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1600, 900)
+	Preferencias.arquivo = "user://testes.cfg"
+	if FileAccess.file_exists(Preferencias.arquivo):
+		DirAccess.remove_absolute(Preferencias.arquivo)
 	var j: Node = load("res://principal.tscn").instantiate()
 	root.add_child(j)
-	while not j.camera.ativa:
-		await process_frame
+	await _menu(j)
 	var c: CameraRTS = j.camera
 	var meio := root.get_visible_rect().size / 2.0
 	root.warp_mouse(meio)
@@ -116,8 +120,9 @@ func _rodar() -> void:
 	_tecla(KEY_SPACE, true)
 	_tecla(KEY_SPACE, false)
 	await process_frame
-	_ok("espaço volta à base", c.alvo.distance_to(Vector2(j._dados.bases[0][0], j._dados.bases[0][1] + 3.0)) < 0.1)
+	_ok("espaço volta à base", c.alvo.distance_to(j.cenario.base + Vector2(0, 3)) < 0.1)
 
+	await _pausa(j)
 	await _economia(j)
 	await _tropas(j)
 	await _textos(j)
@@ -131,24 +136,148 @@ func _rodar() -> void:
 			faltam += 1
 	_ok("todo texto nos três idiomas", faltam == 0)
 	for i in 3:
-		j._trocar_idioma(i)
-		_ok("idioma %s" % j.IDIOMAS[i], j.get_node("%Novo").tr("NOVO_MAPA") == ["New map", "Novo mapa", "Nuevo mapa"][i])
-	j._trocar_idioma(0)
-
-	var sim: Simulacao = j.tropas.sim
-	for i in 4:
-		j._trocar_paisagem(i)
-		await process_frame
-	_ok("a luta continua ao trocar a paisagem", j.tropas.sim == sim)
-	_ok("quatro paisagens", j.mapa.paisagem == 3 and j.tropas.figuras.size() == sim.unidades.size())
-	var antes: int = j.semente
-	j.gerar(antes + 1)
-	j.gerar(antes + 2) # segundo clique durante a geração deve ser ignorado
-	while not c.ativa:
-		await process_frame
-	_ok("novo mapa", j._dados.semente == antes + 1 and j.tropas.sim != sim and j.tropas.sim.unidades.size() == 27)
+		_idioma(i)
+		_ok("idioma %s" % Preferencias.ler("idioma"), j.tr("COMECAR") == ["Start battle", "Começar batalha", "Comenzar batalla"][i])
+	_idioma(0)
+	_torre()
+	await _derrota(j)
 	print("%d falha(s)" % erros)
 	quit(erros)
+
+
+func _idioma(i: int) -> void:
+	Preferencias.mudar("idioma", str(Preferencias.IDIOMAS.keys()[i]))
+
+
+func _pronto(j: Node) -> void:
+	while j.carregando.visible:
+		await process_frame
+	await process_frame
+
+
+## Aperta um botão da janela aberta pelo nome do texto.
+func _na_janela(j: Node, texto: String) -> void:
+	await process_frame # a janela se arruma no quadro seguinte
+	for b: Button in j.get_node("%Janela").get_node("%Botoes").get_children():
+		if b.text == texto:
+			await _clicar(MOUSE_BUTTON_LEFT, _centro(b))
+			return
+	_ok("a janela tem o botão %s" % texto, false)
+
+
+func _menu(j: Node) -> void:
+	await _pronto(j)
+	var m: Menu = j.menu
+	var s: Partida = j.tropas.sim
+	_ok("abre no menu, sem o painel da partida", m.visible and not j.get_node("%PainelTropas").visible and not j.camera.ativa)
+	_ok("a IA joga atrás do menu", s.jogadores.all(func(l: Jogador) -> bool: return l.ia != null and l.treinadas > 0))
+	var t := s.tempo
+	await _espera(0.5)
+	_ok("a demonstração anda", s.tempo > t)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%ComoJogar")))
+	_ok("como jogar abre", j.janela.visible)
+	await _toque(KEY_ESCAPE)
+	_ok("Esc volta ao menu", not j.janela.visible and m.visible)
+	for i in 4:
+		m.get_node("%Paisagem").item_selected.emit(i)
+		await process_frame
+	_ok("quatro paisagens no fundo", j.mapa.paisagem == 3 and j.tropas.figuras.size() == s.unidades.size())
+	m.get_node("%Paisagem").item_selected.emit(0)
+	m.get_node("%Dificuldade").item_selected.emit(0)
+	_ok("a dificuldade tem descrição", m.get_node("%SobreDificuldade").text == "FACIL_D")
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Teste")))
+	var c := ConfigFile.new()
+	c.load(Preferencias.arquivo)
+	_ok("as escolhas ficam guardadas", c.get_value("jogo", "dificuldade") == 0 and c.get_value("jogo", "teste") == true)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Comecar")))
+	var semente: int = j.semente
+	j.comecar_partida() # segundo clique durante a geração deve ser ignorado
+	_ok("segundo clique em começar não conta", j.semente == semente)
+	await _pronto(j)
+	print("       mapa %d" % j.semente)
+	_ok("a partida começa", j.camera.ativa and not m.visible and j.get_node("%PainelTropas").visible and j.get_node("%PainelTeste").visible)
+	_ok("a partida anterior foi solta", j.tropas.sim != s and j.tropas.sim.em_disputa)
+	_ok("a IA só joga do outro lado", j.tropas.sim.jogadores[Tropas.JOGADOR].ia == null and j.tropas.sim.jogadores[Tropas.RIVAL].ia != null)
+	_ok("começa com a fortaleza escolhida", j.comando.selecionadas().size() == 1 and j.comando.selecionadas()[0].tipo == "b_h_hall")
+
+
+func _pausa(j: Node) -> void:
+	var s: Partida = j.tropas.sim
+	await _toque(KEY_ESCAPE)
+	_ok("Esc primeiro tira a seleção", j.comando.selecionadas().is_empty() and not j.janela.visible)
+	await _toque(KEY_ESCAPE)
+	var t := s.tempo
+	var ceu: float = j.ceu.tempo
+	await _espera(0.4)
+	_ok("Esc de novo pausa", j.janela.visible and s.tempo == t and j.ceu.tempo == ceu and not j.camera.ativa)
+	await _toque(KEY_SPACE)
+	await _toque(KEY_QUOTELEFT)
+	_ok("na pausa as teclas do jogo não valem", j.comando.selecionadas().is_empty())
+	await _na_janela(j, "COMO_JOGAR")
+	await _na_janela(j, "VOLTAR")
+	_ok("a ajuda volta para a pausa", j.janela.visible and j.janela.get_node("%Opcoes").visible)
+	j.janela.get_node("%Velocidade").item_selected.emit(3)
+	await _na_janela(j, "CONTINUAR")
+	t = s.tempo
+	await _espera(1.0)
+	_ok("volta ao jogo na velocidade escolhida (%.2f)" % (s.tempo - t), not j.janela.visible and s.tempo - t > 1.6 and s.tempo - t < 2.6)
+	await _toque(KEY_F10)
+	_ok("F10 pausa", j.janela.visible)
+	j.janela.get_node("%Velocidade").item_selected.emit(1)
+	await _toque(KEY_ESCAPE)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(j.get_node("%Pausar")))
+	_ok("botão Menu pausa", j.janela.visible)
+	await _toque(KEY_F10)
+	_ok("F10 de novo volta ao jogo", not j.janela.visible and j.camera.ativa)
+
+
+## A torre atira nas tropas inimigas e, só se não houver nenhuma, nas construções.
+func _torre() -> void:
+	var s := Partida.new(GeradorMapa.gerar(42), 42)
+	var b := Vector2(s.mapa.bases[0][0], s.mapa.bases[0][1])
+	var alvo := s.criar_construcao("b_h_house", Tropas.RIVAL, b.x, b.y)
+	var fortaleza := s.criar_construcao("b_h_hall", Tropas.JOGADOR, b.x - 6.0, b.y)
+	for i in 100:
+		s.passo()
+	_ok("a fortaleza não atira em construção", alvo.vida == alvo.vida_max)
+	s.matar(fortaleza)
+	s.criar_construcao("b_h_tower", Tropas.JOGADOR, b.x + 5.0, b.y)
+	for i in 100:
+		s.passo()
+	_ok("a torre atira em construção", alvo.vida < alvo.vida_max)
+	var tropa := s.criar("h_druz", Tropas.RIVAL, b.x + 5.0, b.y + 6.0)
+	for i in 30: # deixa cair a flecha que já estava no ar
+		s.passo()
+	var antes := alvo.vida
+	for i in 100:
+		s.passo()
+	_ok("com tropa no alcance, a torre deixa a construção", tropa.vida < tropa.vida_max and tropa.vida > 0.0 and alvo.vida == antes)
+	s.matar(tropa)
+	for i in 100:
+		s.passo()
+	_ok("sem a tropa, a torre volta à construção", alvo.vida < antes)
+	s.encerrar()
+
+
+## Outra partida, sem o modo de teste, em que o jogador perde tudo.
+func _derrota(j: Node) -> void:
+	Preferencias.mudar("teste", false)
+	j.comecar_partida()
+	await _pronto(j)
+	var s: Partida = j.tropas.sim
+	_ok("sem o modo de teste, sem os botões dele", not j.get_node("%PainelTeste").visible)
+	for b in s.construcoes(Tropas.JOGADOR):
+		s.matar(b, s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.RIVAL)[0])
+	_ok("aviso de construção destruída", j.avisos.get_child_count() == 2)
+	_passos(j, 2.0)
+	await process_frame
+	_ok("sem construções, o jogador perde", s.vencedor == Tropas.RIVAL and j.janela.visible and j.janela.get_node("%Titulo").text == "DERROTA")
+	_ok("quem perde não tem mais tropas", j.tropas.contar(Tropas.JOGADOR) == 0)
+	await _toque(KEY_ESCAPE)
+	_ok("Esc não fecha o resultado", j.janela.visible)
+	await _na_janela(j, "VOLTAR_AO_MENU")
+	await _pronto(j)
+	_ok("volta ao menu", j.menu.visible and not j.jogando and not j.get_node("%PainelTropas").visible)
 
 
 ## Onde a tropa aparece na tela.
@@ -187,7 +316,7 @@ func _economia(j: Node) -> void:
 	j.camera.pular(base + Vector2(0, 3))
 	await _espera(1.2)
 	_ok("base com fortaleza e cinco camponeses", meus.size() == 5 and centro.tipo == "b_h_hall")
-	_ok("rival com base e guarda", s.construcoes(Tropas.RIVAL).size() == 5 and t.contar(Tropas.RIVAL) == 16)
+	_ok("o rival começa igual", t.contar(Tropas.RIVAL) >= 5 and s.construcoes(Tropas.RIVAL)[0].tipo == "b_h_hall")
 
 	# Mina: clique mostra quanto tem; botão direito com camponeses manda coletar.
 	var mina := s.mina_perto(base.x, base.y)
@@ -314,10 +443,13 @@ func _economia(j: Node) -> void:
 
 	# Paisagem nova não refaz o que já foi cortado; mina vazia some.
 	var de_pe: int = j.mapa._pe_da_arvore.size()
-	j._trocar_paisagem(1)
+	var antes_da_troca := t.sim
+	Preferencias.mudar("paisagem", 1)
+	j._mudar_paisagem()
 	await process_frame
-	_ok("árvores cortadas continuam cortadas", j.mapa._pe_da_arvore.size() <= de_pe)
-	j._trocar_paisagem(0)
+	_ok("árvores cortadas continuam cortadas", j.mapa._pe_da_arvore.size() <= de_pe and t.sim == antes_da_troca)
+	Preferencias.mudar("paisagem", 0)
+	j._mudar_paisagem()
 	mina.ouro = 10
 	_passos(j, 40.0)
 	await process_frame
@@ -336,7 +468,7 @@ func _obra(j: Node, i: int, tipo: String) -> void:
 			var p: Vector2 = Partida.alinhar(tipo, j.cenario.base.x + cos(k / 24.0 * TAU) * r, j.cenario.base.y + sin(k / 24.0 * TAU) * r)
 			var tela: Vector2 = j.camera.unproject_position(j.tropas.no_solo(p.x, p.y))
 			var chao: Vector2 = j.camera.no_relevo(tela)
-			if onde == Vector2.INF and Rect2(300, 80, 900, 480).has_point(tela) and Partida.alinhar(tipo, chao.x, chao.y) == p and j.cenario._com_folga(tipo, Tropas.JOGADOR, p):
+			if onde == Vector2.INF and Rect2(300, 80, 900, 480).has_point(tela) and Partida.alinhar(tipo, chao.x, chao.y) == p and Lugares.com_folga(s, tipo, Tropas.JOGADOR, p):
 				onde = tela
 	_mover(onde)
 	await process_frame
@@ -362,7 +494,7 @@ func _textos(j: Node) -> void:
 	for t: String in Ficha.construcoes():
 		tipos.append(s.criar_construcao(t, Tropas.JOGADOR, 3, 3))
 	for idioma in 3:
-		j._trocar_idioma(idioma)
+		_idioma(idioma)
 		for u: Unidade in tipos:
 			if not s.unidades.has(u.id):
 				continue
@@ -392,6 +524,7 @@ func _tropas(j: Node) -> void:
 	var t: Tropas = j.tropas
 	var sim := t.sim
 	var ja := t.contar(Tropas.JOGADOR)
+	var antigas := sim.unidades.keys()
 	j.get_node("%Reforcos").pressed.emit()
 	j.get_node("%Reforcos").pressed.emit()
 	_ok("reforços", t.contar(Tropas.JOGADOR) == ja + 16)
@@ -401,8 +534,8 @@ func _tropas(j: Node) -> void:
 	j.camera.alvo_dist = 26.0
 	j.camera.pular(Vector2(soldados[3].x, soldados[3].z + 3.0))
 	await _espera(1.0)
-	var soltas := meus.filter(func(u: Unidade) -> bool: return not u.escondida and sim.caminhos.bloqueado(u.x, u.z))
-	_ok("nenhuma tropa nasce dentro de obstáculo", soltas.is_empty())
+	var presas := soldados.filter(func(u: Unidade) -> bool: return u.id not in antigas and sim.caminhos.bloqueado(u.x, u.z))
+	_ok("nenhuma tropa nasce dentro de obstáculo", presas.is_empty())
 
 	var arqueira: Unidade = meus.filter(func(u: Unidade) -> bool: return u.tipo == "h_archer")[0]
 	await _clicar(MOUSE_BUTTON_LEFT, _na_tela(j, arqueira))
@@ -444,7 +577,9 @@ func _tropas(j: Node) -> void:
 	_ok("botão direito manda andar", arqueira.ordem.get("t") == "mover")
 	await _clicar(MOUSE_BUTTON_RIGHT, _na_tela(j, arqueira), true)
 	_ok("Shift enfileira", arqueira.fila.size() == 1)
-	await _espera(1.5)
+	var ate := sim.tempo + 1.5 # pelo relógio do jogo, que atrasa num computador ocupado
+	while sim.tempo < ate:
+		await process_frame
 	_ok("a tropa andou", antes.distance_to(Vector2(arqueira.x, arqueira.z)) > 1.5)
 	await _toque(KEY_S)
 	_ok("S para", arqueira.ordem.is_empty() and arqueira.fila.is_empty())
@@ -475,28 +610,33 @@ func _tropas(j: Node) -> void:
 
 	# O ataque inimigo precisa chegar à base e a luta precisa ter mortos dos dois lados.
 	c.selecionar([])
+	var eu := sim.jogadores[Tropas.JOGADOR]
+	var ele := sim.jogadores[Tropas.RIVAL]
 	var antes_da_luta := t.contar(Tropas.RIVAL)
 	j.get_node("%Ataque").pressed.emit()
-	_ok("ataque inimigo", t.contar(Tropas.RIVAL) == antes_da_luta + 9)
-	await _batalha(j, 120.0, "depois do ataque")
-	_ok("o ataque chegou e houve luta", t.contar(Tropas.RIVAL) < antes_da_luta + 9)
-	for i in 4:
+	_ok("ataque inimigo", t.contar(Tropas.RIVAL) == antes_da_luta + 9 and ele.ia.estado == "atacar")
+	for i in 3:
 		j.get_node("%Reforcos").pressed.emit()
-	c.todo_o_exercito()
-	for i in 6: # insiste até a base rival cair
-		sim.ordenar_grupo(c.minhas(), "avancar", j.cenario.base_rival.x, j.cenario.base_rival.y)
-		await _batalha(j, 60.0, "no contra-ataque")
-		if sim.construcoes(Tropas.RIVAL).is_empty():
+	var abates := eu.abates
+	await _batalha(j, 120.0, "depois do ataque")
+	_ok("o ataque chegou e houve luta (%d abates)" % (eu.abates - abates), eu.abates > abates)
+	for i in 12: # insiste até a base rival cair
+		if sim.vencedor >= 0:
 			break
-		for b in sim.construcoes(Tropas.RIVAL).slice(0, 1):
-			for u in c.minhas():
-				sim.ordenar(u, {t = "atacar", id = b.id})
-		await _batalha(j, 30.0, "no cerco")
-	_ok("a base rival cai", sim.construcoes(Tropas.RIVAL).is_empty())
+		for k in 5:
+			j.get_node("%Reforcos").pressed.emit()
+		c.todo_o_exercito()
+		var alvo := sim.construcoes(Tropas.RIVAL)[0]
+		sim.ordenar_grupo(c.minhas(), "avancar", alvo.x, alvo.z)
+		await _batalha(j, 60.0, "no contra-ataque")
+	await process_frame
+	_ok("a base rival cai e o jogador vence", sim.vencedor == Tropas.JOGADOR and sim.construcoes(Tropas.RIVAL).is_empty() and t.contar(Tropas.RIVAL) == 0)
+	_ok("janela de vitória com os números", j.janela.visible and j.janela.get_node("%Titulo").text == "VITORIA" and j.janela.get_node("%Tabela").get_child_count() == 22 and eu.destruidas > 0)
 	_ok("mortos saem da seleção", c.selecionadas().size() == t.selecao.size())
-	var n := t.contar(Tropas.RIVAL)
+	await _na_janela(j, "CONTINUAR_OLHANDO")
+	_ok("dá para continuar olhando", not j.janela.visible and j.camera.ativa)
 	j.get_node("%Ataque").pressed.emit()
-	_ok("sem base, o rival não ataca", t.contar(Tropas.RIVAL) == n)
+	_ok("sem base, o rival não ataca", t.contar(Tropas.RIVAL) == 0)
 
 
 func _batalha(j: Node, segundos: float, quando: String) -> void:

@@ -63,6 +63,7 @@ func refazer() -> void:
 	var us := comando.selecionadas()
 	var mina := comando.tropas.mina_escolhida
 	%Caixa.visible = not us.is_empty() or mina != null
+	%Ajuda.visible = not %Caixa.visible # ocupam o mesmo lugar
 	%Ordens.visible = not comando.minhas().is_empty()
 	%Uma.visible = us.size() == 1 or mina != null
 	%Varias.visible = us.size() > 1
@@ -89,6 +90,7 @@ func _numeros() -> void:
 			%Numeros.text = tr("OURO_RESTANTE").format({n = int(mina.ouro)})
 		elif us.is_empty():
 			%Caixa.hide() # a mina escolhida acabou
+			%Ajuda.show()
 		return
 	var u := us[0]
 	%Vida.max_value = u.vida_max
@@ -132,7 +134,7 @@ func _producao(b: Construcao) -> void:
 	_esvaziar(%Fila)
 	for i in b.producao.size():
 		var p := b.producao[i]
-		var bt := _botao(p.o_que if p.k == "tropa" else "b_h_hall", "", "", 40.0)
+		var bt := _botao(p.o_que if p.k == "tropa" else "b_h_hall", "", "", 34.0)
 		if p.k == "melhoria":
 			bt.icon = Cartao.ICONES["melhoria%d" % p.o_que]
 		elif p.k == "nivel":
@@ -195,13 +197,13 @@ func _grupos() -> void:
 		var b := Button.new()
 		b.text = "+"
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(44, 52)
+		b.custom_minimum_size = Vector2(38, 44)
 		b.tooltip_text = "GRUPO_NOVO"
 		b.pressed.connect(comando.guardar_grupo.bind(vago))
 		%Grupos.add_child(b)
 
 
-func _botao(tipo: String, quantos: String, tecla: String, lado := 52.0) -> Button:
+func _botao(tipo: String, quantos: String, tecla: String, lado := 44.0) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(lado, lado)
