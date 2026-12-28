@@ -4,7 +4,7 @@ extends SceneTree
 ## desempata diferente, então uma hora as partidas se separam; as decisões têm de continuar parecidas.
 ## Uso: godot --headless --path . -s testes/comparar_partidas.gd [-- posição na lista, a partir de 0]
 
-const CAMPOS := ["ouro", "madeira", "suprimento", "limite", "nível", "melhorias", "níveis dos heróis", "tropas", "construções"]
+const CAMPOS := ["ouro", "madeira", "suprimento", "limite", "nível", "melhorias", "níveis dos heróis", "itens", "tropas", "construções"]
 
 
 func _init() -> void:
@@ -25,6 +25,7 @@ func _comparar(e: Dictionary) -> void:
 		s.jogadores[i].povo = e.povos[i]
 		s.por_base(i, bases[i])
 		s.por_ia(i, int(e.niveis[i]))
+	s.por_acampamentos()
 	s.em_disputa = true
 	s.sorteio = GeradorMapa.Sorteio.new(semente)
 	s._arrumar_grade()
@@ -45,12 +46,14 @@ func _comparar(e: Dictionary) -> void:
 				var meus := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == i)
 				var predios := s.construcoes(i).size()
 				var aqui := [j.ouro, j.madeira, j.suprimento, j.limite, j.nivel, j.melhorias[0] + j.melhorias[1] + j.melhorias[2],
-					meus.reduce(func(n: int, u: Unidade) -> int: return n + ((u as Heroi).nivel if u.f.heroi else 0), 0), meus.size() - predios, predios]
+					meus.reduce(func(n: int, u: Unidade) -> int: return n + ((u as Heroi).nivel if u.f.heroi else 0), 0),
+					meus.reduce(func(n: int, u: Unidade) -> int: return n + ((u as Heroi).itens.size() if u.f.heroi else 0), 0), meus.size() - predios, predios]
 				var web: Array = e.fotos[s.passo_n / 200 - 1][i]
 				for k in CAMPOS.size():
 					if absf(aqui[k] - web[k]) > (0.01 if k > 1 else 25.0) and juntas < 0.0:
 						juntas = s.tempo
 						print("  %d: lado %d, %s %s, no jogo web %s" % [semente, i, CAMPOS[k], aqui[k], web[k]])
 	print("partida %d (%s %d contra %s %d): juntas até %s. Vence %d em %d s; no jogo web, %d em %d s" % [semente, e.povos[0], e.niveis[0], e.povos[1], e.niveis[1], "o fim" if juntas < 0.0 else "%d s" % juntas, s.vencedor, s.tempo, e.vencedor, e.segundos])
+	print("  acampamentos limpos: %d; no jogo web, %d" % [s.acampamentos.filter(func(a: Simulacao.Acampamento) -> bool: return a.restam <= 0).size(), e.limpos])
 	print("  ondas em %s; no jogo web, %s. Passo: %.2f ms em média, %.1f no pior" % [ondas, str(e.ondas).replace(".0", ""), float(Time.get_ticks_msec() - inicio) / s.passo_n, pior])
 	s.encerrar()

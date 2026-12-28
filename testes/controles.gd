@@ -186,7 +186,7 @@ func _menu(j: Node) -> void:
 	var m: Menu = j.menu
 	var s: Partida = j.tropas.sim
 	_ok("abre no menu, sem o painel da partida", m.visible and not j.get_node("%PainelTropas").visible and not j.camera.ativa)
-	_ok("a IA joga atrás do menu", s.jogadores.all(func(l: Jogador) -> bool: return l.ia != null and l.treinadas > 0))
+	_ok("a IA joga atrás do menu", s.jogadores.slice(0, 2).all(func(l: Jogador) -> bool: return l.ia != null and l.treinadas > 0))
 	var t := s.tempo
 	await _espera(0.5)
 	_ok("a demonstração anda", s.tempo > t)

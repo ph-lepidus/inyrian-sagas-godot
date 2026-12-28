@@ -432,9 +432,9 @@ func _esquivou(u: Unidade) -> void:
 	_letreiro(u, "ESQUIVOU", Color(0.75, 0.9, 1))
 
 
-func _saqueou(u: Unidade, vitima: Unidade) -> void:
+func _saqueou(u: Unidade, vitima: Unidade, ouro: int) -> void:
 	if u.dono == JOGADOR:
-		_letreiro(vitima, "+%d" % u.f.saque, Color(1, 0.84, 0.35))
+		_letreiro(vitima, "+%d" % ouro, Color(1, 0.84, 0.35))
 
 
 ## Palavra que sobe de uma tropa e some.

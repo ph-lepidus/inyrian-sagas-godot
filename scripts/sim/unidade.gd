@@ -18,7 +18,7 @@ var mana_max: float
 var forca := 1.0 ## Multiplica o dano. Só muda em algumas tropas invocadas por heróis.
 
 ## Ordem atual, ou vazia. "t" é mover, avancar, patrulhar, atacar, manter ou seguir; para
-## trabalhadores, também coletar, construir ou reparar; para heróis, usar.
+## trabalhadores, também coletar, construir ou reparar; para heróis, usar ou recolher.
 var ordem := {}
 var fila: Array[Dictionary] = []
 var alvo := 0 ## Quem ela decidiu combater por conta própria.
@@ -51,6 +51,11 @@ var preso := 0.0
 var vezes_preso := 0.0
 var andou := false
 
+# Só para criaturas neutras.
+var acampamento := -1 ## Posição na lista da Simulacao; -1 para as outras tropas.
+var provocada := 0 ## Quem já bateu nela, um bit por lado. Só briga com esses.
+var voltando := false ## Foi longe demais e voltou ao acampamento, sem ligar para ninguém.
+
 # Só para trabalhadores.
 var carga := 0 ## Quanto traz nas costas.
 var carga_ouro := false ## Verdadeiro se for ouro, falso se for madeira.
@@ -81,8 +86,13 @@ func atordoada() -> bool:
 	return soma("atordoado") > 0.0
 
 
+## Quanto os itens somam a um número. Só heróis carregam itens: ver Heroi.
+func dos_itens(_campo: String) -> float:
+	return 0.0
+
+
 func velocidade() -> float:
-	return f.velocidade * maxf(0.2, 1.0 + soma("veloz") * 0.5 - soma("lento")) if efeitos else f.velocidade
+	return f.velocidade * maxf(0.2, 1.0 + soma("veloz") * 0.5 - soma("lento") + dos_itens("velocidade")) if efeitos or f.heroi else f.velocidade
 
 
 func ritmo_ataque() -> float:

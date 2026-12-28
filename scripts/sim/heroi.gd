@@ -13,6 +13,8 @@ var experiencia := 0.0
 var pontos := 1 ## Para aprender habilidades.
 var aprendidas := {} ## Habilidade -> nível, na ordem em que foram aprendidas.
 var volta_em := {} ## Habilidade -> instante em que a recarga termina.
+var itens: Array[Dictionary] = [] ## Até Item.VAGAS: tipo e cargas.
+var item_volta_em := 0.0 ## Instante em que pode usar outro item.
 var vida_da_furia := 0.0 ## Vida a mais enquanto dura a Fúria do Khan.
 
 
@@ -42,13 +44,34 @@ func recarga_de(habilidade: String, agora: float) -> float:
 	return maxf(0.0, volta_em.get(habilidade, 0.0) - agora)
 
 
+func dos_itens(campo: String) -> float:
+	var s := 0.0
+	for i in itens:
+		s += Item.de(i.tipo).get(campo)
+	return s
+
+
+## Põe um item na bolsa. Os que se gastam somam as cargas aos iguais.
+func guardar(tipo: String, cargas: int) -> void:
+	var i := Item.de(tipo)
+	for meu in itens:
+		if i.cargas and meu.tipo == tipo:
+			meu.cargas += cargas
+			return
+	itens.append({tipo = tipo, cargas = cargas})
+	vida_max += i.vida
+	vida += i.vida
+	mana_max += i.mana
+
+
 ## Passa a um herói recém-saído do altar o que o caído já tinha.
 func herdar(de: Heroi) -> void:
 	nivel = de.nivel
 	experiencia = de.experiencia
 	pontos = de.pontos
 	aprendidas = de.aprendidas
-	vida_max += (nivel - 1) * VIDA_POR_NIVEL
+	itens = de.itens
+	vida_max += (nivel - 1) * VIDA_POR_NIVEL + dos_itens("vida")
 	vida = vida_max
-	mana_max += (nivel - 1) * MANA_POR_NIVEL
+	mana_max += (nivel - 1) * MANA_POR_NIVEL + dos_itens("mana")
 	mana = mana_max * 0.6

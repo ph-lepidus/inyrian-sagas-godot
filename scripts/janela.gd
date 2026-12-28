@@ -45,7 +45,7 @@ func fim(s: Partida) -> void:
 	%Tabela.columns = 7
 	for c in ["", "TREINADAS", "ABATES", "PERDAS", "ARRASADAS", "OURO", "MADEIRA"]:
 		_celula(c, Color(0.95, 0.8, 0.45))
-	for i in s.jogadores.size():
+	for i in Partida.LADOS:
 		var j := s.jogadores[i]
 		_celula(nome_do_lado(s, i), Color.WHITE)
 		for n in [j.treinadas, j.abates, j.perdas, j.destruidas, j.ouro_colhido, j.madeira_colhida]:

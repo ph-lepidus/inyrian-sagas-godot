@@ -50,6 +50,7 @@ static func preparar(dados: GeradorMapa.Mapa, povos: Array[String], para_jogar: 
 	for lado in 2:
 		s.jogadores[lado].povo = povos[lado]
 		s.por_base(lado, bases[lado])
+	s.por_acampamentos()
 	if not para_jogar:
 		for lado in 2:
 			s.por_ia(lado, 2)

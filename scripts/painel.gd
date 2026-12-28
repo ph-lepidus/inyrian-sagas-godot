@@ -107,7 +107,7 @@ func _numeros() -> void:
 	var partes := []
 	if u.f.dano_max > 0.0:
 		var k := comando.tropas.sim.fator_ataque(u)
-		var a := comando.tropas.sim.dano_do_nivel(u)
+		var a := comando.tropas.sim.dano_a_mais(u)
 		partes.append("%s %d–%d (%s)" % [tr("DANO"), roundi((u.f.dano_min + a) * k), roundi((u.f.dano_max + a) * k), tr("DANO_" + u.f.tipo_dano)])
 	partes.append("%s %d (%s)" % [tr("ARMADURA"), comando.tropas.sim.armadura(u), tr("ARMADURA_" + u.f.tipo_armadura)])
 	if u.f.a_distancia:

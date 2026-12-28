@@ -1,0 +1,90 @@
+{
+ "itens": {
+  "potion": {
+   "cargas": 2,
+   "cura": 250
+  },
+  "mana": {
+   "cargas": 2,
+   "da_mana": 150
+  },
+  "scroll": {
+   "cargas": 1,
+   "cura": 150,
+   "cura_em_volta": true
+  },
+  "claws": {
+   "dano": 9
+  },
+  "ring": {
+   "armadura": 4
+  },
+  "amulet": {
+   "mana": 100,
+   "regenera_mana": 1
+  },
+  "boots": {
+   "velocidade": 0.15
+  },
+  "heart": {
+   "vida": 250
+  },
+  "crown": {
+   "dano": 18,
+   "armadura": 5,
+   "vida": 300
+  }
+ },
+ "quedas": [
+  [
+   "potion",
+   "mana",
+   "scroll"
+  ],
+  [
+   "claws",
+   "ring",
+   "boots",
+   "scroll",
+   "potion"
+  ],
+  [
+   "heart",
+   "amulet",
+   "claws",
+   "ring",
+   "boots"
+  ],
+  [
+   "crown"
+  ]
+ ],
+ "acampamentos": [
+  [
+   "c_wolf",
+   "c_wolf",
+   "c_wolf"
+  ],
+  [
+   "c_bandit",
+   "c_band2",
+   "c_bandit"
+  ],
+  [
+   "c_bandit",
+   "c_bandit",
+   "c_band2",
+   "c_spider"
+  ],
+  [
+   "c_golem",
+   "c_spider",
+   "c_spider"
+  ],
+  [
+   "c_wyrm",
+   "c_golem",
+   "c_golem"
+  ]
+ ]
+}
