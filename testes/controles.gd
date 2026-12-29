@@ -260,7 +260,7 @@ func _povos(j: Node) -> void:
 		m.sala._vagas[0].get_node("%Povo").select(Preferencias.POVOS.find(p))
 		m.sala._vagas[0].get_node("%Povo").item_selected.emit(Preferencias.POVOS.find(p))
 		var palco: Palco = m.get_node("%Palco")
-		_ok("os heróis de %s na cena, e a música" % p, Preferencias.ler("povo") == p and palco.povo == p and Palco.HEROIS[p].all(func(h: String) -> bool: return palco.get_node("Tela/Povo").has_node(h)) and palco.get_node("Tela/Povo").get_child_count() == 8 and j.sons._povo == p)
+		_ok("os heróis de %s na cena, e a música" % p, Preferencias.ler("povo") == p and palco.povo == p and Palco.HEROIS[p].all(func(h: String) -> bool: return palco.get_node("Tela/Povo").has_node(h)) and palco.get_node("Tela/Povo").get_child_count() == 8 and j.sons._povo == ("menu" if ResourceLoader.exists(Sons.DO_MENU) else p))
 	Preferencias.escolher("", inimigos, 0)
 	m.sala.mostrar()
 	_ok("menu sem a linha de comandos do jogo", not j.get_node("%Ajuda").visible)
@@ -888,8 +888,11 @@ func _sons(j: Node) -> void:
 	_ok("todo som pedido tem arquivo %s" % [faltam], usados.size() > 40 and faltam.is_empty())
 	await _espera(0.6)
 	var faixa := sons._musica.stream as AudioStreamSynchronized
-	_ok("toca a música do povo", sons._povo == povo and sons._musica.playing and faixa.get_sync_stream(0).resource_path.ends_with("musica_%s.ogg" % povo))
-	_ok("sem luta, só os Nogoons têm tambor", (faixa.get_sync_stream_volume(1) > -60.0) == (povo == "o") and faixa.get_sync_stream_volume(2) <= -60.0)
+	if Sons._das_partidas(): # sem elas, a do povo e os tambores
+		_ok("toca uma das músicas das partidas", sons._povo == "partida" and sons._musica.playing and sons._musica.stream.resource_path in Sons.DAS_PARTIDAS)
+	else:
+		_ok("toca a música do povo", sons._povo == povo and sons._musica.playing and faixa.get_sync_stream(0).resource_path.ends_with("musica_%s.ogg" % povo))
+		_ok("sem luta, só os Nogoons têm tambor", (faixa.get_sync_stream_volume(1) > -60.0) == (povo == "o") and faixa.get_sync_stream_volume(2) <= -60.0)
 
 	# Interface
 	_tocou(j, [])
@@ -934,7 +937,8 @@ func _sons(j: Node) -> void:
 	_tocou(j, [])
 	await _espera(4.0)
 	_ok("a luta faz barulho", sons._ultimo.has("clash") or sons._ultimo.has("thud") or sons._ultimo.has("arrow") or sons._ultimo.has("gun"))
-	_ok("os tambores entram na luta", sons._calor > 0.5 and faixa.get_sync_stream_volume(1) > -10.0 and faixa.get_sync_stream_volume(2) > -10.0)
+	if faixa:
+		_ok("os tambores entram na luta", sons._calor > 0.5 and faixa.get_sync_stream_volume(1) > -10.0 and faixa.get_sync_stream_volume(2) > -10.0)
 	_tocou(j, [])
 	for u: Unidade in todas:
 		if s.pegar(u.id):
