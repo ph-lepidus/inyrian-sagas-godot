@@ -15,7 +15,6 @@ const ATAQUE := {
 	o = {o_grunt = 3, o_berserk = 1, y_war = 1, t_spear = 2, o_warlock = 1, o_cata = 1},
 	v = {v_pike = 3, v_guard = 1, v_strad = 1, v_strel = 2, v_organ = 1, v_cannon = 1},
 }
-const PASSOS_DA_DEMONSTRACAO := 110 * 20
 const LIMITE := 80 ## Tropas de cada lado que os botões de teste respeitam.
 const PRESENTE := 500
 
@@ -42,22 +41,10 @@ func retomar() -> void:
 	_achar_bases()
 
 
-## Partida que a IA joga sozinha atrás do menu.
-func demonstrar() -> void:
-	_achar_bases()
-	tropas.efeitos.limpar()
-
-
-## Monta uma partida entre dois ou três povos. A do menu já vem com alguns minutos jogados pela IA. Não toca
-## na cena, para poder rodar em outra thread.
-static func preparar(dados: GeradorMapa.Mapa, povos: Array[String], para_jogar: bool) -> Partida:
+## Monta uma partida entre dois ou três povos. Não toca na cena, para poder rodar em outra thread.
+static func preparar(dados: GeradorMapa.Mapa, povos: Array[String]) -> Partida:
 	var s := Partida.new(dados, dados.semente)
 	s.povoar(povos, dados.semente)
-	if not para_jogar:
-		for lado in s.lados:
-			s.por_ia(lado, 2)
-		for i in PASSOS_DA_DEMONSTRACAO:
-			s.passo()
 	return s
 
 

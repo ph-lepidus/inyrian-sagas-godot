@@ -409,5 +409,32 @@
  },
  "pr3b": {
   "escala": 1.0
+ },
+ "fogueira": {
+  "escala": 1.0
+ },
+ "palco0": {
+  "escala": 1.0
+ },
+ "palco1": {
+  "escala": 1.0
+ },
+ "palco2": {
+  "escala": 1.0
+ },
+ "palco3": {
+  "escala": 1.0
+ },
+ "serra0": {
+  "escala": 1.0
+ },
+ "serra1": {
+  "escala": 1.0
+ },
+ "serra2": {
+  "escala": 1.0
+ },
+ "serra3": {
+  "escala": 1.0
  }
 }

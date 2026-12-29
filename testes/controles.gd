@@ -190,24 +190,40 @@ func _na_janela(j: Node, texto: String) -> void:
 func _menu(j: Node) -> void:
 	await _pronto(j)
 	var m: Menu = j.menu
-	var s: Partida = j.tropas.sim
-	_ok("abre no menu, sem o painel da partida", m.visible and not j.get_node("%PainelTropas").visible and not j.camera.ativa)
+	await _coluna(j)
+	_ok("abre no menu, sem mapa nem painel da partida", m.visible and not j.tropas.sim and not j.get_node("%PainelTropas").visible and not j.camera.ativa and root.disable_3d)
 	_ok("sem partida guardada, sem o botão de continuar", not m.get_node("%Continuar").visible)
-	_ok("a IA joga atrás do menu", s.jogadores.slice(0, 2).all(func(l: Jogador) -> bool: return l.ia != null and l.treinadas > 0))
-	var t := s.tempo
-	j.sons._ultimo.clear()
-	await _espera(0.5)
-	_ok("a demonstração anda, calada", s.tempo > t and j.sons._ultimo.is_empty())
+	for n in ["Campanha", "Multijogador"]:
+		var b: Button = m.get_node("%" + n)
+		await _clicar(MOUSE_BUTTON_LEFT, _centro(b))
+		_ok("%s aparece fechada, com o aviso" % n, b.disabled and b.is_visible_in_tree() and b.get_node("Textos/Sobre").text == "EM_BREVE" and not m._painel)
 	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%ComoJogar")))
 	_ok("como jogar abre", j.janela.visible)
 	_ok("som nos botões do menu", _tocou(j, ["click"]))
 	await _toque(KEY_ESCAPE)
 	_ok("Esc volta ao menu", not j.janela.visible and m.visible)
-	for i in 4:
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Ajustes")))
+	_ok("configurações abrem ao lado da coluna", m.get_node("%Idioma").is_visible_in_tree() and not m.get_node("%Povos").is_visible_in_tree())
+	await _espera(0.3)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Configuracoes")))
+	_ok("e levam às teclas e aos gráficos", j.janela.visible and not j.janela._teclas.is_empty())
+	await _toque(KEY_ESCAPE)
+	_ok("Esc fecha primeiro a janela", not j.janela.visible and m.get_node("%Idioma").is_visible_in_tree())
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Skirmish")))
+	_ok("Skirmish troca o painel pelo dele", m.get_node("%Povos").is_visible_in_tree() and not m.get_node("%Idioma").is_visible_in_tree())
+	await _toque(KEY_ESCAPE)
+	_ok("Esc fecha o painel", not m._painel and not m.get_node("%Povos").is_visible_in_tree())
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Skirmish")))
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Skirmish")))
+	_ok("o segundo clique em Skirmish também", not m._painel)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Skirmish")))
+	await _espera(0.3)
+	var palco: Palco = m.get_node("%Palco")
+	_ok("a cena 3D ocupa a tela toda", palco.size == m.size and Vector2(palco.tela.size) == m.size)
+	for i in [1, 2, 3, 0]:
 		m.get_node("%Paisagem").item_selected.emit(i)
 		await process_frame
-	_ok("quatro paisagens no fundo", j.mapa.paisagem == 3 and j.tropas.figuras.size() == s.unidades.size())
-	m.get_node("%Paisagem").item_selected.emit(0)
+		_ok("paisagem %d na cena do menu" % i, palco.paisagem == i and palco.get_node("Tela/Paisagem").has_node("serra%d" % i))
 	await _povos(j)
 	m.get_node("%Dificuldade").item_selected.emit(0)
 	_ok("a dificuldade tem descrição", m.get_node("%SobreDificuldade").text == "FACIL_D")
@@ -219,26 +235,41 @@ func _menu(j: Node) -> void:
 	var semente: int = j.semente
 	j.comecar_partida() # segundo clique durante a geração deve ser ignorado
 	_ok("segundo clique em começar não conta", j.semente == semente)
+	var tarefa: Thread = j._tarefa
+	j.continuar_partida()
+	_ok("nem outro pedido enquanto o mapa é feito", j._tarefa == tarefa)
 	await _pronto(j)
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 2: # repete uma partida que falhou
-		j.gerar(int(a[2]), true)
+		j.gerar(int(a[2]))
 		await _pronto(j)
 	print("       mapa %d" % j.semente)
 	_ok("trompa no começo", _tocou(j, ["horn"]))
+	_ok("o mapa volta a ser desenhado, e a cena do menu para", not root.disable_3d and palco.tela.render_target_update_mode == SubViewport.UPDATE_DISABLED and not palco.is_processing())
 	_ok("a partida começa", j.camera.ativa and not m.visible and j.get_node("%PainelTropas").visible and j.get_node("%PainelTeste").visible)
-	_ok("a partida anterior foi solta", j.tropas.sim != s and _dos_povos(j.tropas.sim) and j.tropas.sim.em_disputa)
+	_ok("a partida é dos povos escolhidos", _dos_povos(j.tropas.sim) and j.tropas.sim.em_disputa)
+	for i in j.tropas.sim.lados:
+		for k in i:
+			_ok("times %d e %d de cores diferentes" % [k, i], (j.tropas.cor(k) - j.tropas.cor(i)).length() > 0.3)
 	_ok("a IA joga por todos os inimigos, e só por eles", j.tropas.sim.jogadores.map(func(l: Jogador) -> bool: return l.ia != null) == [false, true, inimigos.length() == 2, false])
 	_ok("começa com a fortaleza escolhida", j.comando.selecionadas().size() == 1 and j.comando.selecionadas()[0].tipo == _b("hall"))
 
 
-## Troca os povos no menu, com cliques, enquanto a luta de trás é refeita.
+## Espera a coluna do menu parar de descer.
+func _coluna(j: Node) -> void:
+	await _espera(Menu.NA_TELA + 0.2)
+	_ok("a coluna do menu desceu", absf(j.menu.get_node("%Pendurado").position.y) < 0.5)
+
+
+## Troca os povos no menu, com cliques. Os heróis da cena acompanham.
 func _povos(j: Node) -> void:
 	var m: Menu = j.menu
 	for p: String in ["v", "o", "a", "h", povo]:
 		await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%Povos").get_child(Preferencias.POVOS.find(p))))
 		_ok("botão do povo %s" % p, Preferencias.ler("povo") == p and m.get_node("%Povo").text == "POVO_%s_0" % p
 			and m.get_node("%Povos").get_children().filter(func(b: Button) -> bool: return b.button_pressed).size() == 1)
+		var palco: Palco = m.get_node("%Palco")
+		_ok("os heróis dele na cena, e a música", palco.povo == p and Palco.HEROIS[p].all(func(h: String) -> bool: return palco.get_node("Tela/Povo").has_node(h)) and palco.get_node("Tela/Povo").get_child_count() == 8 and j.sons._povo == p)
 	m.get_node("%Rival").select(0)
 	m.get_node("%Rival").item_selected.emit(0)
 	_ok("rival sorteado é sempre outro povo", range(40).all(func(_i: int) -> bool: return Preferencias.povos().size() == 2 and Preferencias.povos()[1] != povo))
@@ -253,20 +284,7 @@ func _povos(j: Node) -> void:
 	var qual := Preferencias.rivais().find(inimigos)
 	m.get_node("%Rival").item_selected.emit(qual)
 	_ok("lista de rivais", m.get_node("%Rival").item_count == 8 and m.get_node("%Rival").selected == qual)
-	var antes: Partida = j.tropas.sim
-	var t := antes.tempo
-	while j._tarefa:
-		await process_frame
-		if j.tropas.sim == antes and antes.tempo > t:
-			t = -1.0 # a luta antiga continua enquanto a nova não chega
-	await process_frame
-	var s: Partida = j.tropas.sim
-	_ok("a luta do menu passa a ser dos povos escolhidos", s != antes and _dos_povos(s) and not j.carregando.visible)
-	_ok("a troca não para o menu", t < 0.0 or DisplayServer.get_name() == "headless")
 	_ok("menu sem a linha de comandos do jogo", not j.get_node("%Ajuda").visible)
-	for i in s.lados:
-		for k in i:
-			_ok("times %d e %d de cores diferentes" % [k, i], (j.tropas.cor(k) - j.tropas.cor(i)).length() > 0.3)
 
 
 ## A partida tem os povos pedidos, na ordem, e uma base para cada um.
@@ -642,15 +660,13 @@ func _economia(j: Node) -> void:
 		await _toque(KEY_V)
 		_ok("cancelar a obra devolve 75%", s.construcoes(Tropas.JOGADOR, _b("tower")).is_empty() and is_equal_approx(eu.ouro - ouro, torres[0].f.ouro * 0.75))
 
-	# Paisagem nova não refaz o que já foi cortado; mina vazia some.
+	# O mapa montado de novo não refaz o que já foi cortado; mina vazia some.
 	var de_pe: int = j.mapa._pe_da_arvore.size()
 	var antes_da_troca := t.sim
-	Preferencias.mudar("paisagem", 1)
-	j._mudar_paisagem()
+	j._vestir(1)
 	await process_frame
 	_ok("árvores cortadas continuam cortadas", j.mapa._pe_da_arvore.size() <= de_pe and t.sim == antes_da_troca)
-	Preferencias.mudar("paisagem", 0)
-	j._mudar_paisagem()
+	j._vestir(0)
 	mina.ouro = 10
 	_passos(j, 40.0)
 	await process_frame
@@ -1010,7 +1026,7 @@ func _gravacao(j: Node) -> void:
 	var explorado: PackedInt64Array = t.nevoa._explorado.duplicate()
 	var paisagem: int = j._paisagem
 	await _na_janela(j, "SALVAR_E_SAIR")
-	await _pronto(j)
+	await _coluna(j)
 	var m: Menu = j.menu
 	var b: Button = m.get_node("%Continuar")
 	_ok("o menu oferece a partida salva", b.visible and Array((povo + inimigos).split("")).all(func(p: String) -> bool: return m.get_node("%Guardada").text.contains(j.tr("POVO_" + p))) and m.get_node("%Guardada").text.contains(Janela.relogio(s.tempo)))
@@ -1142,7 +1158,7 @@ func _lugares(j: Node) -> void:
 	var s: Partida = j.tropas.sim
 	await _toque(KEY_ESCAPE)
 	await _na_janela(j, "SALVAR_E_SAIR")
-	await _pronto(j)
+	await _coluna(j)
 
 	# Do menu só dá para carregar, mudar o nome e apagar
 	await _clicar(MOUSE_BUTTON_LEFT, _centro(j.menu.get_node("%Salvas")))
@@ -1494,6 +1510,8 @@ func _tropas(j: Node) -> void:
 		sim.ordenar_grupo(c.minhas(), "avancar", alvo.x, alvo.z)
 		await _batalha(j, 60.0, "no contra-ataque")
 	await process_frame
+	if sim.vencedor > 0: # os reforços marcharam e deixaram a base para quem já estava nela
+		print("       a base do jogador caiu primeiro, aos %d s" % sim.tempo)
 	_ok("a base rival cai e o jogador vence", sim.vencedor == Tropas.JOGADOR and range(1, sim.lados).all(func(i: int) -> bool: return sim.construcoes(i).is_empty() and t.contar(i) == 0))
 	_ok("janela de vitória com os números", j.janela.visible and j.janela.get_node("%Titulo").text == "VITORIA" and j.janela.get_node("%Tabela").get_child_count() == 8 + 7 * sim.lados and eu.destruidas > 0)
 	_ok("mortos saem da seleção", c.selecionadas().size() == t.selecao.size())

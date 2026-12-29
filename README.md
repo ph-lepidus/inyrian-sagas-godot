@@ -17,16 +17,17 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 11. **Configurações e teclas:** trocar os atalhos e ajustar a qualidade gráfica (aprovada)
 12. **Dois inimigos:** todos contra todos entre três facções (aprovada)
 13. **Rebalanceamento da IA:** o Normal um pouco mais forte (aprovada)
-14. **Modelos low poly:** Varograd e as paisagens refeitos no estilo do Nintendo 64
-15. **Resto dos modelos em low poly:** Dorchaion, Nogoons, Velachia, criaturas, itens e grama (esta etapa)
+14. **Modelos low poly:** Varograd e as paisagens refeitos no estilo do Nintendo 64 (aprovada)
+15. **Resto dos modelos em low poly:** Dorchaion, Nogoons, Velachia, criaturas, itens e grama (aprovada)
+16. **Menu principal:** Campanha, Multijogador e Skirmish, com uma cena 3D ao fundo (esta etapa)
 
-## O que há na etapa 15
+## O que há na etapa 16
 
-- Todos os 137 modelos do jogo agora são low poly com textura pintada à mão, no estilo dos jogos de Nintendo 64. A etapa 14 trouxe Varograd e as paisagens; esta traz o resto.
-- Dorchaion, Nogoons e Velachia: trabalhadores, tropas, heróis, aliados, invocações e as 11 construções de cada facção, com os três níveis da fortaleza.
-- As seis criaturas neutras, o baú dos itens, as flechas, lanças, pedras, bombas e balas de canhão, e a grama, as flores, os ossos e a neve do chão.
-- Tropas, montarias, engenhos e criaturas têm ossos e animações próprias: parado, andando e atacando.
-- As regras e os números do jogo não mudaram.
+- Menu principal em colunas, com placas de madeira penduradas em correntes, no estilo do Nintendo 64 e inspirado nos menus de *Warcraft III* e *StarCraft II*.
+- **Campanha** e **Multijogador** aparecem fechadas, com o aviso "Em breve". **Skirmish** é a partida contra bots e abre as escolhas de facção, inimigo, dificuldade, paisagem e velocidade.
+- **Continuar** aparece no alto da coluna quando há uma partida guardada. Partidas salvas, configurações, ajuda, tela cheia e sair ficam embaixo.
+- Atrás do menu, uma cena 3D com os dois heróis, tropas e a fortaleza da facção escolhida, na paisagem escolhida. Ela toma o lugar da partida que a IA jogava ali, e o jogo agora abre sem tela de espera.
+- Pausa, configurações, ajuda, partidas salvas e fim da partida ganharam as mesmas cores e letras.
 
 ## Controles
 
@@ -80,11 +81,12 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 
 ## Pastas
 
-- `scripts/`: o código. `gerador_mapa.gd` faz as contas do mapa e `mapa.gd` monta a cena. `teclas.gd` guarda os atalhos e `qualidade.gd`, os níveis gráficos.
+- `scripts/`: o código. `gerador_mapa.gd` faz as contas do mapa e `mapa.gd` monta a cena. `menu.gd` cuida do menu e `palco.gd`, da cena 3D atrás dele. `teclas.gd` guarda os atalhos e `qualidade.gd`, os níveis gráficos.
 - `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia e do fim da partida; `ia.gd`, do inimigo. `gravacao.gd` salva e lê a partida. A névoa, em `scripts/nevoa.gd`, só muda o que o jogador vê.
 - `dados/`: os números das tropas, construções, habilidades e itens, copiados do jogo web pela mesma ferramenta que gera os modelos.
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.
-- `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
+- `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`. As de `texturas/menu/` são fotos de peças modeladas no NoctAssetForge3D.
+- `fontes/`: [Lilita One](https://fonts.google.com/specimen/Lilita+One), de Juan Montoreano, sob a SIL Open Font License 1.1 (`LilitaOne-licenca.txt`).
 - `modelos/`: listados em `ferramentas/modelos.json`. Foram gerados no NoctAssetForge3D, que não faz parte deste repositório, e trazidos por `node ferramentas/converter_modelos.mjs <pasta com os .glb>`. Cada um tem a malha (`.glb`), a pintura (`_cor.png`), a máscara de cor do time, brilho e metal (`_mascara.png`) e as animações (`.ossos`). `testes/vitrine.gd` fotografa qualquer modelo.
 - `sons/`: gravados do jogo web por `node ferramentas/exportar_sons.js`. `scripts/sons.gd` os toca.
 - `textos/textos.csv`: todos os textos, nos três idiomas.

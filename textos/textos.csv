@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 15: the whole game in low poly,Protótipo · Etapa 15: o jogo todo em low poly,Prototipo · Etapa 15: todo el juego en low poly
+ETAPA,Prototype · Stage 16: main menu,Protótipo · Etapa 16: menu principal,Prototipo · Etapa 16: menú principal
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -642,3 +642,9 @@ ACAO_OCIOSO,Next idle worker,Próximo trabalhador parado,Siguiente trabajador si
 ACAO_TROCAR,Switch hero,Alternar o herói,Cambiar de héroe
 ACAO_BARRAS,Health bars (hold),Barras de vida (segurar),Barras de vida (mantener)
 ACAO_PAUSA,Pause,Pausar,Pausar
+CAMPANHA,Campaign,Campanha,Campaña
+MULTIJOGADOR,Multiplayer,Multijogador,Multijugador
+SKIRMISH,Skirmish,Skirmish,Escaramuza
+SKIRMISH_D,against bots,contra bots,contra bots
+EM_BREVE,Coming soon,Em breve,Próximamente
+TECLAS_E_GRAFICOS,Keys and graphics,Teclas e gráficos,Teclas y gráficos
