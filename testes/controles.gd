@@ -2,7 +2,7 @@ extends SceneTree
 ## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
 ## economia, construções, altar e heróis, cartão de ordens, idiomas, vitória e derrota.
 ## Uso: godot --path . -s testes/controles.gd [-- povos [partes [mapa]]]   ("povos" são duas letras, a do jogador e a do rival;
-## "partes" escolhe entre pausa, sons, nevoa, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
+## "partes" escolhe entre pausa, sons, nevoa, gravacao, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
 
 const Lugares := preload("lugares.gd")
 
@@ -81,6 +81,9 @@ func _rodar() -> void:
 	Preferencias.arquivo = "user://testes.cfg"
 	if FileAccess.file_exists(Preferencias.arquivo):
 		DirAccess.remove_absolute(Preferencias.arquivo)
+	Gravacao.arquivo = "user://testes.sav"
+	for i in Gravacao.LUGARES + 1:
+		Gravacao.apagar(i)
 	var a := OS.get_cmdline_user_args()
 	if a:
 		povo = a[0][0]
@@ -138,7 +141,7 @@ func _rodar() -> void:
 	await process_frame
 	_ok("espaço volta à base", c.alvo.distance_to(j.cenario.base + Vector2(0, 3)) < 0.1)
 
-	for parte: Callable in [_pausa, _sons, _nevoa, _economia, _herois, _criaturas, _tropas, _textos]:
+	for parte: Callable in [_pausa, _sons, _nevoa, _gravacao, _economia, _herois, _criaturas, _tropas, _textos]:
 		if a.size() < 2 or parte.get_method().trim_prefix("_") in a[1].split(","):
 			if parte in [_criaturas, _tropas]: # mexem com quem está longe
 				await _sem_nevoa(j)
@@ -187,6 +190,7 @@ func _menu(j: Node) -> void:
 	var m: Menu = j.menu
 	var s: Partida = j.tropas.sim
 	_ok("abre no menu, sem o painel da partida", m.visible and not j.get_node("%PainelTropas").visible and not j.camera.ativa)
+	_ok("sem partida guardada, sem o botão de continuar", not m.get_node("%Continuar").visible)
 	_ok("a IA joga atrás do menu", s.jogadores.slice(0, 2).all(func(l: Jogador) -> bool: return l.ia != null and l.treinadas > 0))
 	var t := s.tempo
 	j.sons._ultimo.clear()
@@ -320,10 +324,13 @@ func _derrota(j: Node) -> void:
 	_ok("sem o modo de teste, sem os botões dele", not j.get_node("%PainelTeste").visible)
 	for b in s.construcoes(Tropas.JOGADOR):
 		s.matar(b, s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.RIVAL)[0])
+	j.salvar(true)
+	_ok("a partida foi salva", Gravacao.resumo().get("povos") == [povo, rival])
 	_ok("aviso de construção destruída", j.avisos.get_child_count() == 2)
 	_passos(j, 2.0)
 	await process_frame
 	_ok("sem construções, o jogador perde", s.vencedor == Tropas.RIVAL and j.janela.visible and j.janela.get_node("%Titulo").text == "DERROTA")
+	_ok("quem perde não tem partida para continuar", Gravacao.resumo().is_empty())
 	_ok("quem perde não tem mais tropas", j.tropas.contar(Tropas.JOGADOR) == 0)
 	await _toque(KEY_ESCAPE)
 	_ok("Esc não fecha o resultado", j.janela.visible)
@@ -824,6 +831,188 @@ func _sons(j: Node) -> void:
 	c.selecionar([])
 
 
+## Salva, sai, continua e confere que tudo voltou. As partes seguintes jogam a partida lida.
+func _gravacao(j: Node) -> void:
+	var c: Comando = j.comando
+	var t: Tropas = j.tropas
+	var s := t.sim
+	# Algo de cada coisa para guardar: árvore e mina a menos, obra, produção, grupo e uma construção rival lembrada.
+	var ela := s.construcoes(Tropas.RIVAL, "hall")[0]
+	var batedor := s.criar(povo + "_worker", Tropas.JOGADOR, ela.x, ela.z + 6.0)
+	await _espera(0.4)
+	s.matar(batedor)
+	await _espera(0.4)
+	s.jogadores[Tropas.RIVAL].nivel = 2 # evoluiu sem o jogador ver
+	s.terminou_construcao.emit(ela)
+	var antes_dela: String = t.figuras[ela.id].modelo
+	_ok("a fortaleza rival é lembrada como era", antes_dela != t.modelo_de(ela) and t.nevoa.mostra(ela) and not t.nevoa.ve(ela))
+	var casa: int = j.mapa._pe_da_arvore.keys()[0]
+	s.mapa.arvores[casa] = 0
+	s.caminhos.liberar(casa)
+	var mina: Mina = s.minas.values()[-1]
+	s.minas.erase(mina.id)
+	s.caminhos.ocupar(mina.x, mina.z, 4, 0)
+	var meus := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and u.f.trabalhador)
+	var hall := s.construcoes(Tropas.JOGADOR, "hall")[0]
+	var lugar := s.caminhos.livre_perto(hall.x + 6.0, hall.z + 6.0)
+	var obra := s.criar_construcao(_b("house"), Tropas.JOGADOR, roundf(lugar[0]), roundf(lugar[1]), 0.4)
+	s.jogadores[0].ouro += 500.0
+	s.produzir(hall, "tropa", povo + "_worker")
+	c.selecionar([meus[0].id, meus[1].id])
+	c.guardar_grupo(3)
+	j.camera.pular(Vector2(50, 70))
+	await _espera(0.2)
+	j.pausar()
+	var tudo := Gravacao.guardar(s, j.semente)
+	var copia := Gravacao.refazer(bytes_to_var(var_to_bytes(tudo)))
+	var explorado: PackedInt64Array = t.nevoa._explorado.duplicate()
+	var paisagem: int = j._paisagem
+	await _na_janela(j, "SALVAR_E_SAIR")
+	await _pronto(j)
+	var m: Menu = j.menu
+	var b: Button = m.get_node("%Continuar")
+	_ok("o menu oferece a partida salva", b.visible and m.get_node("%Guardada").text.contains(j.tr("POVO_" + povo)) and m.get_node("%Guardada").text.contains(Janela.relogio(s.tempo)))
+	m.get_node("%Paisagem").item_selected.emit((paisagem + 1) % 4) # a da partida salva não muda com a do menu
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(b))
+	await _pronto(j)
+	Preferencias.mudar("paisagem", paisagem)
+	var n := t.sim
+	while copia.passo_n < n.passo_n:
+		copia.passo()
+	_ok("a partida lida é a mesma", n != s and n.jogadores[1].ia != null and var_to_bytes(Gravacao.guardar(n, j.semente)) == var_to_bytes(Gravacao.guardar(copia, j.semente)))
+	copia.encerrar()
+	_ok("câmera, seleção, grupo e paisagem voltam", j.camera.alvo.distance_to(Vector2(50, 70)) < 0.1 and c.selecionadas().size() == 2 and c.do_grupo(3).size() == 2 and j._paisagem == paisagem)
+	var falta := 0
+	for i in explorado.size():
+		falta += 1 if explorado[i] & ~t.nevoa._explorado[i] else 0
+	_ok("a névoa volta com o que já se viu", t.nevoa.ativa and falta == 0 and t.nevoa.mostra(n.pegar(ela.id)))
+	_ok("e com a fortaleza rival como era", t.figuras[ela.id].modelo == antes_dela and t.figuras[ela.id].mudou)
+	_ok("a árvore cortada e a mina esgotada não voltam", not j.mapa._pe_da_arvore.has(casa) and not j.mapa._nos_das_minas.has(Vector2i(roundi(mina.x), roundi(mina.z))) and j.mapa._nos_das_minas.size() == n.minas.size())
+	_ok("obra e produção continuam", n.pegar(obra.id).obra < 1.0 and n.pegar(hall.id).producao.size() > 0 and absf(j.ceu.tempo - n.tempo) < 1.0)
+
+	# Salva sozinha de tempos em tempos e quando a janela fecha.
+	await _espera(1.2)
+	var guardado: float = Gravacao.resumo().tempo
+	j._desde_a_gravacao = j.ENTRE_GRAVACOES
+	await _espera(0.1)
+	_ok("salva sozinha", Gravacao.resumo().tempo > guardado)
+	guardado = Gravacao.resumo().tempo
+	await _espera(0.2)
+	j.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	_ok("salva ao fechar a janela", Gravacao.resumo().tempo > guardado)
+
+	await _lugares(j)
+	t = j.tropas
+	n = t.sim
+
+	# Um arquivo estragado não derruba o jogo.
+	var bytes := FileAccess.get_file_as_bytes(Gravacao.arquivo)
+	bytes[bytes.size() - 20] = bytes[bytes.size() - 20] ^ 255
+	var a := FileAccess.open(Gravacao.arquivo, FileAccess.WRITE)
+	a.store_buffer(bytes)
+	a.close()
+	_ok("arquivo estragado é recusado", Gravacao.ler().is_empty())
+	j.continuar_partida()
+	_ok("e some, sem mexer no jogo", Gravacao.resumo().is_empty() and not j.carregando.visible and t.sim == n)
+	n.jogadores[Tropas.RIVAL].nivel = 1
+	n.matar(n.pegar(obra.id))
+	n.cancelar_producao(n.pegar(hall.id), 0) # a economia conta os trabalhadores
+	c.grupos.clear()
+	c.selecionar([])
+
+
+func _escrever(texto: String) -> void:
+	for q in texto:
+		for apertada in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = OS.find_keycode_from_string(q.to_upper())
+			e.unicode = q.unicode_at(0)
+			e.pressed = apertada
+			Input.parse_input_event(e)
+	await process_frame
+
+
+## Aperta um botão de um dos lugares para salvar.
+func _no_lugar(j: Node, i: int, texto: String) -> void:
+	await process_frame
+	await process_frame
+	for b: Button in j.janela.get_node("%Tabela").get_node("Lugar%d" % i).get_children():
+		if b.text == texto:
+			await _clicar(MOUSE_BUTTON_LEFT, _centro(b))
+			await process_frame
+			return
+	_ok("o lugar %d tem o botão %s" % [i, texto], false)
+
+
+func _nome_do_lugar(j: Node, i: int) -> LineEdit:
+	return j.janela.find_child("Nome%d" % i, true, false)
+
+
+## Os cinco lugares com nome: salvar, mudar o nome, substituir, carregar e apagar.
+func _lugares(j: Node) -> void:
+	var g: Janela = j.janela
+	j.pausar()
+	await _na_janela(j, "SALVAR_OU_CARREGAR")
+	await process_frame
+	_ok("são cinco lugares, vazios", g.get_node("%Tabela").get_child_count() == 10 and range(1, 6).all(func(i: int) -> bool: return Gravacao.resumo(i).is_empty() and _nome_do_lugar(j, i).text == ""))
+	var automatica := FileAccess.get_md5(Gravacao.arquivo)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(_nome_do_lugar(j, 2)))
+	await _escrever("wasd p 1")
+	_ok("escreve o nome sem mexer no jogo", _nome_do_lugar(j, 2).text == "wasd p 1" and g.visible)
+	await _no_lugar(j, 2, "SALVAR")
+	await process_frame
+	_ok("salva com o nome escrito", Gravacao.resumo(2).get("nome") == "wasd p 1" and _nome_do_lugar(j, 2).text == "wasd p 1")
+	await _no_lugar(j, 5, "SALVAR")
+	_ok("sem nome, ganha um", Gravacao.resumo(5).get("nome") == j.tr("PARTIDA_N").format({n = 5}))
+	_ok("a gravação automática não muda", FileAccess.get_md5(Gravacao.arquivo) == automatica)
+
+	# Nome novo, com Enter e ao sair da janela
+	var partida := var_to_bytes(Gravacao.ler(2))
+	await process_frame
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(_nome_do_lugar(j, 2)))
+	_nome_do_lugar(j, 2).select_all()
+	await _escrever("Outro nome")
+	await _toque(KEY_ENTER)
+	_ok("Enter muda o nome, e a partida é a mesma", Gravacao.resumo(2).nome == "Outro nome" and var_to_bytes(Gravacao.ler(2)) == partida)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(_nome_do_lugar(j, 5)))
+	_nome_do_lugar(j, 5).select_all()
+	await _escrever("Quinta")
+	await _na_janela(j, "VOLTAR")
+	await process_frame
+	_ok("voltar também guarda o nome, e cai na pausa", Gravacao.resumo(5).nome == "Quinta" and g.get_node("%Opcoes").visible)
+
+	# Substituir, apagar e carregar pedem o segundo clique
+	await _na_janela(j, "CONTINUAR")
+	await _espera(0.4)
+	j.pausar()
+	await _na_janela(j, "SALVAR_OU_CARREGAR")
+	var quando: float = Gravacao.resumo(2).tempo
+	await _no_lugar(j, 2, "SUBSTITUIR")
+	_ok("um clique não substitui", Gravacao.resumo(2).tempo == quando)
+	await _no_lugar(j, 5, "APAGAR")
+	_ok("nem apaga, e só um botão pergunta", Gravacao.existe(5) and g.get_node("%Tabela").find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "TEM_CERTEZA").size() == 1)
+	await _no_lugar(j, 5, "TEM_CERTEZA")
+	_ok("dois apagam", not Gravacao.existe(5))
+	await _no_lugar(j, 2, "SUBSTITUIR")
+	await _no_lugar(j, 2, "TEM_CERTEZA")
+	_ok("dois substituem, com o mesmo nome", Gravacao.resumo(2).tempo > quando and Gravacao.resumo(2).nome == "Outro nome")
+	quando = Gravacao.resumo(2).tempo
+	var s: Partida = j.tropas.sim
+	await _toque(KEY_ESCAPE)
+	await _na_janela(j, "SALVAR_E_SAIR")
+	await _pronto(j)
+
+	# Do menu só dá para carregar, mudar o nome e apagar
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(j.menu.get_node("%Salvas")))
+	await process_frame
+	_ok("no menu não há o que salvar", g.visible and not _nome_do_lugar(j, 1).editable and j.janela.get_node("%Tabela").get_node("Lugar2").get_child_count() == 2 and j.janela.get_node("%Tabela").get_node("Lugar1").get_child_count() == 0)
+	await _no_lugar(j, 2, "CARREGAR")
+	await _pronto(j)
+	_ok("carrega a partida", not g.visible and not j.menu.visible and j.tropas.sim != s and j.tropas.sim.tempo >= quando and j.tropas.sim.tempo < quando + 2.0)
+	Gravacao.apagar(2)
+	j.salvar(true)
+
+
 ## Acampamentos e itens, com o herói que restou em campo e cliques de verdade.
 func _criaturas(j: Node) -> void:
 	var c: Comando = j.comando
@@ -1041,13 +1230,13 @@ func _tropas(j: Node) -> void:
 	_ok("grupo vazio guarda a seleção", c.do_grupo(5) == [arqueira.id])
 
 	var antes := Vector2(arqueira.x, arqueira.z)
-	# Um ponto do chão a uns 4 de distância, à vista, sem tropa nem painel por cima.
+	# Um ponto do chão a uns 4 de distância ou pouco mais, à vista, sem tropa nem painel por cima.
 	var destino := Vector2.ZERO
-	for i in 24:
+	for i in 60:
 		var livre := sim.caminhos.livre_perto(antes.x + cos(i * 0.6) * (3.5 + i * 0.1), antes.y + sin(i * 0.6) * (3.5 + i * 0.1))
 		var solo := t.no_solo(livre[0], livre[1])
 		destino = j.camera.unproject_position(solo)
-		if not t.apontar(destino) and j.camera.no_relevo(destino).distance_to(Vector2(solo.x, solo.z)) < 1.0 and Rect2(300, 40, 1250, 580).has_point(destino):
+		if antes.distance_to(Vector2(livre[0], livre[1])) > 3.0 and not t.apontar(destino) and j.camera.no_relevo(destino).distance_to(Vector2(solo.x, solo.z)) < 1.0 and Rect2(300, 40, 1250, 580).has_point(destino):
 			break
 	await _clicar(MOUSE_BUTTON_RIGHT, destino)
 	_ok("botão direito manda andar", arqueira.ordem.get("t") == "mover")

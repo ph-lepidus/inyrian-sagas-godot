@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 9: sound and music,Protótipo · Etapa 9: sons e música,Prototipo · Etapa 9: sonido y música
+ETAPA,Prototype · Stage 10: saved games,Protótipo · Etapa 10: partida salva,Prototipo · Etapa 10: partida guardada
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -158,7 +158,24 @@ COMECAR,Start battle,Começar batalha,Comenzar batalla
 COMO_JOGAR,How to play,Como jogar,Cómo jugar
 PAUSA,Paused,Pausa,Pausa
 CONTINUAR,Back to game,Voltar ao jogo,Volver al juego
-SAIR_PARA_MENU,Leave the match,Abandonar a partida,Abandonar la partida
+SALVAR_E_SAIR,Save and exit,Salvar e sair,Guardar y salir
+CONTINUAR_PARTIDA,Continue,Continuar,Continuar
+PARTIDA_GUARDADA,{a} vs. {b} · {t},{a} × {b} · {t},{a} × {b} · {t}
+PARTIDA_RETOMADA,Match resumed.,Partida retomada.,Partida reanudada.
+PARTIDAS_SALVAS,Saved games,Partidas salvas,Partidas guardadas
+SALVAR_OU_CARREGAR,Save or load,Salvar ou carregar,Guardar o cargar
+PARTIDAS_META,"Click a name to change it. Automatic saves go to Continue, in the menu.",Clique no nome para mudá-lo. A gravação automática fica no Continuar do menu.,Haz clic en el nombre para cambiarlo. El automático está en Continuar.
+PARTIDA_ESTRAGADA,This saved game could not be read.,Não foi possível ler esta partida.,No se pudo leer esta partida.
+PARTIDA_DE_OUTRA_VERSAO,From another version of the game,De outra versão do jogo,De otra versión del juego
+PARTIDA_N,Game {n},Partida {n},Partida {n}
+LUGAR_VAZIO,Empty,Vazio,Vacío
+MUDAR_NOME,Click to change the name,Clique para mudar o nome,Haz clic para cambiar el nombre
+SALVAR,Save,Salvar,Guardar
+SUBSTITUIR,Replace,Substituir,Reemplazar
+CARREGAR,Load,Carregar,Cargar
+APAGAR,Delete,Apagar,Borrar
+TEM_CERTEZA,Are you sure?,Tem certeza?,¿Seguro?
+DATA_E_HORA,{m}/{d} {h},{d}/{m} {h},{d}/{m} {h}
 VOLTAR_AO_MENU,Back to menu,Voltar ao menu,Volver al menú
 CONTINUAR_OLHANDO,Keep watching,Continuar olhando,Seguir mirando
 VITORIA,Victory!,Vitória!,¡Victoria!

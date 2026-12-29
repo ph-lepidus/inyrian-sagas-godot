@@ -25,6 +25,16 @@ func _init(m: GeradorMapa.Mapa) -> void:
 				_grade.set_point_solid(Vector2i(x, z))
 
 
+## O que não sai do mapa, para Gravacao.
+func guardar() -> Dictionary:
+	return {a_pe = _a_pe, quadros = _quadros}
+
+
+func restaurar(d: Dictionary) -> void:
+	_a_pe = d.a_pe
+	_quadros = d.quadros
+
+
 static func casa(x: float, z: float) -> int:
 	return int(z) * N + int(x)
 

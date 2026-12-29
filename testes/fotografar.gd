@@ -2,7 +2,7 @@ extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma] [povos]
 ## "povos" são duas letras, a do jogador e a do rival: h, a, o ou v.
-## Vistas: menu, inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, ajuda, vitoria,
+## Vistas: menu, continuar (o menu com uma partida salva), salvas e salvas_menu (os lugares para salvar), retomada (a base rival lembrada, depois de salvar e ler), inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, ajuda, vitoria,
 ## derrota, altar, heroi, aprender, mira, fera0 a fera4 (um acampamento de cada tipo), caca, itens, longe, bolsa,
 ## nevoa (o começo), nevoa_rival (tropas à beira da base rival, que já foi vista), nevoa_noite, e uma por habilidade: usa_ e o nome dela.
 
@@ -27,6 +27,9 @@ func _rodar() -> void:
 	# Só desenha na hora da foto: sem placa de vídeo, cada quadro custa caro.
 	RenderingServer.render_loop_enabled = false
 	Preferencias.arquivo = "user://testes.cfg"
+	Gravacao.arquivo = "user://testes.sav"
+	for i in Gravacao.LUGARES + 1:
+		Gravacao.apagar(i)
 	jogo = load("res://principal.tscn").instantiate()
 	root.add_child(jogo)
 	Preferencias.mudar("idioma", str(Preferencias.IDIOMAS.keys()[int(a[4]) if a.size() > 4 else 0]))
@@ -40,12 +43,18 @@ func _rodar() -> void:
 	for q in quais:
 		Preferencias.mudar("paisagem", int(q))
 		for v in vistas:
+			jogo.janela.hide()
 			jogo.gerar(semente, v != "menu") # cada vista parte da mesma situação
 			await _pronto()
-			if not v.begins_with("nevoa") and v != "menu": # as outras vistas mostram o mapa inteiro
+			if not v.begins_with("nevoa") and v not in ["menu", "continuar", "retomada", "salvas_menu"]: # as outras vistas mostram o mapa inteiro
 				jogo.tropas.nevoa.ativa = false
 				jogo.ceu.fundo_preto = false
-			await _vista(v)
+			if v.begins_with("salvas"):
+				await _salvas(v == "salvas_menu")
+			elif v in ["continuar", "retomada"]:
+				await _guardar(v == "retomada")
+			else:
+				await _vista(v)
 			jogo.camera.dist = jogo.camera.alvo_dist
 			await process_frame
 			RenderingServer.render_loop_enabled = true
@@ -60,6 +69,35 @@ func _rodar() -> void:
 func _pronto() -> void:
 	while jogo.carregando.visible:
 		await process_frame
+
+
+## Vai à beira da base rival, volta ao menu pelo botão de salvar e, se for o caso, continua.
+func _guardar(continuar: bool) -> void:
+	await _vista("nevoa_rival")
+	jogo._sair_para_o_menu()
+	await _pronto()
+	jogo.menu._mostrar_escolhas()
+	if continuar:
+		jogo.continuar_partida()
+		await _pronto()
+	else:
+		await create_timer(4.0).timeout
+
+
+func _salvas(no_menu: bool) -> void:
+	await _vista("vila")
+	jogo.salvar(true, 1, "Antes do ataque")
+	jogo.tropas.sim.tempo = 1507.0
+	jogo.salvar(true, 2, "Só com arqueiros, no Difícil!")
+	jogo.salvar(true, 4, "Partida 4")
+	if no_menu:
+		jogo.abrir_menu()
+		await _pronto()
+		jogo.menu.pediu_partidas.emit()
+	else:
+		jogo.pausar()
+		jogo.janela.partidas(jogo.janela.pausa)
+		jogo.janela.find_child("Nome3", true, false).grab_focus()
 
 
 func _vista(v: String) -> void:

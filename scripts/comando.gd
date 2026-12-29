@@ -48,8 +48,8 @@ var _ultimo_heroi := -1
 var _hora_heroi := 0
 
 
-func comecar() -> void:
-	grupos.clear()
+func comecar(guardados := {}) -> void:
+	grupos = guardados
 	_inicio = Vector2.INF
 	modo = ""
 	selecionar([])

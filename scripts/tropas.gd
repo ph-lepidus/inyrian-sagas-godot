@@ -33,6 +33,7 @@ class Figura:
 	var volta := 0.0 ## Quanto já girou no Redemoinho de Machados.
 	var carga: MeshInstance3D ## O que o trabalhador traz nas costas.
 	var mudou := false ## A construção mudou de modelo enquanto o jogador não a via.
+	var obra_vista := 1.0 ## Quanto da obra já estava erguido na última vez em que ele a viu.
 
 @export var mapa: MapaVisual
 @export var efeitos: Efeitos
@@ -67,8 +68,9 @@ func _ready() -> void:
 		m.set_shader_parameter("nevoa_mapa", nevoa.imagem)
 
 
-## Mostra uma partida, que pode já ter começado. Com névoa, só aparece o que o jogador vê.
-func comecar(partida: Partida, com_nevoa := false) -> void:
+## Mostra uma partida, que pode já ter começado. Com névoa, só aparece o que o jogador vê. A
+## lembrança é a que veio de guardar_lembranca().
+func comecar(partida: Partida, com_nevoa := false, lembranca := {}) -> void:
 	for f in get_children():
 		remove_child(f)
 		f.queue_free()
@@ -86,7 +88,7 @@ func comecar(partida: Partida, com_nevoa := false) -> void:
 	if sim:
 		sim.encerrar()
 	sim = partida
-	nevoa.recomecar(com_nevoa)
+	nevoa.recomecar(com_nevoa, lembranca.get("nevoa", {}))
 	nevoa.acompanhar(sim, 0.0)
 	sim.nasceu.connect(_nasceu)
 	sim.morreu.connect(_morreu)
@@ -122,10 +124,26 @@ func comecar(partida: Partida, com_nevoa := false) -> void:
 	sim.mina_acabou.connect(_mina_acabou)
 	for u: Unidade in sim.unidades.values():
 		_nasceu(u)
+	var vistas: Dictionary = lembranca.get("construcoes", {})
+	for id in vistas:
+		if figuras.has(id):
+			_por_construcao(figuras[id], vistas[id])
+	for l in mapa.lugares_das_minas() if lembranca else []: # as que se esgotaram antes de salvar
+		if not sim.minas.values().any(func(m: Mina) -> bool: return m.x == l[0] and m.z == l[1]):
+			mapa.tirar_mina(l[0], l[1])
 	for i in sim.itens: # a luta do menu já chega andando
 		_caiu_item(i)
 	for p in sim.projeteis:
 		_atirou(p)
+
+
+## O que o jogador sabe do mapa e como viu pela última vez as construções do rival, para salvar.
+func guardar_lembranca() -> Dictionary:
+	var vistas := {}
+	for f: Figura in figuras.values():
+		if f.u.f.predio and f.u.dono != JOGADOR:
+			vistas[f.u.id] = {modelo = f.modelo, obra = f.obra_vista}
+	return {nevoa = nevoa.guardar(), construcoes = vistas}
 
 
 func _exit_tree() -> void:
@@ -273,7 +291,7 @@ func _desenhar_construcao(f: Figura, dt: float) -> void:
 		p = f.no.position
 	f.no.set_instance_shader_parameter("estado", Vector3(5.0, clampf(b.clarao, 0.0, 1.0) * 0.5, 0.0))
 	if not b.pronta():
-		f.no.set_instance_shader_parameter("altura_da_obra", (0.06 + b.obra * 0.94) * f.altura)
+		_mostrar_obra(f, b.obra)
 		efeitos.barra(p + Vector3(0, 1.6, 0), b.f.raio * 0.6, 0.1, maxf(0.01, b.obra), Color(0.95, 0.75, 0.25))
 		if randf() < dt * 5.0:
 			efeitos.fumaca(p + Vector3(randf_range(-1, 1) * b.f.raio, 0.1, randf_range(-1, 1) * b.f.raio), 1, Color(0.6, 0.52, 0.42), 0.7)
@@ -405,17 +423,20 @@ func modelo_de(u: Unidade) -> String:
 	return sim.nome_do_nivel(u.dono, sim.jogadores[u.dono].nivel) if u.f.papel == "hall" else u.tipo
 
 
-func _por_construcao(f: Figura) -> void:
+## Com "lembrada", fica como o jogador a viu pela última vez: modelo e quanto da obra.
+func _por_construcao(f: Figura, lembrada := {}) -> void:
 	var b := f.u as Construcao
+	var obra: float = lembrada.get("obra", b.obra)
 	if f.no:
 		f.no.queue_free()
-	f.mudou = false
-	f.modelo = modelo_de(b)
+	f.modelo = lembrada.get("modelo", modelo_de(b))
+	f.mudou = f.modelo != modelo_de(b) or (obra < 1.0) == b.pronta()
 	f.no = Modelos.criar(f.modelo, Vector3(b.x, mapa.assento(b.x, b.z, b.f.raio), b.z), 0.0, cor(b.dono))
 	f.altura = f.no.mesh.get_aabb().end.y
-	if not b.pronta():
+	f.obra_vista = obra
+	if obra < 1.0:
 		f.no.material_override = Modelos.em_obra()
-		f.no.set_instance_shader_parameter("altura_da_obra", 0.0)
+		_mostrar_obra(f, obra)
 	add_child(f.no)
 	var r := Label3D.new()
 	r.text = f.modelo # a chave de tradução; o Label3D traduz sozinho
@@ -429,6 +450,11 @@ func _por_construcao(f: Figura) -> void:
 	r.visible = nomes_visiveis
 	f.no.add_child(r)
 	f.rotulo = r
+
+
+func _mostrar_obra(f: Figura, obra: float) -> void:
+	f.obra_vista = obra
+	f.no.set_instance_shader_parameter("altura_da_obra", (0.06 + obra * 0.94) * f.altura)
 
 
 ## Obra pronta ou fortaleza que subiu de nível, que muda todas as do mesmo dono.

@@ -3,9 +3,11 @@ extends Control
 ## Tela inicial. As escolhas ficam em Preferencias, que a tela principal lê ao começar a partida.
 
 signal comecou
+signal continuou
 signal mudou_paisagem
 signal mudou_povo
 signal pediu_ajuda
+signal pediu_partidas
 signal pediu_tela_cheia
 
 const DIFICULDADES := ["FACIL", "NORMAL", "DIFICIL"]
@@ -28,7 +30,9 @@ func _ready() -> void:
 	Preferencias.regular_volume(%VolumeMusica, "volume_musica")
 	%Teste.toggled.connect(func(v: bool) -> void: Preferencias.mudar("teste", v))
 	%Comecar.pressed.connect(comecou.emit)
+	%Continuar.pressed.connect(continuou.emit)
 	%ComoJogar.pressed.connect(pediu_ajuda.emit)
+	%Salvas.pressed.connect(pediu_partidas.emit)
 	%TelaCheia.pressed.connect(pediu_tela_cheia.emit)
 	%Sair.pressed.connect(func() -> void: get_tree().quit())
 	Sons.nos_botoes(self)
@@ -42,6 +46,7 @@ func _mostrar_escolhas() -> void:
 	for p in _botoes:
 		_botoes[p].set_pressed_no_signal(p == povo)
 	%Povo.text = "POVO_%s_0" % povo
+	_mostrar_guardada()
 	%SobrePovo.text = "POVO_%s_D" % povo
 	for i in Preferencias.POVOS.size():
 		# O mesmo povo dos dois lados é possível, com um reino rival.
@@ -56,6 +61,16 @@ func _mostrar_escolhas() -> void:
 	%VolumeMusica.set_value_no_signal(Preferencias.ler("volume_musica"))
 	%Teste.set_pressed_no_signal(Preferencias.ler("teste"))
 	%SobreDificuldade.text = DIFICULDADES[Preferencias.ler("dificuldade")] + "_D"
+
+
+## O botão de continuar só existe se há uma partida guardada, e diz qual é.
+func _mostrar_guardada() -> void:
+	if not is_visible_in_tree():
+		return
+	var r := Gravacao.resumo()
+	%Continuar.visible = not r.is_empty()
+	if r:
+		%Guardada.text = Janela.resumo_da_partida(r)
 
 
 ## Um botão por povo, com a cor dele.

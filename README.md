@@ -12,15 +12,17 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 6. **Heróis e altar:** dois heróis por povo, com experiência, níveis e habilidades (aprovada)
 7. **Criaturas neutras e itens:** acampamentos pelo mapa e uma bolsa para cada herói (aprovada)
 8. **Névoa de guerra:** só aparece o que as suas tropas e construções veem (aprovada)
-9. **Sons e música:** os efeitos e as quatro músicas do jogo web (esta etapa)
+9. **Sons e música:** os efeitos e as quatro músicas do jogo web (aprovada)
+10. **Partida salva:** sair e continuar depois de onde parou (esta etapa)
 
-## O que há na etapa 9
+## O que há na etapa 10
 
-- São os mesmos 29 efeitos do jogo web: golpes, tiros, magias, obras, coleta, mortes, ordens e avisos.
-- Os sons do mapa pendem para o lado de onde vêm, ficam mais baixos longe do centro da tela e não se ouvem sob a névoa.
-- Cada povo tem a sua música. Quando as suas tropas entram em luta, chegam os tambores; os Nogoons têm tambor sempre.
-- A música e os efeitos têm volumes separados, no menu e na pausa. No zero, ficam desligados.
-- Fica para depois: salvar a partida.
+- O jogo salva sozinho a cada 45 segundos, ao sair para o menu e ao fechar a janela.
+- Com uma partida salva, o menu mostra o botão **Continuar**, com os povos e o tempo de jogo.
+- Volta tudo: tropas, ordens, obras, filas, heróis, itens, criaturas, a IA, a névoa, os grupos e a câmera. A partida segue igual à que não parou.
+- A gravação automática é uma só. Uma batalha nova troca a anterior quando for salva pela primeira vez, e quem vence ou perde não tem mais o que continuar.
+- Além dela, há **cinco lugares com nome**, em "Salvar ou carregar", na pausa, e em "Partidas salvas", no menu. O nome se muda na própria linha.
+- Essas cinco só mudam quando você salva, troca o nome ou apaga. Substituir e apagar pedem um segundo clique, e carregar também, se houver uma partida em andamento.
 
 ## Controles
 
@@ -73,10 +75,10 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 ## Pastas
 
 - `scripts/`: o código. `gerador_mapa.gd` faz as contas do mapa e `mapa.gd` monta a cena.
-- `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia e do fim da partida; `ia.gd`, do inimigo. A névoa, em `scripts/nevoa.gd`, só muda o que o jogador vê.
+- `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia e do fim da partida; `ia.gd`, do inimigo. `gravacao.gd` salva e lê a partida. A névoa, em `scripts/nevoa.gd`, só muda o que o jogador vê.
 - `dados/`: os números das tropas, construções, habilidades e itens, copiados do jogo web pela mesma ferramenta que gera os modelos.
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.
 - `modelos/`, `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
 - `sons/`: gravados do jogo web por `node ferramentas/exportar_sons.js`. `scripts/sons.gd` os toca.
 - `textos/textos.csv`: todos os textos, nos três idiomas.
-- `testes/`: comparação dos mapas, das lutas, da economia, da névoa e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), controles simulados, fotos da cena e vitórias por povo em partidas da IA (`equilibrio.gd`). O modo de usar está no começo de cada arquivo.
+- `testes/`: comparação dos mapas, das lutas, da economia, da névoa e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), partidas salvas e lidas no meio (`comparar_gravacao.gd`), controles simulados, fotos da cena e vitórias por povo em partidas da IA (`equilibrio.gd`). O modo de usar está no começo de cada arquivo.
