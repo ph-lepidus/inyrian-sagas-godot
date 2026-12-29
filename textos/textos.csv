@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 9: sound and music,Protótipo · Etapa 9: sons e música,Prototipo · Etapa 9: sonido y música
+ETAPA,Prototype · Stage 10: saved games,Protótipo · Etapa 10: partida salva,Prototipo · Etapa 10: partida guardada
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -158,7 +158,10 @@ COMECAR,Start battle,Começar batalha,Comenzar batalla
 COMO_JOGAR,How to play,Como jogar,Cómo jugar
 PAUSA,Paused,Pausa,Pausa
 CONTINUAR,Back to game,Voltar ao jogo,Volver al juego
-SAIR_PARA_MENU,Leave the match,Abandonar a partida,Abandonar la partida
+SALVAR_E_SAIR,Save and exit,Salvar e sair,Guardar y salir
+CONTINUAR_PARTIDA,Continue,Continuar,Continuar
+PARTIDA_GUARDADA,{a} vs. {b} · {t},{a} × {b} · {t},{a} × {b} · {t}
+PARTIDA_RETOMADA,Match resumed.,Partida retomada.,Partida reanudada.
 VOLTAR_AO_MENU,Back to menu,Voltar ao menu,Volver al menú
 CONTINUAR_OLHANDO,Keep watching,Continuar olhando,Seguir mirando
 VITORIA,Victory!,Vitória!,¡Victoria!

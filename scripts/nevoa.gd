@@ -47,15 +47,20 @@ func _init(dono: int) -> void:
 	recomecar(false)
 
 
-func recomecar(ligada: bool) -> void:
-	_explorado = PackedInt64Array()
-	_explorado.resize(N * 2)
-	_a_vista = _explorado.duplicate()
-	_lembrados.clear()
+## Esquece tudo ou volta à lembrança que veio de guardar().
+func recomecar(ligada: bool, lembranca := {}) -> void:
+	_a_vista = PackedInt64Array()
+	_a_vista.resize(N * 2)
+	_explorado = lembranca.explorado if lembranca else _a_vista.duplicate()
+	_lembrados = lembranca.lembrados if lembranca else {}
 	_bytes = PackedByteArray()
 	_bytes.resize(N * N)
 	_passo = -PASSOS
 	ativa = ligada
+
+
+func guardar() -> Dictionary:
+	return {explorado = _explorado, lembrados = _lembrados}
 
 
 ## Refaz a visão se já passou tempo bastante e acerta quanto da nova aparece na tela.

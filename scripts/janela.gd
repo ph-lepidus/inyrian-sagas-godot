@@ -29,7 +29,7 @@ func pausa() -> void:
 	_botao("CONTINUAR", fechar)
 	_botao("COMO_JOGAR", ajuda.bind(pausa))
 	_botao("TELA_CHEIA", pediu_tela_cheia.emit)
-	_botao("SAIR_PARA_MENU", _ir_para_menu)
+	_botao("SALVAR_E_SAIR", _ir_para_menu)
 
 
 func ajuda(volta := fechar) -> void:

@@ -21,7 +21,7 @@ const PRESENTE := 500
 
 @export var tropas: Tropas
 
-var fortaleza: Construcao ## A primeira do jogador.
+var fortaleza: Construcao ## A primeira do jogador, ou nula se ele já perdeu todas.
 var base: Vector2
 var base_rival: Vector2
 var _proximo_item := 0 ## Do botão de teste.
@@ -34,6 +34,11 @@ func comecar(dificuldade: int) -> void:
 	fortaleza.reuniao = {x = mina.x, z = mina.z, id = mina.id}
 	s.por_ia(Tropas.RIVAL, dificuldade)
 	s.em_disputa = true
+
+
+## Partida que veio do arquivo: a IA e tudo o mais já estão nela.
+func retomar() -> void:
+	_achar_bases()
 
 
 ## Partida que a IA joga sozinha atrás do menu.
@@ -62,7 +67,8 @@ static func preparar(dados: GeradorMapa.Mapa, povos: Array[String], para_jogar: 
 
 func _achar_bases() -> void:
 	var s := tropas.sim
-	fortaleza = s.construcoes(Tropas.JOGADOR, "hall")[0]
+	var minhas := s.construcoes(Tropas.JOGADOR, "hall")
+	fortaleza = minhas[0] if minhas else null
 	base = s.jogadores[Tropas.JOGADOR].casa
 	base_rival = s.jogadores[Tropas.RIVAL].casa
 
