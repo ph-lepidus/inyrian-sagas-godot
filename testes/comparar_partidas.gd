@@ -3,6 +3,7 @@ extends SceneTree
 ## até quando as duas contas andam juntas, quem vence e quando cada onda sai. A busca de caminho
 ## desempata diferente, então uma hora as partidas se separam; as decisões têm de continuar parecidas.
 ## O Normal daqui é mais forte que o do jogo web desde a etapa 13; aqui ele joga com os números de lá.
+## Os heróis da IA daqui também pegam e usam mais itens, o que separa as partidas depois da primeira caçada.
 ## Uso: godot --headless --path . -s testes/comparar_partidas.gd [-- posição na lista, a partir de 0]
 
 const CAMPOS := ["ouro", "madeira", "suprimento", "limite", "nível", "melhorias", "níveis dos heróis", "itens", "tropas", "construções"]

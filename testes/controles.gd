@@ -1249,6 +1249,44 @@ func _criaturas(j: Node) -> void:
 	_ok("pergaminho cura", h.itens.is_empty())
 	c.selecionar([])
 	await process_frame
+	_itens_do_rival(s)
+	await process_frame
+
+
+## O herói inimigo desvia para pegar um item, não o larga quando o exército marcha e usa o que pegou.
+func _itens_do_rival(s: Partida) -> void:
+	var ia := s.jogadores[Tropas.RIVAL].ia
+	var a := s.acampamentos[0]
+	var h := s.criar(Ficha.de("b_%s_altar" % rival).treina[0], Tropas.RIVAL, a.x, a.z) as Heroi
+	for e in s.perto(h.x, h.z, 25.0):
+		if e != h and not e.f.predio:
+			s.matar(e)
+	ia._atacada_em = IA.NUNCA # senão a marcha seria para defender a base
+	s.itens.clear()
+	s.por_item("potion", h.x + 9.0, h.z)
+	var so: Array[Unidade] = [h]
+	ia._buscar_item(h, so)
+	_ok("o herói inimigo vai pegar o item", h.ordem.get("t") == "recolher")
+	ia._mandar(so, h.x - 30.0, h.z)
+	_ok("e a marcha do exército não o tira de lá", h.ordem.get("t") == "recolher")
+	for k in 160:
+		if h.itens.is_empty():
+			s.passo()
+			if h.ordem.get("t") != "recolher":
+				ia._buscar_item(h, so)
+	_ok("o item vai para a bolsa dele", h.itens.size() == 1 and s.itens.is_empty())
+	h.vida = h.vida_max * 0.3
+	h.item_volta_em = 0.0
+	var antes := h.vida
+	var cargas: int = h.itens[0].cargas
+	ia._usar_itens(h)
+	_ok("e ele bebe a poção quando está ferido", h.vida > antes and (h.itens.is_empty() or h.itens[0].cargas == cargas - 1))
+	s.por_item("ring", h.x + 9.0, h.z)
+	ia._buscar_item(h, so)
+	ia._mandar(so, h.x - 30.0, h.z, "mover", true)
+	_ok("ao recuar, ele larga o item", h.ordem.get("t") == "mover")
+	s.itens.clear()
+	s.matar(h)
 
 
 func _por(s: Partida, u: Unidade, x: float, z: float) -> void:
