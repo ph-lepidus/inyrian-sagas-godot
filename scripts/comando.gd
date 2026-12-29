@@ -488,7 +488,7 @@ func _process(_dt: float) -> void:
 	if not camera.ativa:
 		%DicaDoItem.hide()
 		return
-	tropas.todas_as_barras = Input.is_key_pressed(KEY_ALT)
+	tropas.todas_as_barras = Teclas.segurando("barras")
 	if selecionadas().any(func(e: Unidade) -> bool: return not tropas.nevoa.mostra(e)):
 		selecionar(_ids(minhas()), true) # um inimigo que entrou na névoa
 	var m := get_viewport().get_mouse_position()
@@ -597,7 +597,7 @@ func _arrastando() -> bool:
 func _input(e: InputEvent) -> void:
 	if camera.ativa and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_TAB and not e.alt_pressed:
 		get_viewport().set_input_as_handled() # antes que a interface a use para trocar de botão
-		trocar_heroi()
+		_tecla(e)
 		return
 	if _inicio == Vector2.INF:
 		return
@@ -641,26 +641,31 @@ func _direito(p: Vector2, na_fila: bool) -> void:
 
 
 func _tecla(e: InputEventKey) -> void:
-	# Pela posição no teclado, porque com Shift o número vira outro símbolo.
-	var n: int = e.physical_keycode - KEY_0
-	if n >= 1 and n <= 9:
-		if e.ctrl_pressed or e.alt_pressed or e.shift_pressed:
-			guardar_grupo(n)
+	var a := Teclas.acao(e)
+	if Teclas.numero(a, "g") > 0:
+		if Teclas.guardando(e):
+			guardar_grupo(Teclas.numero(a, "g"))
 		else:
-			chamar_grupo(n)
+			chamar_grupo(Teclas.numero(a, "g"))
 		return
-	if e.physical_keycode >= KEY_KP_1 and e.physical_keycode < KEY_KP_1 + Item.VAGAS:
-		usar_item(e.physical_keycode - KEY_KP_1)
+	if Teclas.numero(a, "i") > 0:
+		usar_item(Teclas.numero(a, "i") - 1)
 		return
-	if e.physical_keycode == KEY_QUOTELEFT:
+	if a == "exercito":
 		todo_o_exercito()
 		return
 	if e.ctrl_pressed or e.alt_pressed:
 		return
-	if e.keycode >= KEY_F1 and e.keycode <= KEY_F3:
-		chamar_heroi(e.keycode - KEY_F1)
-	elif e.keycode == KEY_PERIOD:
+	if Teclas.numero(a, "h") > 0:
+		chamar_heroi(Teclas.numero(a, "h") - 1)
+	elif Teclas.numero(a, "c") >= 0:
+		apertou_ordem.emit(Teclas.numero(a, "c"), e.shift_pressed)
+	elif a == "ocioso":
 		proximo_ocioso()
+	elif a == "trocar":
+		trocar_heroi()
+	elif a == "pausa":
+		pediu_pausa.emit()
 	elif e.keycode == KEY_ESCAPE:
 		if modo:
 			modo = ""
@@ -672,7 +677,3 @@ func _tecla(e: InputEventKey) -> void:
 			selecionar([])
 		else:
 			pediu_pausa.emit()
-	elif e.keycode >= KEY_A and e.keycode <= KEY_Z:
-		var i := Cartao.TECLAS.find(OS.get_keycode_string(e.keycode))
-		if i >= 0:
-			apertou_ordem.emit(i, e.shift_pressed)

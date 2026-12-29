@@ -70,7 +70,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _process(dt: float) -> void:
 	if not ativa:
 		return
-	var d := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
+	var d := Vector2(int(Teclas.segurando("direita")) - int(Teclas.segurando("esquerda")), int(Teclas.segurando("baixo")) - int(Teclas.segurando("cima")))
 	if _dentro and not _arrastando and get_window().has_focus():
 		var m := get_viewport().get_mouse_position()
 		var t := get_viewport().get_visible_rect().size

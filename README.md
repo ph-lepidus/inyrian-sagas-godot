@@ -13,18 +13,22 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 7. **Criaturas neutras e itens:** acampamentos pelo mapa e uma bolsa para cada herói (aprovada)
 8. **Névoa de guerra:** só aparece o que as suas tropas e construções veem (aprovada)
 9. **Sons e música:** os efeitos e as quatro músicas do jogo web (aprovada)
-10. **Partida salva:** sair e continuar depois de onde parou (esta etapa)
+10. **Partida salva:** sair e continuar depois de onde parou (aprovada)
+11. **Configurações e teclas:** trocar os atalhos e ajustar a qualidade gráfica (esta etapa)
 
-## O que há na etapa 10
+## O que há na etapa 11
 
-- O jogo salva sozinho a cada 45 segundos, ao sair para o menu e ao fechar a janela.
-- Com uma partida salva, o menu mostra o botão **Continuar**, com os povos e o tempo de jogo.
-- Volta tudo: tropas, ordens, obras, filas, heróis, itens, criaturas, a IA, a névoa, os grupos e a câmera. A partida segue igual à que não parou.
-- A gravação automática é uma só. Uma batalha nova troca a anterior quando for salva pela primeira vez, e quem vence ou perde não tem mais o que continuar.
-- Além dela, há **cinco lugares com nome**, em "Salvar ou carregar", na pausa, e em "Partidas salvas", no menu. O nome se muda na própria linha.
-- Essas cinco só mudam quando você salva, troca o nome ou apaga. Substituir e apagar pedem um segundo clique, e carregar também, se houver uma partida em andamento.
+- **Configurações** abre pelo menu e pela pausa.
+- Toda tecla de atalho pode ser trocada. Clique nela e aperte a nova; se ela já tiver uso, as duas ações trocam de tecla. As trocadas ficam em dourado, e um botão devolve as padrão.
+- Esc, F10 e F11 são fixas, e Shift sempre enfileira ordens.
+- Dá para escolher qual tecla guarda um grupo: Alt, Shift, Ctrl ou qualquer uma das três.
+- Os botões, a ajuda e os avisos mostram a tecla em uso, com o nome que ela tem no seu teclado.
+- A **qualidade gráfica** tem três níveis: alta, como antes; média, com sombras e contornos mais simples; e baixa, sem sombras.
+- P também pausa.
 
 ## Controles
+
+As teclas abaixo são as padrão.
 
 | Ação | Comando |
 | --- | --- |
@@ -53,7 +57,7 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 | Chamar grupo | 1 a 9; duas vezes leva a câmera |
 | Mostrar todas as barras de vida | Alt |
 | Cancelar ou tirar a seleção | Esc |
-| Pausar | F10, o botão Menu, ou Esc sem nada selecionado |
+| Pausar | P, F10, o botão Menu, ou Esc sem nada selecionado |
 | Mover a câmera | Setas, borda da tela ou clique no minimapa |
 | Arrastar o mapa | Botão do meio do mouse |
 | Aproximar e afastar | Roda do mouse |
@@ -74,7 +78,7 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 
 ## Pastas
 
-- `scripts/`: o código. `gerador_mapa.gd` faz as contas do mapa e `mapa.gd` monta a cena.
+- `scripts/`: o código. `gerador_mapa.gd` faz as contas do mapa e `mapa.gd` monta a cena. `teclas.gd` guarda os atalhos e `qualidade.gd`, os níveis gráficos.
 - `scripts/sim/`: as regras do jogo, separadas da cena. `simulacao.gd` cuida de movimento e combate; `partida.gd`, da economia e do fim da partida; `ia.gd`, do inimigo. `gravacao.gd` salva e lê a partida. A névoa, em `scripts/nevoa.gd`, só muda o que o jogador vê.
 - `dados/`: os números das tropas, construções, habilidades e itens, copiados do jogo web pela mesma ferramenta que gera os modelos.
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.

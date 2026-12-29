@@ -8,6 +8,7 @@ signal mudou_paisagem
 signal mudou_povo
 signal pediu_ajuda
 signal pediu_partidas
+signal pediu_configuracoes
 signal pediu_tela_cheia
 
 const DIFICULDADES := ["FACIL", "NORMAL", "DIFICIL"]
@@ -32,6 +33,7 @@ func _ready() -> void:
 	%Comecar.pressed.connect(comecou.emit)
 	%Continuar.pressed.connect(continuou.emit)
 	%ComoJogar.pressed.connect(pediu_ajuda.emit)
+	%Configuracoes.pressed.connect(pediu_configuracoes.emit)
 	%Salvas.pressed.connect(pediu_partidas.emit)
 	%TelaCheia.pressed.connect(pediu_tela_cheia.emit)
 	%Sair.pressed.connect(func() -> void: get_tree().quit())

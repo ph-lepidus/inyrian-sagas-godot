@@ -1,7 +1,7 @@
 class_name FaixaDeHerois
 extends HBoxContainer
 ## Retratos dos heróis do jogador, embaixo do botão do menu: vida, mana, nível e aviso de ponto para
-## gastar. A posição é a tecla: F1 e F2.
+## gastar. A posição é a tecla: de início, F1 e F2.
 
 const LADO := 54.0
 const DOURADO := Color(1, 0.85, 0.4)
@@ -21,6 +21,11 @@ func _process(_dt: float) -> void:
 		_refazer(l)
 	for i in l.size():
 		_atualizar(get_child(i), l[i])
+
+
+## As teclas mudaram: refaz no próximo quadro.
+func refazer() -> void:
+	_mostrados = []
 
 
 func _refazer(l: Array[Heroi]) -> void:
@@ -49,7 +54,7 @@ func _refazer(l: Array[Heroi]) -> void:
 		b.add_child(rosto)
 		_barra(b, "Vida", LADO, Color(0.25, 0.8, 0.25))
 		_barra(b, "Mana", LADO + 6.0, Color(0.3, 0.5, 1))
-		for t in [["Tecla", "F%d" % (i + 1), false], ["Nivel", "", true]]:
+		for t in [["Tecla", Teclas.nome("h%d" % (i + 1)), false], ["Nivel", "", true]]:
 			var r := Label.new()
 			r.text = t[1]
 			BotaoOrdem.por_etiqueta(b, r, t[2])

@@ -12,7 +12,7 @@ var _fila_mostrada := []
 
 
 func _ready() -> void:
-	for i in Cartao.TECLAS.length():
+	for i in Cartao.VAGAS:
 		var b := BotaoOrdem.new()
 		b.pressed.connect(func() -> void: apertar(i, Input.is_key_pressed(KEY_SHIFT)))
 		%Ordens.add_child(b)
@@ -56,7 +56,7 @@ func _cartao() -> void:
 		var o: Dictionary = l[i] if l[i] else {}
 		if o.has("custo"):
 			o.caro = o.custo.ouro > j.ouro or o.custo.madeira > j.madeira
-		_botoes[i].mostrar(o, Cartao.TECLAS[i])
+		_botoes[i].mostrar(o, Teclas.nome("c%d" % i))
 
 
 func _process(dt: float) -> void:
@@ -145,9 +145,9 @@ func _bolsa(h: Heroi) -> void:
 		if i.cargas:
 			o.etiqueta = str(h.itens[n].cargas)
 			o.espera = maxf(0.0, h.item_volta_em - comando.tropas.sim.tempo) / Item.RECARGA
-			o.atalho = tr("TECLADO_NUMERICO").format({n = n + 1})
+			o.atalho = Teclas.nome("i%d" % (n + 1))
 			o.dica = "%s %s" % [tr(o.dica), tr("ITEM_DE_USAR")]
-		_vagas[n].mostrar(o, str(n + 1) if i.cargas else "")
+		_vagas[n].mostrar(o, Teclas.nome("i%d" % (n + 1)).trim_prefix("Num ") if i.cargas else "")
 
 
 func _experiencia(h: Heroi) -> void:
@@ -239,7 +239,7 @@ func _grupos() -> void:
 			var t: String = comando.tropas.sim.pegar(i).tipo
 			conta[t] = conta.get(t, 0) + 1
 		var tipo: String = conta.keys().reduce(func(a: String, b: String) -> String: return b if conta[b] > conta[a] else a)
-		var b := _botao(tipo, str(ids.size()), str(n))
+		var b := _botao(tipo, str(ids.size()), Teclas.nome("g%d" % n))
 		b.tooltip_text = "GRUPO_DICA"
 		b.toggle_mode = true
 		b.button_pressed = ids == atual

@@ -2,7 +2,7 @@ extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma] [povos]
 ## "povos" são duas letras, a do jogador e a do rival: h, a, o ou v.
-## Vistas: menu, continuar (o menu com uma partida salva), salvas e salvas_menu (os lugares para salvar), retomada (a base rival lembrada, depois de salvar e ler), inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, ajuda, vitoria,
+## Vistas: menu, continuar (o menu com uma partida salva), salvas e salvas_menu (os lugares para salvar), retomada (a base rival lembrada, depois de salvar e ler), inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, config, config_trocada, alta, media, baixa, ajuda, vitoria,
 ## derrota, altar, heroi, aprender, mira, fera0 a fera4 (um acampamento de cada tipo), caca, itens, longe, bolsa,
 ## nevoa (o começo), nevoa_rival (tropas à beira da base rival, que já foi vista), nevoa_noite, e uma por habilidade: usa_ e o nome dela.
 
@@ -244,6 +244,18 @@ func _vista(v: String) -> void:
 				root.warp_mouse(b.global_position + b.size / 2.0)
 		"pausa":
 			jogo.pausar()
+		"config":
+			jogo.pausar()
+			jogo.janela.configuracoes(jogo.janela.pausa)
+		"config_trocada":
+			Teclas.carregar({c0 = KEY_A, c4 = KEY_Q, base = KEY_BACKSPACE, exercito = KEY_KP_ENTER, barras = KEY_CTRL, cima = KEY_W, c1 = KEY_UP})
+			jogo.pausar()
+			jogo.janela.configuracoes(jogo.janela.pausa)
+			jogo.janela._teclas.ocioso.pressed.emit()
+		"alta", "media", "baixa":
+			Preferencias.mudar("qualidade", ["alta", "media", "baixa"].find(v))
+			jogo._mudar_qualidade()
+			jogo.camera.alvo_dist = 22.0
 		"ajuda":
 			jogo.pausar()
 			jogo.janela.ajuda(jogo.janela.pausa)

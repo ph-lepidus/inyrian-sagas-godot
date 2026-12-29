@@ -27,7 +27,7 @@ func comecar(tropas: Tropas) -> void:
 
 func _avisou(dono: int, chave: String, dados: Dictionary, bom: bool) -> void:
 	if dono == Tropas.JOGADOR:
-		mostrar(tr(chave).format({n = tr(dados.get("n", "")), altar = tr(dados.get("altar", "")), item = tr(dados.get("item", "")), nivel = dados.get("nivel", 0)}), BOM if bom else RUIM)
+		mostrar(Teclas.texto(chave).format({n = tr(dados.get("n", "")), altar = tr(dados.get("altar", "")), item = tr(dados.get("item", "")), nivel = dados.get("nivel", 0)}), BOM if bom else RUIM)
 		if not bom:
 			Sons.tocar("err")
 
