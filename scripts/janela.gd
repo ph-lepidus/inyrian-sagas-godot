@@ -295,7 +295,7 @@ func _com_duvida(b: Button, texto: String, acao: Callable, com_duvida: bool) -> 
 			_duvida = b)
 
 
-## Resultado e números dos dois lados.
+## Resultado e números de cada lado.
 func fim(s: Partida) -> void:
 	var venceu := s.vencedor == Tropas.JOGADOR
 	Sons.tocar("level" if venceu else "dark")
@@ -304,7 +304,7 @@ func fim(s: Partida) -> void:
 	%Tabela.columns = 7
 	for c in ["", "TREINADAS", "ABATES", "PERDAS", "ARRASADAS", "OURO", "MADEIRA"]:
 		_celula(c, Color(0.95, 0.8, 0.45))
-	for i in Partida.LADOS:
+	for i in s.lados:
 		var j := s.jogadores[i]
 		_celula(nome_do_lado(s, i), Color.WHITE)
 		for n in [j.treinadas, j.abates, j.perdas, j.destruidas, j.ouro_colhido, j.madeira_colhida]:
@@ -325,10 +325,17 @@ func nome_do_lado(s: Partida, i: int) -> String:
 	return tr("POVO_%s_%d" % [povo, 1 if povo == s.jogadores[Tropas.JOGADOR].povo else 0])
 
 
-## "Varograd × Velachia · 12:34"
+## "Varograd × Velachia · 12:34" ou "Varograd × Dorchaion + Velachia · 12:34"
 static func resumo_da_partida(r: Dictionary) -> String:
 	var t := TranslationServer.translate
-	return t.call("PARTIDA_GUARDADA").format({a = t.call("POVO_" + r.povos[0]), b = t.call("POVO_" + r.povos[1]), t = relogio(r.tempo)})
+	return t.call("PARTIDA_GUARDADA").format({a = t.call("POVO_" + r.povos[0]), b = " + ".join(r.povos.slice(1).map(func(p: String) -> String: return t.call("POVO_" + p))), t = relogio(r.tempo)})
+
+
+## "Velachia" ou, com dois, "Dorchaion e Velachia".
+static func nome_dos_povos(povos: String) -> String:
+	var t := TranslationServer.translate
+	var a: String = t.call("POVO_" + povos[0])
+	return a if povos.length() == 1 else t.call("DOIS_POVOS").format({a = a, b = t.call("POVO_" + povos[1])})
 
 
 static func relogio(segundos: float) -> String:

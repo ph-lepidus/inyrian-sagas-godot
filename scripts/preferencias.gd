@@ -6,6 +6,7 @@ const VELOCIDADES := {LENTA = 0.8, NORMAL = 1.0, RAPIDA = 1.35, MUITO_RAPIDA = 2
 
 static var arquivo := "user://preferencias.cfg" ## Os testes usam outro, para não mexer nas do jogador.
 const POVOS := ["h", "a", "o", "v"]
+const PARES := ["ha", "ho", "hv", "ao", "av", "ov"] ## Dois inimigos ao mesmo tempo.
 
 static var _valores := {idioma = "en", povo = "h", rival = "", dificuldade = 1, paisagem = 0, velocidade = 1, teste = false,
 	volume_efeitos = 0.6, volume_musica = 0.45, qualidade = 0, teclas = {}, guardar_grupo = 0}
@@ -22,7 +23,7 @@ static func carregar() -> void:
 		_valores.idioma = "en"
 	if _valores.povo not in POVOS:
 		_valores.povo = "h"
-	if _valores.rival not in POVOS:
+	if _valores.rival not in rivais():
 		_valores.rival = "" # sorteado a cada partida
 	_valores.dificuldade = clampi(_valores.dificuldade, 0, 2)
 	_valores.paisagem = clampi(_valores.paisagem, 0, Paisagens.LISTA.size() - 1)
@@ -49,10 +50,32 @@ static func mudar(qual: String, v: Variant) -> void:
 	c.save(arquivo)
 
 
-## Povos dos dois lados, já com o do rival sorteado entre os outros, se for o caso.
+## O que se pode enfrentar: ninguém escolhido (sorteio), um povo, que pode ser o próprio, ou dois dos outros.
+static func rivais() -> Array[String]:
+	var l: Array[String] = [""]
+	l.append_array(POVOS)
+	l.append_array(PARES.filter(func(p: String) -> bool: return _valores.povo not in p))
+	return l
+
+
+## Troca o povo do jogador. Se era um dos dois inimigos, quem entra no lugar dele é o povo que o jogador deixou.
+static func mudar_povo(p: String) -> void:
+	var dois: String = _valores.rival
+	if dois.length() == 2 and p in dois:
+		dois = dois.replace(p, _valores.povo)
+		_valores.rival = dois if dois in PARES else dois.reverse()
+	mudar("povo", p)
+
+
+## Povos de todos os lados, já com o do rival sorteado entre os outros, se for o caso.
 static func povos() -> Array[String]:
+	var l: Array[String] = [_valores.povo]
+	if _valores.rival:
+		l.append_array(_valores.rival.split(""))
+		return l
 	var outros := POVOS.filter(func(p: String) -> bool: return p != _valores.povo)
-	return [_valores.povo, _valores.rival if _valores.rival else outros.pick_random()]
+	l.append(outros.pick_random())
+	return l
 
 
 ## Quantas vezes o tempo do jogo anda mais rápido que o do relógio.

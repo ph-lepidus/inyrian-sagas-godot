@@ -16,15 +16,15 @@ signal treinou(u: Unidade) ## Saiu pronta de uma construção.
 signal terminou(vencedor: int)
 signal chegou(h: Heroi) ## Convocado ou de volta pelo altar.
 
-const LADOS := 2
 const POR_VIAGEM := 10
 const FILA_MAXIMA := 6
 const DEVOLUCAO_DE_OBRA := 0.75
 const OURO_PARA_RENASCER := 150.0 ## Mais 50 por nível do herói.
 
+var lados := 2 ## Quantos jogam: um contra um ou todos contra todos entre três.
 var minas := {} ## id -> Mina
 var em_disputa := false ## Quem ficar sem construções perde.
-var vencedor := -1
+var vencedor := -1 ## Fica assim se o jogador cai enquanto os dois inimigos ainda lutam.
 
 
 func passo() -> void:
@@ -38,18 +38,35 @@ func passo() -> void:
 
 ## Quem perdeu a última construção sai da partida, com tudo o que ainda tinha.
 func _conferir_fim() -> void:
-	for i in LADOS:
+	var cairam: Array[int] = []
+	for i in lados:
 		if not jogadores[i].vivo or not construcoes(i).is_empty():
 			continue
 		jogadores[i].vivo = false
+		cairam.append(i)
 		for u: Unidade in unidades.values():
 			if u.dono == i:
 				matar(u)
-	var vivos := range(LADOS).filter(func(i: int) -> bool: return jogadores[i].vivo)
-	if vivos.size() < 2:
+	var vivos := range(lados).filter(func(i: int) -> bool: return jogadores[i].vivo)
+	if vivos.size() < 2 or not (jogadores[0].vivo or jogadores[0].ia): # sem o jogador, não há o que ver
 		em_disputa = false
-		vencedor = vivos[0] if vivos else -1
+		vencedor = vivos[0] if vivos.size() == 1 else -1
 		terminou.emit(vencedor)
+		return
+	for i in cairam:
+		for outro: int in vivos:
+			avisou.emit(outro, "ELIMINADO", {n = "POVO_%s_0" % jogadores[i].povo}, true)
+
+
+## Um lado por povo, cada um com sua base, e as minas e criaturas do mapa.
+func povoar(povos: Array[String], semente: int) -> void:
+	lados = povos.size()
+	por_minas()
+	var bases := sortear_bases(semente)
+	for i in lados:
+		jogadores[i].povo = povos[i]
+		por_base(i, bases[i])
+	por_acampamentos()
 
 
 ## Entrega um lado à IA. A dificuldade vai de 0, fácil, a 2, difícil.

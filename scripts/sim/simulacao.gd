@@ -27,7 +27,7 @@ signal usou_item(h: Heroi, tipo: String)
 
 const DT := 0.05
 const N := GeradorMapa.N
-const NEUTRO := 2 ## Dono das criaturas neutras, depois dos dois lados.
+const NEUTRO := 3 ## Dono das criaturas neutras, depois dos três lados possíveis.
 const LADO := 32 ## Casas da grade de vizinhança, com 4 unidades de lado cada.
 
 class Projetil:
@@ -104,7 +104,7 @@ var mapa: GeradorMapa.Mapa
 var caminhos: Caminhos
 var sorteio: GeradorMapa.Sorteio
 var unidades := {} ## id -> Unidade ou Construcao, na ordem em que nasceram.
-var jogadores: Array[Jogador] = [Jogador.new(), Jogador.new(), Jogador.new()] ## Os dois lados e o das criaturas neutras, que não joga.
+var jogadores: Array[Jogador] = [Jogador.new(), Jogador.new(), Jogador.new(), Jogador.new()] ## Os lados, até três, e o das criaturas neutras, que não joga.
 var acampamentos: Array[Acampamento] = []
 var itens: Array[ItemNoChao] = []
 var projeteis: Array[Projetil] = []

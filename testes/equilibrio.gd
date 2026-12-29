@@ -1,10 +1,12 @@
 extends SceneTree
 ## Vitórias da IA contra a IA entre os quatro povos. Cada semente é jogada duas vezes por par, com
-## os lados trocados, porque as bases do mapa não são iguais.
-## Uso: godot --headless --path . -s testes/equilibrio.gd -- dificuldade [semente inicial] [quantas]
+## os lados trocados, porque as bases do mapa não são iguais. Também joga trios, três vezes cada, uma
+## com cada povo em primeiro.
+## Uso: godot --headless --path . -s testes/equilibrio.gd -- dificuldade [semente inicial] [quantas] [povos]
 ##      dificuldade: 0 fácil, 1 normal, 2 difícil
+##      povos: só esse par ou trio, como "ha" ou "hao"; sem isto, os seis pares
 
-const POVOS := "haov"
+const PARES := ["ha", "ho", "hv", "ao", "av", "ov"]
 const LIMITE := 40 * 60.0
 
 
@@ -15,37 +17,35 @@ func _init() -> void:
 	var vitorias := {h = 0, a = 0, o = 0, v = 0}
 	var empates := 0
 	for semente in range(inicio, inicio + (int(a[2]) if a.size() > 2 else 1)):
-		for i in 4:
-			for k in range(i + 1, 4):
-				for lados: String in [POVOS[i] + POVOS[k], POVOS[k] + POVOS[i]]:
-					var s := _jogar(semente * 101, lados, dificuldade)
-					var quem := lados[s.vencedor] if s.vencedor >= 0 else "-"
-					if s.vencedor < 0:
-						empates += 1
-					else:
-						vitorias[quem] += 1
-					print("partida %d %s vence %s em %d s; níveis dos heróis %s" % [semente, lados, quem, s.tempo, str([_niveis(s, 0), _niveis(s, 1)])])
-					s.encerrar()
+		for grupo: String in [a[3]] if a.size() > 3 else PARES:
+			for i in grupo.length():
+				var lados := grupo.substr(i) + grupo.left(i)
+				var s := _jogar(semente * 101, lados, dificuldade)
+				var quem := lados[s.vencedor] if s.vencedor >= 0 else "-"
+				if s.vencedor < 0:
+					empates += 1
+				else:
+					vitorias[quem] += 1
+				print("partida %d %s vence %s em %d s; níveis dos heróis %s" % [semente, lados, quem, s.tempo, str(range(s.lados).map(_niveis.bind(s)))])
+				s.encerrar()
 	print("total %s, %d empates" % [vitorias, empates])
 	quit()
 
 
 func _jogar(semente: int, povos: String, dificuldade: int) -> Partida:
 	var s := Partida.new(GeradorMapa.gerar(semente), semente)
-	s.por_minas()
-	var bases := Partida.sortear_bases(semente)
-	for i in 2:
-		s.jogadores[i].povo = povos[i]
-		s.por_base(i, bases[i])
+	var l: Array[String] = []
+	l.assign(povos.split(""))
+	s.povoar(l, semente)
+	for i in s.lados:
 		s.por_ia(i, dificuldade)
-	s.por_acampamentos()
 	s.em_disputa = true
 	while s.vencedor < 0 and s.tempo < LIMITE:
 		s.passo()
 	return s
 
 
-func _niveis(s: Partida, dono: int) -> Array:
+func _niveis(dono: int, s: Partida) -> Array:
 	var l := s.jogadores[dono].caidos.map(func(h: Heroi) -> int: return h.nivel)
 	for u: Unidade in s.unidades.values():
 		if u.dono == dono and u.f.heroi:

@@ -60,7 +60,7 @@ func _draw() -> void:
 	var t := get_viewport().get_visible_rect().size
 	var k := size / GeradorMapa.N
 	if tropas.sim:
-		var cores := [0, 1].map(func(dono: int) -> Color: # claras, para aparecer sobre o terreno
+		var cores := range(tropas.sim.lados).map(func(dono: int) -> Color: # claras, para aparecer sobre o terreno
 			var v := tropas.cor(dono)
 			return Color(v.x, v.y, v.z).lightened(0.25))
 		var nevoa := tropas.nevoa

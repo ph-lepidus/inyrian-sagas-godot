@@ -50,11 +50,11 @@ func _mostrar_escolhas() -> void:
 	%Povo.text = "POVO_%s_0" % povo
 	_mostrar_guardada()
 	%SobrePovo.text = "POVO_%s_D" % povo
-	for i in Preferencias.POVOS.size():
+	%Rival.clear()
+	for p in Preferencias.rivais():
 		# O mesmo povo dos dois lados é possível, com um reino rival.
-		var p: String = Preferencias.POVOS[i]
-		%Rival.set_item_text(i + 1, tr("RIVAL").format({n = tr("POVO_" + p)}) if p == povo else tr("POVO_" + p))
-	%Rival.select(Preferencias.POVOS.find(Preferencias.ler("rival")) + 1)
+		%Rival.add_item(tr("SORTEAR") if not p else tr("RIVAL").format({n = tr("POVO_" + p)}) if p == povo else Janela.nome_dos_povos(p))
+	%Rival.select(Preferencias.rivais().find(Preferencias.ler("rival")))
 	%Dificuldade.select(Preferencias.ler("dificuldade"))
 	%Paisagem.select(Preferencias.ler("paisagem"))
 	%Velocidade.select(Preferencias.ler("velocidade"))
@@ -73,12 +73,12 @@ func _mostrar_guardada() -> void:
 	%Continuar.visible = not r.is_empty()
 	if r:
 		%Guardada.text = Janela.resumo_da_partida(r)
+		%Guardada.add_theme_font_size_override("font_size", 13 if r.povos.size() == 2 else 11) # três nomes não cabem na letra maior
 
 
 ## Um botão por povo, com a cor dele.
 func _listar_povos() -> void:
 	var grupo := ButtonGroup.new()
-	%Rival.add_item("SORTEAR")
 	for p: String in Preferencias.POVOS:
 		var c: Vector3 = Tropas.COR_DO_POVO[p]
 		var cor := Color(c.x, c.y, c.z)
@@ -101,13 +101,15 @@ func _listar_povos() -> void:
 		b.pressed.connect(_mudar_povo.bind("povo", p))
 		%Povos.add_child(b)
 		_botoes[p] = b
-		%Rival.add_item("")
-	%Rival.item_selected.connect(func(i: int) -> void: _mudar_povo("rival", Preferencias.POVOS[i - 1] if i else ""))
+	%Rival.item_selected.connect(func(i: int) -> void: _mudar_povo("rival", Preferencias.rivais()[i]))
 
 
 func _mudar_povo(lado: String, p: String) -> void:
 	if Preferencias.ler(lado) != p:
-		Preferencias.mudar(lado, p)
+		if lado == "povo":
+			Preferencias.mudar_povo(p)
+		else:
+			Preferencias.mudar(lado, p)
 		_mostrar_escolhas()
 		mudou_povo.emit()
 

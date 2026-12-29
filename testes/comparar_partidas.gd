@@ -19,29 +19,27 @@ func _init() -> void:
 func _comparar(e: Dictionary) -> void:
 	var semente := int(e.semente)
 	var s := Partida.new(GeradorMapa.gerar(semente), semente)
-	s.por_minas()
-	var bases := Partida.sortear_bases(semente)
-	for i in 2:
-		s.jogadores[i].povo = e.povos[i]
-		s.por_base(i, bases[i])
+	var povos: Array[String] = []
+	povos.assign(e.povos.split(""))
+	s.povoar(povos, semente)
+	for i in s.lados:
 		s.por_ia(i, int(e.niveis[i]))
-	s.por_acampamentos()
 	s.em_disputa = true
 	s.sorteio = GeradorMapa.Sorteio.new(semente)
 	s._arrumar_grade()
 	var juntas := -1.0
-	var ondas := [[], []]
+	var ondas := range(s.lados).map(func(_i: int) -> Array: return [])
 	var pior := 0.0
 	var inicio := Time.get_ticks_msec()
-	while s.passo_n < 40 * 1200 and s.vencedor < 0:
+	while s.passo_n < 40 * 1200 and s.vencedor < 0 and s.jogadores[0].vivo: # no jogo web, tudo para quando o primeiro cai
 		var t0 := Time.get_ticks_usec()
 		s.passo()
 		pior = maxf(pior, (Time.get_ticks_usec() - t0) / 1000.0)
-		for i in 2:
+		for i in s.lados:
 			if s.jogadores[i].ia.onda > ondas[i].size():
 				ondas[i].append(roundi(s.tempo))
 		if juntas < 0.0 and s.passo_n % 200 == 0 and s.passo_n / 200 <= e.fotos.size():
-			for i in 2:
+			for i in s.lados:
 				var j := s.jogadores[i]
 				var meus := s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == i)
 				var predios := s.construcoes(i).size()
@@ -53,7 +51,7 @@ func _comparar(e: Dictionary) -> void:
 					if absf(aqui[k] - web[k]) > (0.01 if k > 1 else 25.0) and juntas < 0.0:
 						juntas = s.tempo
 						print("  %d: lado %d, %s %s, no jogo web %s" % [semente, i, CAMPOS[k], aqui[k], web[k]])
-	print("partida %d (%s %d contra %s %d): juntas até %s. Vence %d em %d s; no jogo web, %d em %d s" % [semente, e.povos[0], e.niveis[0], e.povos[1], e.niveis[1], "o fim" if juntas < 0.0 else "%d s" % juntas, s.vencedor, s.tempo, e.vencedor, e.segundos])
+	print("partida %d (%s, %s): juntas até %s. Vence %d em %d s; no jogo web, %d em %d s" % [semente, e.povos, str(e.niveis).replace(".0", ""), "o fim" if juntas < 0.0 else "%d s" % juntas, s.vencedor, s.tempo, e.vencedor, e.segundos])
 	print("  acampamentos limpos: %d; no jogo web, %d" % [s.acampamentos.filter(func(a: Simulacao.Acampamento) -> bool: return a.restam <= 0).size(), e.limpos])
 	print("  ondas em %s; no jogo web, %s. Passo: %.2f ms em média, %.1f no pior" % [ondas, str(e.ondas).replace(".0", ""), float(Time.get_ticks_msec() - inicio) / s.passo_n, pior])
 	s.encerrar()

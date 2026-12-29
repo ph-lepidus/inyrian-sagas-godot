@@ -16,8 +16,10 @@ func _init() -> void:
 
 
 func _comparar(semente: int, povos: String) -> void:
-	var s := Cenario.preparar(GeradorMapa.gerar(semente), [povos[0], povos[1]] as Array[String], true)
-	for i in 2:
+	var l: Array[String] = []
+	l.assign(povos.split(""))
+	var s := Cenario.preparar(GeradorMapa.gerar(semente), l, true)
+	for i in s.lados:
 		s.por_ia(i, 2 - i)
 	s.em_disputa = true
 	var falhas := 0
@@ -45,7 +47,7 @@ func _comparar(semente: int, povos: String) -> void:
 					_diferenca("", x, y)
 		falhas += 0 if igual and ate == "o fim" else 1
 		print("%d %s, %d s: %s; juntas até %s. %d unidades, %d heróis caídos, %d projéteis, %d zonas; %.1f ms, %d KB" % [semente, povos, t, "lida igual" if igual else "LIDA DIFERENTE", ate,
-			d.unidades.size(), s.jogadores[0].caidos.size() + s.jogadores[1].caidos.size(), d.projeteis.size(), d.zonas.size(), ms, tamanho])
+			d.unidades.size(), s.jogadores.reduce(func(n: int, j: Jogador) -> int: return n + j.caidos.size(), 0), d.projeteis.size(), d.zonas.size(), ms, tamanho])
 		r.encerrar()
 	s.encerrar()
 	print("%d falha(s)" % falhas)
