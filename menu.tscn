@@ -75,7 +75,7 @@ unique_name_in_owner = true
 mouse_filter = 2
 offset_top = 196.0
 offset_right = 392.0
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="Continuar" type="Button" parent="Pendurado/Coluna"]
 unique_name_in_owner = true
@@ -210,6 +210,32 @@ theme_override_constants/outline_size = 10
 
 [node name="Sobre" type="Label" parent="Pendurado/Coluna/Skirmish/Textos"]
 text = "SKIRMISH_D"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
+
+[node name="Salvas" type="Button" parent="Pendurado/Coluna"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(392, 108)
+focus_mode = 0
+theme_type_variation = &"Placa"
+
+[node name="Textos" type="VBoxContainer" parent="Pendurado/Coluna/Salvas"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = -4
+alignment = 1
+
+[node name="Nome" type="Label" parent="Pendurado/Coluna/Salvas/Textos"]
+text = "PARTIDAS_SALVAS"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 34
+theme_override_constants/outline_size = 10
+
+[node name="Sobre" type="Label" parent="Pendurado/Coluna/Salvas/Textos"]
+text = "PARTIDAS_SALVAS_D"
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
@@ -447,14 +473,6 @@ offset_bottom = -18.0
 grow_horizontal = 0
 theme_override_constants/separation = 6
 alignment = 2
-
-[node name="Salvas" type="Button" parent="Barra"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(188, 58)
-focus_mode = 0
-theme_type_variation = &"PlacaPequena"
-text = "PARTIDAS_SALVAS"
-theme_override_font_sizes/font_size = 15
 
 [node name="Ajustes" type="Button" parent="Barra"]
 unique_name_in_owner = true

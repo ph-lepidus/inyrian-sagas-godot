@@ -25,7 +25,7 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 
 - Menu principal em colunas, com placas de madeira penduradas em correntes, no estilo do Nintendo 64 e inspirado nos menus de *Warcraft III* e *StarCraft II*.
 - **Campanha** e **Multijogador** aparecem fechadas, com o aviso "Em breve". **Skirmish** é a partida contra bots e abre as escolhas de facção, inimigo, dificuldade, paisagem e velocidade.
-- **Continuar** aparece no alto da coluna quando há uma partida guardada. Partidas salvas, configurações, ajuda, tela cheia e sair ficam embaixo.
+- **Continuar** aparece no alto da coluna quando há uma partida guardada, e **Partidas salvas** fica no fim dela. Configurações, ajuda, tela cheia e sair ficam embaixo.
 - Atrás do menu, uma cena 3D com os dois heróis, tropas e a fortaleza da facção escolhida, na paisagem escolhida. Ela toma o lugar da partida que a IA jogava ali, e o jogo agora abre sem tela de espera.
 - Pausa, configurações, ajuda, partidas salvas e fim da partida ganharam as mesmas cores e letras.
 

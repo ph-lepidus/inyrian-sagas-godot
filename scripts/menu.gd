@@ -43,7 +43,7 @@ func _ready() -> void:
 	%Salvas.pressed.connect(pediu_partidas.emit)
 	%TelaCheia.pressed.connect(pediu_tela_cheia.emit)
 	%Sair.pressed.connect(func() -> void: get_tree().quit())
-	for b: Button in [%Continuar, %Skirmish, %Comecar] + %Barra.get_children():
+	for b: Button in [%Continuar, %Skirmish, %Salvas, %Comecar] + %Barra.get_children():
 		_animar(b)
 	%Coluna.resized.connect(_medir_correntes)
 	Sons.nos_botoes(self)
