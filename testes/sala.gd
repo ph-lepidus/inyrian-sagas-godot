@@ -129,6 +129,7 @@ func _tela(j: Node) -> void:
 func _musica(j: Node) -> void:
 	var sons: Sons = j.sons
 	var toca := sons._musica
+	await _musica_da_partida(sons)
 	if not ResourceLoader.exists(Sons.DO_MENU):
 		_ok("sem o arquivo da música do menu, toca a do povo", sons._povo == "o" and toca.playing)
 		return
@@ -138,10 +139,31 @@ func _musica(j: Node) -> void:
 	_ok("ela recomeça sozinha", toca.playing and toca.get_playback_position() < 5.0)
 	sons.musica("o")
 	await create_timer(0.8).timeout
-	_ok("a da partida entra no lugar dela", toca.stream is AudioStreamSynchronized and toca.playing)
+	_ok("a de um povo entra no lugar dela", toca.stream is AudioStreamSynchronized and toca.playing)
 	sons.musica_do_menu()
 	await create_timer(0.8).timeout
 	_ok("e ela volta com o menu", toca.stream.resource_path == Sons.DO_MENU and toca.playing)
+
+
+## Pula para o fim de cada música, sem partida nenhuma: a seguinte entra sozinha.
+func _musica_da_partida(sons: Sons) -> void:
+	var toca := sons._musica
+	sons.musica_da_partida("h")
+	await create_timer(0.8).timeout
+	var n := Sons._das_partidas().size()
+	if n == 0:
+		_ok("sem as músicas das partidas, toca a do povo", sons._povo == "h" and toca.stream is AudioStreamSynchronized and toca.playing)
+	else:
+		var tocadas := []
+		for i in n * 3:
+			tocadas.append(toca.stream.resource_path)
+			toca.seek(toca.stream.get_length() - 0.2)
+			await create_timer(0.6).timeout
+		var voltas := range(3).all(func(v: int) -> bool: return Sons.DAS_PARTIDAS.filter(func(a: String) -> bool: return a in tocadas.slice(v * n, v * n + n)).size() == n)
+		_ok("nas partidas, cada volta toca todas as músicas", voltas and toca.playing)
+		_ok("nunca a mesma duas vezes seguidas", n == 1 or range(1, tocadas.size()).all(func(i: int) -> bool: return tocadas[i] != tocadas[i - 1]))
+	sons.musica_do_menu()
+	await create_timer(0.8).timeout
 
 
 func _mapa_pronto(s: Sala) -> void:

@@ -10,6 +10,7 @@ const INTERVALO_COMUM := 0.04
 const VARIAM := ["clash", "thud", "arrow", "hit", "gun", "magic", "fire", "ice", "boom", "chop", "build", "die", "roar", "sel", "ord"]
 const DO_MENU := "res://sons/musica_menu.ogg"
 const VOLTA_DO_MENU := 0.55 ## Segundo em que ela recomeça: o começo já traz o eco do fim.
+const DAS_PARTIDAS := ["res://sons/partida_dragoes.ogg", "res://sons/partida_lago.ogg", "res://sons/partida_mercado.ogg"]
 const LADOS := 3 ## Posições entre o centro e o canto da tela.
 const PARA_O_LADO := 0.8 ## O quanto um som do canto pende para ele.
 const CENTRO := 0.707 ## O jogo web divide assim um som do meio entre as duas caixas.
@@ -23,7 +24,9 @@ var _efeitos := AudioStreamPlayer.new()
 var _musica := AudioStreamPlayer.new()
 var _arquivos := {}
 var _ultimo := {} ## Som -> quando tocou, em milissegundos.
-var _povo := ""
+var _povo := "" ## De quem é a música: um povo, "menu" ou "partida".
+var _fila := [] ## As músicas de partida que ainda não tocaram nesta volta.
+var _anterior := ""
 var _troca: Tween
 var _calor := 0.0 ## De 0 a 1, o quanto o jogador está em luta. Chama os tambores.
 var _tambores := [0.0, 0.0]
@@ -49,6 +52,7 @@ func _ready() -> void:
 	_musica.volume_linear = GANHO_DA_MUSICA
 	add_child(_efeitos)
 	add_child(_musica)
+	_musica.finished.connect(_acabou)
 	_efeitos.play()
 	ajustar_volumes()
 
@@ -145,7 +149,36 @@ func musica_do_menu() -> void:
 	musica("menu" if ResourceLoader.exists(DO_MENU) else Preferencias.ler("povo"))
 
 
-## Passa à música de um povo, ou à do menu. Se já é a dele, ela segue de onde está.
+## As das partidas, uma depois da outra. Também não estão no repositório; sem elas, toca a do povo, com os tambores.
+func musica_da_partida(povo: String) -> void:
+	musica(povo if _das_partidas().is_empty() else "partida")
+
+
+static func _das_partidas() -> Array:
+	return DAS_PARTIDAS.filter(func(a: String) -> bool: return ResourceLoader.exists(a))
+
+
+## Sorteia a ordem a cada volta, sem tocar a mesma duas vezes seguidas.
+func _proxima() -> AudioStream:
+	if _fila.is_empty():
+		_fila = _das_partidas()
+		_fila.shuffle()
+		if _fila.size() > 1 and _fila[0] == _anterior:
+			_fila.append(_fila.pop_front())
+	_anterior = _fila.pop_front()
+	var m: AudioStreamOggVorbis = load(_anterior)
+	m.loop = false
+	return m
+
+
+## Só as das partidas chegam ao fim; as outras se repetem.
+func _acabou() -> void:
+	if _povo == "partida":
+		_musica.stream = _proxima()
+		_musica.play()
+
+
+## Passa à música de um povo, à do menu ou às das partidas. Se já é a dele, ela segue de onde está.
 func musica(povo: String) -> void:
 	if povo == _povo:
 		return
@@ -157,7 +190,7 @@ func musica(povo: String) -> void:
 	if not primeira:
 		_troca.tween_property(_musica, "volume_linear", 0.0, 0.5)
 	_troca.tween_callback(func() -> void:
-		_musica.stream = _faixa(povo)
+		_musica.stream = _proxima() if povo == "partida" else _faixa(povo)
 		_musica.volume_linear = GANHO_DA_MUSICA
 		_musica.play())
 

@@ -3,3 +3,5 @@ builds/
 # A licença do Pixabay não deixa distribuir a música solta: ela só vai dentro dos executáveis. Veja o README.
 sons/musica_menu.ogg
 sons/musica_menu.ogg.import
+sons/partida_*.ogg
+sons/partida_*.ogg.import

@@ -191,7 +191,7 @@ func _montar(partida: Partida) -> void:
 	tropas.sim.usou.connect(func(_u: Heroi, k: String, _de: Vector2, _x: float, _z: float, _t: Unidade) -> void:
 		if k == "eclipse":
 			ceu.eclipse())
-	sons.musica(partida.jogadores[Tropas.JOGADOR].povo)
+	sons.musica_da_partida(partida.jogadores[Tropas.JOGADOR].povo)
 	_mostrar_jogo(true)
 	%Semente.text = tr("SEMENTE").format({n = semente})
 	ir_para_base()
