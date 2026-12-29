@@ -7,6 +7,7 @@ signal continuou
 signal mudou_paisagem
 signal mudou_povo
 signal pediu_ajuda
+signal pediu_partidas
 signal pediu_tela_cheia
 
 const DIFICULDADES := ["FACIL", "NORMAL", "DIFICIL"]
@@ -31,6 +32,7 @@ func _ready() -> void:
 	%Comecar.pressed.connect(comecou.emit)
 	%Continuar.pressed.connect(continuou.emit)
 	%ComoJogar.pressed.connect(pediu_ajuda.emit)
+	%Salvas.pressed.connect(pediu_partidas.emit)
 	%TelaCheia.pressed.connect(pediu_tela_cheia.emit)
 	%Sair.pressed.connect(func() -> void: get_tree().quit())
 	Sons.nos_botoes(self)
@@ -68,7 +70,7 @@ func _mostrar_guardada() -> void:
 	var r := Gravacao.resumo()
 	%Continuar.visible = not r.is_empty()
 	if r:
-		%Guardada.text = tr("PARTIDA_GUARDADA").format({a = tr("POVO_" + r.povos[0]), b = tr("POVO_" + r.povos[1]), t = Janela.relogio(r.tempo)})
+		%Guardada.text = Janela.resumo_da_partida(r)
 
 
 ## Um botão por povo, com a cor dele.

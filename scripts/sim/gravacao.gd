@@ -4,10 +4,13 @@ class_name Gravacao
 ## terreno não vai: sai de novo da semente. testes/comparar_gravacao.gd confere que a partida lida
 ## segue igual à que não parou.
 ##
-## O arquivo tem uma marca, um cabeçalho, que o menu lê para dizer que partida é, e o corpo comprimido.
+## O lugar 0 é o da gravação automática. De 1 a LUGARES ficam as que o jogador salva, com nome.
+## Cada arquivo tem uma marca, um cabeçalho, que o menu lê para dizer que partida é, e o corpo comprimido.
 
 const MARCA := 0x534E5949 ## "IYNS"
 const VERSAO := 1 ## Muda quando uma partida antiga deixa de servir para as regras novas.
+const LUGARES := 5
+const LETRAS_DO_NOME := 28
 ## Campos que não se copiam: a ficha sai do tipo, e os da IA apontam para outras partes da partida.
 const FORA := ["f", "ia"]
 const FORA_DA_IA := ["s", "nivel", "jeito", "_j", "_caca"]
@@ -20,14 +23,15 @@ static var _tarefa := -1 ## Escrita em andamento em outra thread.
 # ---- arquivo ----
 
 ## Escreve sem parar o jogo ou, com "ja", espera terminar. "resumo" é o que o menu mostra.
-static func escrever(resumo: Dictionary, corpo: Dictionary, ja := false) -> void:
+static func escrever(resumo: Dictionary, corpo: Dictionary, ja := false, lugar := 0) -> void:
 	esperar()
 	resumo.versao = VERSAO
+	resumo.quando = Time.get_unix_time_from_system()
 	var bytes := var_to_bytes(corpo) # aqui, enquanto nada muda
 	if ja:
-		_por_no_disco(resumo, bytes)
+		_por_no_disco(caminho(lugar), resumo, bytes)
 	else:
-		_tarefa = WorkerThreadPool.add_task(_por_no_disco.bind(resumo, bytes))
+		_tarefa = WorkerThreadPool.add_task(_por_no_disco.bind(caminho(lugar), resumo, bytes))
 
 
 static func esperar() -> void:
@@ -36,34 +40,59 @@ static func esperar() -> void:
 		_tarefa = -1
 
 
+static func caminho(lugar: int) -> String:
+	return "%s-%d.sav" % [arquivo.get_basename(), lugar] if lugar else arquivo
+
+
+static func _por_no_disco(onde: String, resumo: Dictionary, bytes: PackedByteArray) -> void:
+	resumo.tamanho = bytes.size()
+	resumo.soma = hash(bytes)
+	_trocar(onde, resumo, bytes.compress(FileAccess.COMPRESSION_ZSTD))
+
+
 ## Escreve ao lado e só então troca: se o computador cair no meio, a partida anterior continua lá.
-static func _por_no_disco(resumo: Dictionary, bytes: PackedByteArray) -> void:
-	var novo := arquivo + ".novo"
+static func _trocar(onde: String, resumo: Dictionary, comprimido: PackedByteArray) -> void:
+	var novo := onde + ".novo"
 	var a := FileAccess.open(novo, FileAccess.WRITE)
 	if not a:
 		push_warning("não foi possível salvar a partida: %s" % error_string(FileAccess.get_open_error()))
 		return
-	resumo.tamanho = bytes.size()
-	resumo.soma = hash(bytes)
 	a.store_32(MARCA)
 	a.store_var(resumo)
-	a.store_buffer(bytes.compress(FileAccess.COMPRESSION_ZSTD))
+	a.store_buffer(comprimido)
 	var certo := a.get_error() == OK
 	a.close()
 	if certo:
-		DirAccess.rename_absolute(novo, arquivo)
+		DirAccess.rename_absolute(novo, onde)
 
 
-static func apagar() -> void:
+static func existe(lugar := 0) -> bool:
 	esperar()
-	if FileAccess.file_exists(arquivo):
-		DirAccess.remove_absolute(arquivo)
+	return FileAccess.file_exists(caminho(lugar))
+
+
+static func apagar(lugar := 0) -> void:
+	if existe(lugar):
+		DirAccess.remove_absolute(caminho(lugar))
+
+
+## Muda só o nome; a partida fica como estava.
+static func renomear(lugar: int, nome: String) -> void:
+	esperar()
+	var a := FileAccess.open(caminho(lugar), FileAccess.READ)
+	var r := _ler_resumo(a) if a else {}
+	if r.is_empty() or nome == "" or r.get("nome") == nome:
+		return
+	var corpo := a.get_buffer(a.get_length() - a.get_position())
+	a.close() # no Windows, um arquivo aberto não pode ser trocado
+	r.nome = nome
+	_trocar(caminho(lugar), r, corpo)
 
 
 ## O resumo da partida guardada, ou vazio se não há nenhuma que sirva.
-static func resumo() -> Dictionary:
+static func resumo(lugar := 0) -> Dictionary:
 	esperar()
-	var a := FileAccess.open(arquivo, FileAccess.READ)
+	var a := FileAccess.open(caminho(lugar), FileAccess.READ)
 	return _ler_resumo(a) if a else {}
 
 
@@ -75,9 +104,9 @@ static func _ler_resumo(a: FileAccess) -> Dictionary:
 
 
 ## O corpo da partida guardada, ou vazio se o arquivo falta ou está estragado.
-static func ler() -> Dictionary:
+static func ler(lugar := 0) -> Dictionary:
 	esperar()
-	var a := FileAccess.open(arquivo, FileAccess.READ)
+	var a := FileAccess.open(caminho(lugar), FileAccess.READ)
 	var r := _ler_resumo(a) if a else {}
 	if r.is_empty():
 		return {}

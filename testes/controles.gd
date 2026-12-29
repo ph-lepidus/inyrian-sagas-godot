@@ -82,7 +82,8 @@ func _rodar() -> void:
 	if FileAccess.file_exists(Preferencias.arquivo):
 		DirAccess.remove_absolute(Preferencias.arquivo)
 	Gravacao.arquivo = "user://testes.sav"
-	Gravacao.apagar()
+	for i in Gravacao.LUGARES + 1:
+		Gravacao.apagar(i)
 	var a := OS.get_cmdline_user_args()
 	if a:
 		povo = a[0][0]
@@ -900,6 +901,10 @@ func _gravacao(j: Node) -> void:
 	j.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	_ok("salva ao fechar a janela", Gravacao.resumo().tempo > guardado)
 
+	await _lugares(j)
+	t = j.tropas
+	n = t.sim
+
 	# Um arquivo estragado não derruba o jogo.
 	var bytes := FileAccess.get_file_as_bytes(Gravacao.arquivo)
 	bytes[bytes.size() - 20] = bytes[bytes.size() - 20] ^ 255
@@ -914,6 +919,98 @@ func _gravacao(j: Node) -> void:
 	n.cancelar_producao(n.pegar(hall.id), 0) # a economia conta os trabalhadores
 	c.grupos.clear()
 	c.selecionar([])
+
+
+func _escrever(texto: String) -> void:
+	for q in texto:
+		for apertada in [true, false]:
+			var e := InputEventKey.new()
+			e.keycode = OS.find_keycode_from_string(q.to_upper())
+			e.unicode = q.unicode_at(0)
+			e.pressed = apertada
+			Input.parse_input_event(e)
+	await process_frame
+
+
+## Aperta um botão de um dos lugares para salvar.
+func _no_lugar(j: Node, i: int, texto: String) -> void:
+	await process_frame
+	await process_frame
+	for b: Button in j.janela.get_node("%Tabela").get_node("Lugar%d" % i).get_children():
+		if b.text == texto:
+			await _clicar(MOUSE_BUTTON_LEFT, _centro(b))
+			await process_frame
+			return
+	_ok("o lugar %d tem o botão %s" % [i, texto], false)
+
+
+func _nome_do_lugar(j: Node, i: int) -> LineEdit:
+	return j.janela.find_child("Nome%d" % i, true, false)
+
+
+## Os cinco lugares com nome: salvar, mudar o nome, substituir, carregar e apagar.
+func _lugares(j: Node) -> void:
+	var g: Janela = j.janela
+	j.pausar()
+	await _na_janela(j, "SALVAR_OU_CARREGAR")
+	await process_frame
+	_ok("são cinco lugares, vazios", g.get_node("%Tabela").get_child_count() == 10 and range(1, 6).all(func(i: int) -> bool: return Gravacao.resumo(i).is_empty() and _nome_do_lugar(j, i).text == ""))
+	var automatica := FileAccess.get_md5(Gravacao.arquivo)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(_nome_do_lugar(j, 2)))
+	await _escrever("wasd p 1")
+	_ok("escreve o nome sem mexer no jogo", _nome_do_lugar(j, 2).text == "wasd p 1" and g.visible)
+	await _no_lugar(j, 2, "SALVAR")
+	await process_frame
+	_ok("salva com o nome escrito", Gravacao.resumo(2).get("nome") == "wasd p 1" and _nome_do_lugar(j, 2).text == "wasd p 1")
+	await _no_lugar(j, 5, "SALVAR")
+	_ok("sem nome, ganha um", Gravacao.resumo(5).get("nome") == j.tr("PARTIDA_N").format({n = 5}))
+	_ok("a gravação automática não muda", FileAccess.get_md5(Gravacao.arquivo) == automatica)
+
+	# Nome novo, com Enter e ao sair da janela
+	var partida := var_to_bytes(Gravacao.ler(2))
+	await process_frame
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(_nome_do_lugar(j, 2)))
+	_nome_do_lugar(j, 2).select_all()
+	await _escrever("Outro nome")
+	await _toque(KEY_ENTER)
+	_ok("Enter muda o nome, e a partida é a mesma", Gravacao.resumo(2).nome == "Outro nome" and var_to_bytes(Gravacao.ler(2)) == partida)
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(_nome_do_lugar(j, 5)))
+	_nome_do_lugar(j, 5).select_all()
+	await _escrever("Quinta")
+	await _na_janela(j, "VOLTAR")
+	await process_frame
+	_ok("voltar também guarda o nome, e cai na pausa", Gravacao.resumo(5).nome == "Quinta" and g.get_node("%Opcoes").visible)
+
+	# Substituir, apagar e carregar pedem o segundo clique
+	await _na_janela(j, "CONTINUAR")
+	await _espera(0.4)
+	j.pausar()
+	await _na_janela(j, "SALVAR_OU_CARREGAR")
+	var quando: float = Gravacao.resumo(2).tempo
+	await _no_lugar(j, 2, "SUBSTITUIR")
+	_ok("um clique não substitui", Gravacao.resumo(2).tempo == quando)
+	await _no_lugar(j, 5, "APAGAR")
+	_ok("nem apaga, e só um botão pergunta", Gravacao.existe(5) and g.get_node("%Tabela").find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "TEM_CERTEZA").size() == 1)
+	await _no_lugar(j, 5, "TEM_CERTEZA")
+	_ok("dois apagam", not Gravacao.existe(5))
+	await _no_lugar(j, 2, "SUBSTITUIR")
+	await _no_lugar(j, 2, "TEM_CERTEZA")
+	_ok("dois substituem, com o mesmo nome", Gravacao.resumo(2).tempo > quando and Gravacao.resumo(2).nome == "Outro nome")
+	quando = Gravacao.resumo(2).tempo
+	var s: Partida = j.tropas.sim
+	await _toque(KEY_ESCAPE)
+	await _na_janela(j, "SALVAR_E_SAIR")
+	await _pronto(j)
+
+	# Do menu só dá para carregar, mudar o nome e apagar
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(j.menu.get_node("%Salvas")))
+	await process_frame
+	_ok("no menu não há o que salvar", g.visible and not _nome_do_lugar(j, 1).editable and j.janela.get_node("%Tabela").get_node("Lugar2").get_child_count() == 2 and j.janela.get_node("%Tabela").get_node("Lugar1").get_child_count() == 0)
+	await _no_lugar(j, 2, "CARREGAR")
+	await _pronto(j)
+	_ok("carrega a partida", not g.visible and not j.menu.visible and j.tropas.sim != s and j.tropas.sim.tempo >= quando and j.tropas.sim.tempo < quando + 2.0)
+	Gravacao.apagar(2)
+	j.salvar(true)
 
 
 ## Acampamentos e itens, com o herói que restou em campo e cliques de verdade.

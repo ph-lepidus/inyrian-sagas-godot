@@ -20,8 +20,9 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 - O jogo salva sozinho a cada 45 segundos, ao sair para o menu e ao fechar a janela.
 - Com uma partida salva, o menu mostra o botão **Continuar**, com os povos e o tempo de jogo.
 - Volta tudo: tropas, ordens, obras, filas, heróis, itens, criaturas, a IA, a névoa, os grupos e a câmera. A partida segue igual à que não parou.
-- Há lugar para uma partida só. Começar outra batalha não apaga a guardada na hora, mas ela é trocada quando a nova for salva.
-- Quem vence ou perde não tem mais o que continuar, e a partida guardada some.
+- A gravação automática é uma só. Uma batalha nova troca a anterior quando for salva pela primeira vez, e quem vence ou perde não tem mais o que continuar.
+- Além dela, há **cinco lugares com nome**, em "Salvar ou carregar", na pausa, e em "Partidas salvas", no menu. O nome se muda na própria linha.
+- Essas cinco só mudam quando você salva, troca o nome ou apaga. Substituir e apagar pedem um segundo clique, e carregar também, se houver uma partida em andamento.
 
 ## Controles
 

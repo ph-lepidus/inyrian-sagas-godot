@@ -38,9 +38,14 @@ func _ready() -> void:
 	menu.mudou_paisagem.connect(_mudar_paisagem)
 	menu.mudou_povo.connect(_trocar_demonstracao)
 	menu.pediu_ajuda.connect(janela.ajuda)
+	menu.pediu_partidas.connect(func() -> void:
+		janela.em_disputa = false
+		janela.partidas())
 	menu.pediu_tela_cheia.connect(_tela_cheia)
 	janela.fechou.connect(_retomar)
 	janela.pediu_menu.connect(_sair_para_o_menu)
+	janela.pediu_salvar.connect(func(lugar: int, nome: String) -> void: salvar(true, lugar, nome))
+	janela.pediu_carregar.connect(carregar_partida)
 	janela.pediu_tela_cheia.connect(_tela_cheia)
 	comando.pediu_pausa.connect(pausar)
 	%Pausar.pressed.connect(pausar)
@@ -76,15 +81,26 @@ func continuar_partida() -> void:
 		menu._mostrar_escolhas()
 
 
-## Escreve a partida em andamento. Com "ja", só volta quando ela está no disco.
-func salvar(ja := false) -> void:
-	_desde_a_gravacao = 0.0
+## Abre uma das partidas com nome. Se o arquivo não serve, avisa e deixa como está.
+func carregar_partida(lugar: int) -> void:
+	var d := Gravacao.ler(lugar)
+	if d:
+		janela.hide()
+		gerar(d.partida.semente, true, d)
+	else:
+		janela.partidas(janela._ao_voltar, "PARTIDA_ESTRAGADA")
+
+
+## Escreve a partida em andamento: sem lugar, na gravação automática. Com "ja", só volta quando ela está no disco.
+func salvar(ja := false, lugar := 0, nome := "") -> void:
+	if lugar == 0:
+		_desde_a_gravacao = 0.0
 	var s := tropas.sim
 	if not jogando or carregando.visible or not s or not s.em_disputa:
 		return
-	Gravacao.escrever({povos = [s.jogadores[0].povo, s.jogadores[1].povo], tempo = s.tempo}, {
+	Gravacao.escrever({povos = [s.jogadores[0].povo, s.jogadores[1].povo], tempo = s.tempo, nome = nome}, {
 		partida = Gravacao.guardar(s, semente), lembranca = tropas.guardar_lembranca(), nevoa = tropas.nevoa.ativa, paisagem = _paisagem,
-		grupos = comando.grupos, selecao = tropas.selecao, centro = camera.centro, dist = camera.alvo_dist}, ja)
+		grupos = comando.grupos, selecao = tropas.selecao, centro = camera.centro, dist = camera.alvo_dist}, ja, lugar)
 
 
 func _sair_para_o_menu() -> void:
@@ -229,6 +245,7 @@ func _passear(dt: float) -> void:
 func pausar() -> void:
 	if jogando and not janela.visible and not _tarefa:
 		_parar()
+		janela.em_disputa = tropas.sim.em_disputa
 		janela.pausa()
 
 
