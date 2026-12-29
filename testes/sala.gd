@@ -92,6 +92,7 @@ func _tela(j: Node) -> void:
 	_ok("cada IA com o seu povo e a sua dificuldade", Preferencias.ler("vagas") == ["?1", "o1", "?1", "?1", "?1", "?1", "?2", "?1"])
 	await _escolher(s._vagas[0].get_node("%Povo"), 2)
 	_ok("o povo do jogador muda, com os heróis da cena", Preferencias.ler("povo") == "o" and m.get_node("%Palco").povo == "o")
+	await _musica(j)
 	await _clicar(s.get_node("%CadaUmPorSi"))
 	_ok("inimigos que lutam entre si ficam em times diferentes", Preferencias.lados().map(func(q: Dictionary) -> int: return q.time) == [0, 0, 0, 0, 0, 1, 2, 3, 4])
 	await _clicar(s._vagas[3].get_node("%Tirar"))
@@ -122,6 +123,25 @@ func _tela(j: Node) -> void:
 	root.push_input(e)
 	await process_frame
 	_ok("Esc também", not s.visible)
+
+
+## A do menu segue tocando quando o povo muda, recomeça sem parar e dá lugar à da partida.
+func _musica(j: Node) -> void:
+	var sons: Sons = j.sons
+	var toca := sons._musica
+	if not ResourceLoader.exists(Sons.DO_MENU):
+		_ok("sem o arquivo da música do menu, toca a do povo", sons._povo == "o" and toca.playing)
+		return
+	_ok("a música do menu toca, e não muda com o povo", sons._povo == "menu" and toca.playing and toca.stream.resource_path == Sons.DO_MENU)
+	toca.seek(toca.stream.get_length() - 0.3)
+	await create_timer(1.0).timeout
+	_ok("ela recomeça sozinha", toca.playing and toca.get_playback_position() < 5.0)
+	sons.musica("o")
+	await create_timer(0.8).timeout
+	_ok("a da partida entra no lugar dela", toca.stream is AudioStreamSynchronized and toca.playing)
+	sons.musica_do_menu()
+	await create_timer(0.8).timeout
+	_ok("e ela volta com o menu", toca.stream.resource_path == Sons.DO_MENU and toca.playing)
 
 
 func _mapa_pronto(s: Sala) -> void:

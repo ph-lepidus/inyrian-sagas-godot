@@ -8,6 +8,8 @@ const INTERVALO := {clash = 0.05, arrow = 0.05, chop = 0.12, hit = 0.05} ## Segu
 const INTERVALO_COMUM := 0.04
 ## Os que mudam um pouco de tom a cada vez.
 const VARIAM := ["clash", "thud", "arrow", "hit", "gun", "magic", "fire", "ice", "boom", "chop", "build", "die", "roar", "sel", "ord"]
+const DO_MENU := "res://sons/musica_menu.ogg"
+const VOLTA_DO_MENU := 0.55 ## Segundo em que ela recomeça: o começo já traz o eco do fim.
 const LADOS := 3 ## Posições entre o centro e o canto da tela.
 const PARA_O_LADO := 0.8 ## O quanto um som do canto pende para ele.
 const CENTRO := 0.707 ## O jogo web divide assim um som do meio entre as duas caixas.
@@ -138,7 +140,12 @@ static func nos_botoes(no: Node) -> void:
 
 # ---- música ----
 
-## Passa à música de um povo. Se já é a dele, ela segue de onde está.
+## A do menu. O arquivo dela não está no repositório (veja o README); sem ele, toca a do povo escolhido.
+func musica_do_menu() -> void:
+	musica("menu" if ResourceLoader.exists(DO_MENU) else Preferencias.ler("povo"))
+
+
+## Passa à música de um povo, ou à do menu. Se já é a dele, ela segue de onde está.
 func musica(povo: String) -> void:
 	if povo == _povo:
 		return
@@ -155,8 +162,13 @@ func musica(povo: String) -> void:
 		_musica.play())
 
 
-## A melodia do povo e os dois tambores, que tocam sempre juntos e só mudam de volume.
-static func _faixa(povo: String) -> AudioStreamSynchronized:
+## A melodia do povo e os dois tambores, que tocam sempre juntos e só mudam de volume. A do menu é uma só.
+static func _faixa(povo: String) -> AudioStream:
+	if povo == "menu":
+		var unica: AudioStreamOggVorbis = load(DO_MENU)
+		unica.loop = true
+		unica.loop_offset = VOLTA_DO_MENU
+		return unica
 	var s := AudioStreamSynchronized.new()
 	s.stream_count = 3
 	var m: AudioStreamOggVorbis = load("res://sons/musica_%s.ogg" % povo)

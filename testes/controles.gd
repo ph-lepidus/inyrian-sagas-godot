@@ -260,7 +260,7 @@ func _povos(j: Node) -> void:
 		m.sala._vagas[0].get_node("%Povo").select(Preferencias.POVOS.find(p))
 		m.sala._vagas[0].get_node("%Povo").item_selected.emit(Preferencias.POVOS.find(p))
 		var palco: Palco = m.get_node("%Palco")
-		_ok("os heróis de %s na cena, e a música" % p, Preferencias.ler("povo") == p and palco.povo == p and Palco.HEROIS[p].all(func(h: String) -> bool: return palco.get_node("Tela/Povo").has_node(h)) and palco.get_node("Tela/Povo").get_child_count() == 8 and j.sons._povo == p)
+		_ok("os heróis de %s na cena, e a música" % p, Preferencias.ler("povo") == p and palco.povo == p and Palco.HEROIS[p].all(func(h: String) -> bool: return palco.get_node("Tela/Povo").has_node(h)) and palco.get_node("Tela/Povo").get_child_count() == 8 and j.sons._povo == ("menu" if ResourceLoader.exists(Sons.DO_MENU) else p))
 	Preferencias.escolher("", inimigos, 0)
 	m.sala.mostrar()
 	_ok("menu sem a linha de comandos do jogo", not j.get_node("%Ajuda").visible)

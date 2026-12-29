@@ -35,7 +35,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	menu.comecou.connect(comecar_partida)
 	menu.continuou.connect(continuar_partida)
-	menu.mudou_povo.connect(func() -> void: sons.musica(Preferencias.ler("povo")))
+	menu.mudou_povo.connect(sons.musica_do_menu)
 	menu.pediu_ajuda.connect(janela.ajuda)
 	menu.pediu_partidas.connect(func() -> void:
 		janela.em_disputa = false
@@ -72,7 +72,7 @@ func abrir_menu() -> void:
 	jogando = false
 	_parar()
 	sons.campo_mudo = true
-	sons.musica(Preferencias.ler("povo"))
+	sons.musica_do_menu()
 	_mostrar_jogo(false)
 	carregando.hide()
 
