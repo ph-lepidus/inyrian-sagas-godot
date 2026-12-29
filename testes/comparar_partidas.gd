@@ -2,6 +2,8 @@ extends SceneTree
 ## Repete partidas inteiras de IA contra IA que o jogo web jogou (testes/partidas_web.json) e diz
 ## até quando as duas contas andam juntas, quem vence e quando cada onda sai. A busca de caminho
 ## desempata diferente, então uma hora as partidas se separam; as decisões têm de continuar parecidas.
+## O Normal daqui é mais forte que o do jogo web desde a etapa 13; aqui ele joga com os números de lá.
+## Os heróis da IA daqui também pegam e usam mais itens, o que separa as partidas depois da primeira caçada.
 ## Uso: godot --headless --path . -s testes/comparar_partidas.gd [-- posição na lista, a partir de 0]
 
 const CAMPOS := ["ouro", "madeira", "suprimento", "limite", "nível", "melhorias", "níveis dos heróis", "itens", "tropas", "construções"]
@@ -10,6 +12,10 @@ const CAMPOS := ["ouro", "madeira", "suprimento", "limite", "nível", "melhorias
 func _init() -> void:
 	var l: Array = JSON.parse_string(FileAccess.get_file_as_string("res://testes/partidas_web.json"))
 	var quais := OS.get_cmdline_user_args()
+	IA.NIVEIS[1].renda = 0.7
+	IA.NIVEIS[1].teto = [350.0, 65.0]
+	for povo in IA.JEITOS:
+		IA.JEITOS[povo].teto[1] = IA.JEITOS[povo].teto[0]
 	for i in l.size():
 		if quais.is_empty() or str(i) in quais:
 			_comparar(l[i])
@@ -24,6 +30,8 @@ func _comparar(e: Dictionary) -> void:
 	s.povoar(povos, semente)
 	for i in s.lados:
 		s.por_ia(i, int(e.niveis[i]))
+		if e.niveis[i] == 1.0:
+			s.jogadores[i].renda = IA.NIVEIS[1].renda * IA.JEITOS[povos[i]].renda
 	s.em_disputa = true
 	s.sorteio = GeradorMapa.Sorteio.new(semente)
 	s._arrumar_grade()

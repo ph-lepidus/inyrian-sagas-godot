@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 12: two enemies,Protótipo · Etapa 12: dois inimigos,Prototipo · Etapa 12: dos enemigos
+ETAPA,Prototype · Stage 13: AI rebalance,Protótipo · Etapa 13: rebalanceamento da IA,Prototipo · Etapa 13: reequilibrio de la IA
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -143,7 +143,7 @@ FACIL,Easy,Fácil,Fácil
 NORMAL,Normal,Normal,Normal
 DIFICIL,Hard,Difícil,Difícil
 FACIL_D,"The enemy grows slowly, attacks for the first time after 11 minutes and pulls back often.","O inimigo cresce devagar, ataca pela primeira vez depois de 11 minutos e recua com frequência.","El enemigo crece despacio, ataca por primera vez tras 11 minutos y se retira a menudo."
-NORMAL_D,"The first attack comes after 8 and a half minutes, and there is a truce between one wave and the next.","O primeiro ataque vem depois de 8 minutos e meio, e há uma trégua entre uma onda e outra.","El primer ataque llega tras 8 minutos y medio, y hay una tregua entre una oleada y otra."
+NORMAL_D,"The enemy gathers at your pace. The first attack comes after 8 and a half minutes, with a truce between waves.","O inimigo colhe no mesmo ritmo que você. O primeiro ataque vem depois de 8 minutos e meio, e há trégua entre as ondas.","El enemigo recolecta a tu ritmo. El primer ataque llega tras 8 minutos y medio, con una tregua entre oleadas."
 DIFICIL_D,"The enemy gathers more from each trip, attacks after 4 minutes and barely gives you time to breathe.","O inimigo rende mais em cada viagem, ataca depois de 4 minutos e quase não dá descanso.","El enemigo obtiene más en cada viaje, ataca tras 4 minutos y apenas da respiro."
 VELOCIDADE,Speed,Velocidade,Velocidad
 VOLUME_EFEITOS,Effects volume,Volume dos efeitos,Volumen de los efectos

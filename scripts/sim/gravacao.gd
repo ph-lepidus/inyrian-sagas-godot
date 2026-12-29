@@ -14,7 +14,7 @@ const LUGARES := 5
 const LETRAS_DO_NOME := 28
 ## Campos que não se copiam: a ficha sai do tipo, e os da IA apontam para outras partes da partida.
 const FORA := ["f", "ia"]
-const FORA_DA_IA := ["s", "nivel", "jeito", "_j", "_caca"]
+const FORA_DA_IA := ["s", "nivel", "jeito", "_teto", "_j", "_caca"]
 
 static var arquivo := "user://partida.sav" ## Os testes usam outro, para não mexer na do jogador.
 static var _campos := {} ## Classe -> nomes dos campos dela.
