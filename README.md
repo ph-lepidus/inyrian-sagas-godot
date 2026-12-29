@@ -19,15 +19,17 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 13. **Rebalanceamento da IA:** o Normal um pouco mais forte (aprovada)
 14. **Modelos low poly:** Varograd e as paisagens refeitos no estilo do Nintendo 64 (aprovada)
 15. **Resto dos modelos em low poly:** Dorchaion, Nogoons, Velachia, criaturas, itens e grama (aprovada)
-16. **Menu principal:** Campanha, Multijogador e Skirmish, com uma cena 3D ao fundo (esta etapa)
+16. **Menu principal:** Campanha, Multijogador e Skirmish, com uma cena 3D ao fundo (aprovada)
+17. **Sala do Skirmish:** até quatro IAs aliadas e quatro inimigas na mesma partida (esta etapa)
 
-## O que há na etapa 16
+## O que há na etapa 17
 
-- Menu principal em colunas, com placas de madeira penduradas em correntes, no estilo do Nintendo 64 e inspirado nos menus de *Warcraft III* e *StarCraft II*.
-- **Campanha** e **Multijogador** aparecem fechadas, com o aviso "Em breve". **Skirmish** é a partida contra bots e abre as escolhas de facção, inimigo, dificuldade, paisagem e velocidade.
-- **Continuar** aparece no alto da coluna quando há uma partida guardada, e **Partidas salvas** fica no fim dela. Configurações, ajuda, tela cheia e sair ficam embaixo.
-- Atrás do menu, uma cena 3D com os dois heróis, tropas e a fortaleza da facção escolhida, na paisagem escolhida. Ela toma o lugar da partida que a IA jogava ali, e o jogo agora abre sem tela de espera.
-- Pausa, configurações, ajuda, partidas salvas e fim da partida ganharam as mesmas cores e letras.
+- **Skirmish** abre uma sala inspirada na de *Warcraft III*, com as vagas dos dois times. Cabem até quatro IAs aliadas e quatro inimigas, em qualquer combinação que tenha ao menos um inimigo.
+- Cada IA tem a sua facção, que pode ser sorteada, e a sua dificuldade. Uma chave faz os inimigos lutarem também entre si.
+- A sala mostra o mapa da partida, com as minas de ouro e a base de cada lado, e deixa pedir outro.
+- Aliados não se ferem, dividem a visão do mapa, recebem as curas e auras uns dos outros e vencem juntos. Se o jogador perde a última construção, é derrota, mesmo com aliados de pé.
+- Com quatro lados ou mais, o mapa tem uma base para cada um, com os times lado a lado. Com dois ou três, os mapas são os mesmos de antes.
+- Cada lado tem uma cor só dele. Círculos e barras de vida são verdes para o jogador, azuis para aliados e vermelhos para inimigos.
 
 ## Controles
 
@@ -90,4 +92,4 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 - `modelos/`: listados em `ferramentas/modelos.json`. Foram gerados no NoctAssetForge3D, que não faz parte deste repositório, e trazidos por `node ferramentas/converter_modelos.mjs <pasta com os .glb>`. Cada um tem a malha (`.glb`), a pintura (`_cor.png`), a máscara de cor do time, brilho e metal (`_mascara.png`) e as animações (`.ossos`). `testes/vitrine.gd` fotografa qualquer modelo.
 - `sons/`: gravados do jogo web por `node ferramentas/exportar_sons.js`. `scripts/sons.gd` os toca.
 - `textos/textos.csv`: todos os textos, nos três idiomas.
-- `testes/`: comparação dos mapas, das lutas, da economia, da névoa e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), partidas salvas e lidas no meio (`comparar_gravacao.gd`), controles simulados, fotos da cena, vitórias por povo em partidas da IA (`equilibrio.gd`), o que a IA faz com os itens (`itens_da_ia.gd`) e o quanto cada dificuldade cobra de um jogador simulado (`acessivel.gd`). O modo de usar está no começo de cada arquivo.
+- `testes/`: comparação dos mapas, das lutas, da economia, da névoa e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), partidas salvas e lidas no meio (`comparar_gravacao.gd`), controles simulados, a sala do Skirmish e o que ela monta (`sala.gd`, sem jogar), fotos da cena, vitórias por povo em partidas da IA (`equilibrio.gd`), o que a IA faz com os itens (`itens_da_ia.gd`) e o quanto cada dificuldade cobra de um jogador simulado (`acessivel.gd`). O modo de usar está no começo de cada arquivo.

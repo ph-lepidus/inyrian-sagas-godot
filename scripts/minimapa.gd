@@ -27,6 +27,11 @@ func _ready() -> void:
 
 
 func montar(d: GeradorMapa.Mapa, paisagem: int) -> void:
+	_fundo.texture = ImageTexture.create_from_image(pintar(d, paisagem))
+
+
+## O relevo visto de cima, um ponto por casa.
+static func pintar(d: GeradorMapa.Mapa, paisagem: int) -> Image:
 	const N := GeradorMapa.N
 	var p := Paisagens.LISTA[paisagem]
 	var img := Image.create_empty(N, N, false, Image.FORMAT_RGB8)
@@ -41,7 +46,7 @@ func montar(d: GeradorMapa.Mapa, paisagem: int) -> void:
 			elif d.estrada[v] > 0.45: c = Paisagens.rgb(p.cores[2])
 			c *= 0.8 + clampf(h, 0.0, 4.0) * 0.08
 			img.set_pixel(x, z, Color(c.x, c.y, c.z))
-	_fundo.texture = ImageTexture.create_from_image(img)
+	return img
 
 
 ## Círculo que pisca por alguns segundos onde há ataque.

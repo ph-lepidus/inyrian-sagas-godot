@@ -6,6 +6,7 @@ var id: int
 var tipo: String
 var f: Ficha
 var dono: int
+var time: int ## O do dono, para não procurar por ele a cada alvo.
 var x: float
 var z: float
 var ax: float ## Posição no passo anterior, para a cena desenhar o movimento sem trancos.

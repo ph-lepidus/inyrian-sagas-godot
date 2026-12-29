@@ -1,5 +1,5 @@
 class_name Nevoa
-## Névoa de guerra do jogador, como vision(), em sim.js, do jogo web: o que as tropas dele veem
+## Névoa de guerra do jogador, como vision(), em sim.js, do jogo web: o que as tropas dele e dos aliados veem
 ## agora, o que já viram do mapa e as construções e minas de que se lembra. Só muda o que aparece na
 ## tela e o que se pode clicar; as regras da luta e a IA não dependem dela.
 ##
@@ -24,6 +24,7 @@ var ativa := true:
 		mostrar(0.0)
 var imagem: ImageTexture ## Metade de cima: a névoa de antes; de baixo: a de agora. 0 nunca visto, 127 já visto, 254 à vista.
 var _dono: int
+var _time := 0 ## O do jogador: o que os aliados veem também aparece.
 var _a_vista := PackedInt64Array()
 var _explorado := PackedInt64Array()
 var _lembrados := {} ## id das construções dos outros e das minas já vistas -> true
@@ -67,6 +68,7 @@ func guardar() -> Dictionary:
 func acompanhar(s: Partida, sobra: float) -> void:
 	if not ativa:
 		return
+	_time = s.jogadores[_dono].time
 	if s.passo_n - _passo >= PASSOS:
 		atualizar(s)
 	mostrar(clampf((s.passo_n - _passo + sobra) / PASSOS, 0.0, 1.0))
@@ -83,12 +85,12 @@ func atualizar(s: Partida) -> void:
 	_a_vista.fill(0)
 	var noite := e_noite(s.tempo)
 	for u: Unidade in s.unidades.values():
-		if u.dono == _dono:
-			_iluminar(u.x, u.z, alcance(u) * (A_NOITE if noite and s.jogadores[_dono].povo != "a" else 1.0))
+		if u.time == _time:
+			_iluminar(u.x, u.z, alcance(u) * (A_NOITE if noite and s.jogadores[u.dono].povo != "a" else 1.0))
 	for i in N * 2:
 		_explorado[i] |= _a_vista[i]
 	for u: Unidade in s.unidades.values():
-		if u.f.predio and u.dono != _dono and not _lembrados.has(u.id) and _beira_a_vista(u.x, u.z, u.f.raio):
+		if u.f.predio and u.time != _time and not _lembrados.has(u.id) and _beira_a_vista(u.x, u.z, u.f.raio):
 			_lembrados[u.id] = true
 	for m: Mina in s.minas.values():
 		if not _lembrados.has(m.id) and _beira_a_vista(m.x, m.z, 2.0):
@@ -161,7 +163,7 @@ func _beira_a_vista(x: float, z: float, raio: float) -> bool:
 
 ## A tropa ou construção está à vista agora?
 func ve(u: Unidade) -> bool:
-	if not ativa or u.dono == _dono:
+	if not ativa or u.time == _time:
 		return true
 	return _beira_a_vista(u.x, u.z, u.f.raio) if u.f.predio else _ligado(_a_vista, u.x, u.z)
 

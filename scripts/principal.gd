@@ -22,6 +22,7 @@ var _paisagem := 0
 var _guardada := {} ## Partida que veio do arquivo e está sendo refeita, ou vazio.
 var _desde_a_gravacao := 0.0
 var _dados: GeradorMapa.Mapa
+var _lados: Array[Dictionary] = [] ## Quem joga a partida que está sendo feita, como em Preferencias.lados().
 ## Thread própria: gerar() já divide as linhas do relevo pelo WorkerThreadPool e, se também
 ## rodasse nele, esperaria por vagas que ela mesma ocupa.
 var _tarefa: Thread
@@ -84,8 +85,9 @@ func _mostrar_jogo(sim: bool) -> void:
 	%PainelTeste.visible = sim and Preferencias.ler("teste")
 
 
+## No mapa que a sala mostrou.
 func comecar_partida() -> void:
-	gerar(randi_range(1, 100000))
+	gerar(menu.sala.semente)
 
 
 ## Volta à partida guardada. Se o arquivo não serve, o menu tira o botão.
@@ -115,7 +117,7 @@ func salvar(ja := false, lugar := 0, nome := "") -> void:
 	var s := tropas.sim
 	if not jogando or carregando.visible or not s or not s.em_disputa:
 		return
-	Gravacao.escrever({povos = s.jogadores.slice(0, s.lados).map(func(j: Jogador) -> String: return j.povo), tempo = s.tempo, nome = nome}, {
+	Gravacao.escrever({povos = s.jogadores.slice(0, s.lados).map(func(j: Jogador) -> String: return j.povo), aliados = s.aliados_de(Tropas.JOGADOR), tempo = s.tempo, nome = nome}, {
 		partida = Gravacao.guardar(s, semente), lembranca = tropas.guardar_lembranca(), nevoa = tropas.nevoa.ativa, paisagem = _paisagem,
 		grupos = comando.grupos, selecao = tropas.selecao, centro = camera.centro, dist = camera.alvo_dist}, ja, lugar)
 
@@ -135,13 +137,18 @@ func gerar(nova: int, guardada := {}) -> void:
 	tropas.velocidade = 0.0
 	carregando.show()
 	_tarefa = Thread.new()
-	_tarefa.start(_preparar_partida.bind(semente, Preferencias.povos(), _guardada))
+	_lados = Preferencias.lados()
+	_tarefa.start(_preparar_partida.bind(semente, _lados, Preferencias.sortear(_lados), _guardada))
 
 
-static func _preparar_partida(qual: int, povos: Array[String], guardada: Dictionary) -> Partida:
+static func _preparar_partida(qual: int, lados: Array[Dictionary], povos: Array[String], guardada: Dictionary) -> Partida:
 	if guardada:
 		return Gravacao.refazer(guardada.partida)
-	return Cenario.preparar(GeradorMapa.gerar(qual), povos)
+	var times: Array[int] = []
+	times.assign(lados.map(func(q: Dictionary) -> int: return q.time))
+	var s := Cenario.preparar(GeradorMapa.gerar(qual, lados.size()), povos, times)
+	Tropas.colorir(s, lados.map(func(q: Dictionary) -> String: return q.povo))
+	return s
 
 
 func _process(dt: float) -> void:
@@ -175,7 +182,7 @@ func _montar(partida: Partida) -> void:
 	if _guardada:
 		cenario.retomar()
 	else:
-		cenario.comecar(Preferencias.ler("dificuldade"))
+		cenario.comecar(_lados.map(func(q: Dictionary) -> int: return q.dificuldade))
 	tropas.sim.terminou.connect(_terminou)
 	ceu.recomecar()
 	ceu.tempo = partida.tempo

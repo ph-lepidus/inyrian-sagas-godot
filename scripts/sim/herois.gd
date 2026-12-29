@@ -122,8 +122,9 @@ static func pulsar(s: Simulacao, q: Simulacao.Zona, de: Unidade) -> void:
 		s.explodiu.emit(q, q.x + cos(a) * r, q.z + sin(a) * r)
 	elif q.habilidade == "starfall":
 		s.explodiu.emit(q, q.x, q.z)
+	var time := s.jogadores[q.dono].time
 	for e in s.perto(q.x, q.z, q.raio):
-		if e.dono == q.dono:
+		if e.time == time:
 			continue
 		var predio := e.f.predio
 		match q.habilidade:
@@ -147,12 +148,12 @@ static func pulsar(s: Simulacao, q: Simulacao.Zona, de: Unidade) -> void:
 
 
 static func _inimigos(s: Simulacao, u: Unidade, x: float, z: float, r: float) -> Array[Unidade]:
-	return s.perto(x, z, r).filter(func(e: Unidade) -> bool: return e.dono != u.dono)
+	return s.perto(x, z, r).filter(func(e: Unidade) -> bool: return e.time != u.time)
 
 
-## Tropas do mesmo lado em volta, com quem usa.
+## Tropas do mesmo time em volta, com quem usa.
 static func _aliados(s: Simulacao, u: Unidade, r: float) -> Array[Unidade]:
-	return s.perto(u.x, u.z, r).filter(func(e: Unidade) -> bool: return e.dono == u.dono and not e.f.predio)
+	return s.perto(u.x, u.z, r).filter(func(e: Unidade) -> bool: return e.time == u.time and not e.f.predio)
 
 
 ## Heróis ficam atordoados por menos tempo.

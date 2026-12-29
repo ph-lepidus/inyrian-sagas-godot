@@ -2,7 +2,7 @@ extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma] [povos]
 ## "povos" são duas letras, a do jogador e a do rival, ou três, com dois inimigos: h, a, o ou v.
-## Vistas: menu, skirmish e ajustes (os painéis do menu), continuar (o menu com uma partida salva), salvas e salvas_menu (os lugares para salvar), retomada (a base rival lembrada, depois de salvar e ler), inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, config, config_trocada, alta, media, baixa, ajuda, vitoria,
+## Vistas: menu, skirmish (a sala) e ajustes (o painel do menu), continuar (o menu com uma partida salva), salvas e salvas_menu (os lugares para salvar), retomada (a base rival lembrada, depois de salvar e ler), inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, config, config_trocada, alta, media, baixa, ajuda, vitoria,
 ## derrota, altar, heroi, aprender, mira, fera0 a fera4 (um acampamento de cada tipo), caca, itens, longe, bolsa,
 ## nevoa (o começo), nevoa_rival (tropas à beira da base rival, que já foi vista), nevoa_noite, e uma por habilidade: usa_ e o nome dela.
 
@@ -36,8 +36,8 @@ func _rodar() -> void:
 	Preferencias.mudar("teste", false)
 	var povos := a[5] if a.size() > 5 else "hh"
 	povo = povos[0]
+	Preferencias.escolher("", povos.substr(1), 1)
 	Preferencias.mudar("povo", povo)
-	Preferencias.mudar("rival", povos.substr(1))
 	await _pronto()
 	root.warp_mouse(Vector2(800, 400)) # longe da borda, que move a câmera
 	for q in quais:
@@ -80,8 +80,10 @@ func _pronto() -> void:
 func _menu(v: String) -> void:
 	jogo.abrir_menu()
 	jogo.menu._mostrar_escolhas()
-	jogo.menu.abrir({"skirmish": jogo.menu.get_node("%PainelSkirmish"), "ajustes": jogo.menu.get_node("%PainelAjustes")}.get(v))
+	jogo.menu.abrir({"skirmish": jogo.menu.sala, "ajustes": jogo.menu.get_node("%PainelAjustes")}.get(v))
 	await create_timer(2.0).timeout
+	while v == "skirmish" and jogo.menu.sala.get_node("%Fazendo").visible:
+		await process_frame
 
 
 ## Vai à beira da base rival, volta ao menu pelo botão de salvar e, se for o caso, continua.

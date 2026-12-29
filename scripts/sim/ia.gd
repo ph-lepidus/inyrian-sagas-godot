@@ -590,7 +590,7 @@ func _exercito(r: Retrato) -> void:
 		estado = "reunir"
 		_mandar(us, _agressor_x, _agressor_z, "avancar", true)
 		return
-	var inimigos := s.perto(meio.x, meio.y, 14.0).filter(func(e: Unidade) -> bool: return e.dono != dono and e.dono != Simulacao.NEUTRO and not e.f.predio and not e.f.trabalhador)
+	var inimigos := s.perto(meio.x, meio.y, 14.0).filter(func(e: Unidade) -> bool: return e.time != _j.time and e.dono != Simulacao.NEUTRO and not e.f.predio and not e.f.trabalhador)
 	if forca < _poder_ao_sair * 0.33 or (poder(inimigos) > forca * 2.1 and forca < _poder_ao_sair * 0.7) or (onda <= nivel.recuam and t - _saiu_em > 80.0 + onda * 45.0):
 		estado = "reunir"
 		_espera_ate = t + nivel.tregua
@@ -649,7 +649,7 @@ func _alvo_perto(p: Vector2) -> Construcao:
 	var melhor: Construcao = null
 	var menor := 1e9
 	for e: Unidade in s.unidades.values():
-		if not e.f.predio or e.dono == dono:
+		if not e.f.predio or e.time == _j.time:
 			continue
 		var d := s._dist(e.x, e.z, p.x, p.y) + (6.0 if e.f.papel == "house" else 0.0)
 		if d < menor:
@@ -674,7 +674,7 @@ func _buscar_item(h: Heroi, herois: Array[Unidade]) -> void:
 			continue
 		if herois.any(func(o: Unidade) -> bool: return o.ordem.get("t") == "recolher" and o.ordem.id == i.id):
 			continue
-		if s.perto(i.x, i.z, 10.0).any(func(e: Unidade) -> bool: return e.dono != dono and e.dono != Simulacao.NEUTRO and not e.f.trabalhador):
+		if s.perto(i.x, i.z, 10.0).any(func(e: Unidade) -> bool: return e.time != _j.time and e.dono != Simulacao.NEUTRO and not e.f.trabalhador):
 			continue
 		menor = d
 		melhor = i
@@ -700,9 +700,9 @@ func _usar_itens(h: Heroi) -> void:
 			return
 
 
-## Tropas deste lado em volta do herói, contando ele, que já perderam bastante vida.
+## Tropas deste time em volta do herói, contando ele, que já perderam bastante vida.
 func _feridos(h: Heroi, r: float) -> int:
-	return s.perto(h.x, h.z, r).filter(func(e: Unidade) -> bool: return e.dono == dono and not e.f.predio and e.vida < e.vida_max * 0.7).size()
+	return s.perto(h.x, h.z, r).filter(func(e: Unidade) -> bool: return e.time == _j.time and not e.f.predio and e.vida < e.vida_max * 0.7).size()
 
 
 ## Gasta os pontos: a suprema assim que pode e, das outras, a de menor nível.
@@ -784,13 +784,13 @@ func _aproveitar(h: Heroi, k: String, q: Habilidade) -> bool:
 
 ## Tropa que vale uma habilidade. Criaturas neutras, só depois de provocadas.
 func _visa(e: Unidade, h: Heroi) -> bool:
-	return e.dono != dono and not e.f.predio and not s.pacifica(h, e)
+	return e.time != _j.time and not e.f.predio and not s.pacifica(h, e)
 
 
 ## Tropas inimigas em volta de um ponto. Herói vale por duas. Com "h", só as que ele visaria.
 func _contar(x: float, z: float, r: float, h: Heroi = null) -> int:
 	var n := 0
 	for e in s.perto(x, z, r):
-		if _visa(e, h) if h else e.dono != dono and not e.f.predio:
+		if _visa(e, h) if h else e.time != _j.time and not e.f.predio:
 			n += 2 if e.f.heroi else 1
 	return n

@@ -5,9 +5,12 @@ extends Node3D
 
 const JOGADOR := 0
 const RIVAL := 1
+const DO_JOGADOR := Color(0.35, 1, 0.4) ## Círculos e barras: do jogador, de aliados e de inimigos.
+const DE_ALIADO := Color(0.35, 0.78, 1)
+const DE_INIMIGO := Color(1, 0.3, 0.22)
 const COR_DO_POVO := {h = Vector3(0.17, 0.4, 0.9), a = Vector3(0.61, 0.3, 1.0), o = Vector3(0.86, 0.2, 0.12), v = Vector3(0.04, 0.52, 0.36)}
-## Do rival, quando é do mesmo povo do jogador.
-const COR_REPETIDA := {h = Vector3(0.8, 0.09, 0.1), a = Vector3(0.8, 0.09, 0.1), o = Vector3(0.9, 0.6, 0.08), v = Vector3(0.8, 0.09, 0.1)}
+## Para quem joga com um povo que já tem dono, nesta ordem. O vermelho fica de fora se há nogoons, que já são assim.
+const CORES_A_MAIS := [Vector3(0.8, 0.09, 0.1), Vector3(0.9, 0.6, 0.08), Vector3(0.08, 0.68, 0.76), Vector3(0.93, 0.4, 0.62), Vector3(0.5, 0.74, 0.12), Vector3(0.8, 0.8, 0.84), Vector3(0.42, 0.24, 0.12), Vector3(0.1, 0.1, 0.14)]
 const COR_DA_MAGIA := {h = Color(0.6, 0.8, 1), a = Color(0.7, 0.6, 1), o = Color(1, 0.4, 0.15), v = Color(0.5, 1, 0.7)}
 const COM_MODELO := {arrow = "p_arrow", rock = "p_rock", spear = "p_spear", bomb = "p_bomb", ball = "p_ball"} ## Projéteis que são objetos.
 const COR_DA_ZONA := {alch = Color(0.5, 1, 0.3), blizzard = Color(0.6, 0.85, 1), embers = Color(1, 0.45, 0.1), volley = Color(0.7, 0.7, 1), starfall = Color(0.8, 0.6, 1), vsmoke = Color(0.6, 0.65, 0.62), vbomb = Color(1, 0.6, 0.2)}
@@ -89,6 +92,8 @@ func comecar(partida: Partida, com_nevoa := false, lembranca := {}) -> void:
 	if sim:
 		sim.encerrar()
 	sim = partida
+	if sim.jogadores[JOGADOR].cor == Vector3.ZERO: # testes e partidas salvas antes de a cor ir com elas
+		colorir(sim, sim.jogadores.slice(0, sim.lados).map(func(j: Jogador) -> String: return j.povo))
 	nevoa.recomecar(com_nevoa, lembranca.get("nevoa", {}))
 	nevoa.acompanhar(sim, 0.0)
 	sim.nasceu.connect(_nasceu)
@@ -142,7 +147,7 @@ func comecar(partida: Partida, com_nevoa := false, lembranca := {}) -> void:
 func guardar_lembranca() -> Dictionary:
 	var vistas := {}
 	for f: Figura in figuras.values():
-		if f.u.f.predio and f.u.dono != JOGADOR:
+		if f.u.f.predio and inimigo(f.u):
 			vistas[f.u.id] = {modelo = f.modelo, obra = f.obra_vista}
 	return {nevoa = nevoa.guardar(), construcoes = vistas}
 
@@ -152,12 +157,41 @@ func _exit_tree() -> void:
 		sim.encerrar()
 
 
-## Cor do time: a do povo ou, se o rival é do mesmo povo do jogador, outra para ele.
 func cor(dono: int) -> Vector3:
-	if dono == Simulacao.NEUTRO:
-		return MapaVisual.COR_NEUTRA
-	var povo := sim.jogadores[dono].povo
-	return COR_REPETIDA[povo] if dono == RIVAL and povo == sim.jogadores[JOGADOR].povo else COR_DO_POVO[povo]
+	return MapaVisual.COR_NEUTRA if dono == Simulacao.NEUTRO else sim.jogadores[dono].cor
+
+
+## Uma cor para cada lado: a do povo para o primeiro de cada um e, para os outros, as que sobram. O povo por
+## sortear fica com uma das que sobram, para a cor da sala ser a mesma da partida.
+static func cores_dos_povos(povos: Array) -> Array[Vector3]:
+	var l: Array[Vector3] = []
+	var a_mais := CORES_A_MAIS.slice(1 if "o" in povos else 0)
+	for p: String in COR_DO_POVO:
+		if p not in povos:
+			a_mais.append(COR_DO_POVO[p])
+	for i in povos.size():
+		l.append(COR_DO_POVO[povos[i]] if COR_DO_POVO.has(povos[i]) and povos.find(povos[i]) == i else a_mais.pop_front())
+	return l
+
+
+static func colorir(s: Partida, povos: Array) -> void:
+	var l := cores_dos_povos(povos)
+	for i in l.size():
+		s.jogadores[i].cor = l[i]
+
+
+## É do time do jogador, ou é o próprio?
+func aliado(u: Unidade) -> bool:
+	return u.time == sim.jogadores[JOGADOR].time
+
+
+## Quem o jogador pode atacar, contando as criaturas neutras.
+func inimigo(u: Unidade) -> bool:
+	return not aliado(u)
+
+
+func _cor_do_circulo(u: Unidade) -> Color:
+	return DO_JOGADOR if u.dono == JOGADOR else COR_DO_NEUTRO if u.dono == Simulacao.NEUTRO else DE_ALIADO if aliado(u) else DE_INIMIGO
 
 
 func contar(dono: int) -> int:
@@ -203,7 +237,7 @@ func _process(dt: float) -> void:
 		if not nevoa.ve_ponto(q.x, q.z):
 			continue
 		var p := no_solo(q.x, q.z)
-		efeitos.marca(p + Vector3(0, 0.15, 0), q.raio * 1.1, Efeitos.SELECAO, COR_DA_ZONA[q.habilidade] if q.dono == JOGADOR else Color(1, 0.25, 0.12))
+		efeitos.marca(p + Vector3(0, 0.15, 0), q.raio * 1.1, Efeitos.SELECAO, COR_DA_ZONA[q.habilidade] if sim.jogadores[q.dono].time == sim.jogadores[JOGADOR].time else Color(1, 0.25, 0.12))
 		match q.habilidade:
 			"alch": efeitos.chamas(p, q.raio, dt)
 			"starfall": efeitos.estrela_cadente(p, clampf((q.resta - _sobra) / q.intervalo, 0.0, 1.0))
@@ -238,7 +272,7 @@ func _desenhar(f: Figura, dt: float, parte: float) -> void:
 	if u.f.heroi:
 		f.tamanho = lerpf(f.tamanho, TAMANHO_DO_HEROI * (1.0 + u.soma("cresce")), minf(1.0, dt * 4.0))
 		f.no.scale = Vector3.ONE * f.tamanho
-		efeitos.marca(chao + Vector3(0, 0.08, 0), u.f.raio * 1.7, Efeitos.CLARAO, Color(1, 0.85, 0.4) if u.dono == JOGADOR else Color(1, 0.35, 0.2), Efeitos.NO_CHAO, 0.6)
+		efeitos.marca(chao + Vector3(0, 0.08, 0), u.f.raio * 1.7, Efeitos.CLARAO, Color(1, 0.85, 0.4) if u.dono == JOGADOR else DE_ALIADO if aliado(u) else Color(1, 0.35, 0.2), Efeitos.NO_CHAO, 0.6)
 	var golpe := minf(1.0, u.golpe + parte * Simulacao.DT / u.duracao_golpe) if u.golpe > 0.0 else 0.0
 	f.no.set_instance_shader_parameter("movimento", Vector4(f.fase, f.andando, golpe, fmod(u.id * 1.7, 6.0)))
 	f.no.set_instance_shader_parameter("estado", Vector3(u.f.estilo, clampf(u.clarao, 0.0, 1.0), 0.0))
@@ -256,7 +290,7 @@ func _desenhar(f: Figura, dt: float, parte: float) -> void:
 			efeitos.marca(chao + Vector3(0, 0.12, 0), 0.8, Efeitos.CLARAO, Color(1, 0.3, 0.12), Efeitos.NO_CHAO, 1.0)
 	var escolhida := u.id in selecao
 	if escolhida or sobre == u.id:
-		var c := Color(0.35, 1, 0.4) if u.dono == JOGADOR else COR_DO_NEUTRO if u.dono == Simulacao.NEUTRO else Color(1, 0.3, 0.22)
+		var c := _cor_do_circulo(u)
 		c.a = 1.0 if escolhida else 0.55
 		efeitos.marca(chao + Vector3(0, 0.1, 0), u.f.raio * 1.35 + 0.12, Efeitos.SELECAO, c)
 	if escolhida or sobre == u.id or todas_as_barras or u.vida < u.vida_max - 1.0 or u.f.heroi:
@@ -326,7 +360,7 @@ func _desenhar_construcao(f: Figura, dt: float) -> void:
 func _marcar_construcao(b: Construcao, p: Vector3) -> void:
 	var escolhida := b.id in selecao
 	if escolhida or sobre == b.id:
-		efeitos.marca(p + Vector3(0, 0.2, 0), b.f.raio * 1.38, Efeitos.SELECAO, Color(Color(0.35, 1, 0.4) if b.dono == JOGADOR else Color(1, 0.3, 0.22), 1.0 if escolhida else 0.55))
+		efeitos.marca(p + Vector3(0, 0.2, 0), b.f.raio * 1.38, Efeitos.SELECAO, Color(_cor_do_circulo(b), 1.0 if escolhida else 0.55))
 
 
 func _barra_de_vida(u: Unidade, p: Vector3, largo: float) -> float:
@@ -336,6 +370,8 @@ func _barra_de_vida(u: Unidade, p: Vector3, largo: float) -> float:
 		c = Color(0.25, 0.9, 0.25) if k > 0.6 else Color(0.95, 0.8, 0.15) if k > 0.3 else Color(1, 0.25, 0.15)
 	elif u.dono == Simulacao.NEUTRO:
 		c = Color(0.95, 0.7, 0.25)
+	elif aliado(u):
+		c = Color(0.25, 0.65, 0.95)
 	var alto := 0.072 * maxf(1.0, camera.dist / 24.0)
 	efeitos.barra(p, largo, alto, k, c)
 	return alto
@@ -577,7 +613,7 @@ func _usou_item(h: Heroi, tipo: String) -> void:
 	else:
 		efeitos.onda(p, Item.RAIO_DA_CURA, Color(0.5, 1, 0.5))
 		for e in sim.perto(h.x, h.z, Item.RAIO_DA_CURA):
-			if e.dono == h.dono and not e.f.predio:
+			if e.time == h.time and not e.f.predio:
 				efeitos.cura(no_solo(e.x, e.z))
 
 
@@ -647,7 +683,7 @@ func _usou(u: Heroi, habilidade: String, de: Vector2, x: float, z: float, alvo: 
 		"cry":
 			efeitos.onda(p, 8.0, Color(1, 0.8, 0.35))
 			for e in sim.perto(u.x, u.z, 8.0):
-				if e.dono == u.dono and not e.f.predio:
+				if e.time == u.time and not e.f.predio:
 					efeitos.cura(no_solo(e.x, e.z))
 		"stomp":
 			efeitos.tremor(p, 4.5)

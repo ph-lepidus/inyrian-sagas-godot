@@ -4,6 +4,8 @@ class_name Jogador
 const LIMITE_MAXIMO := 100
 
 var povo := "h"
+var time := 0 ## Quem é do mesmo time não se fere, divide a visão e vence junto.
+var cor := Vector3.ZERO ## Só para a tela.
 var ouro := 500.0
 var madeira := 180.0
 var suprimento := 0 ## Ocupado pelas tropas, contando as que estão em treino.
