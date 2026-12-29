@@ -41,20 +41,20 @@ class Nivel:
 ## Fácil, Normal e Difícil.
 static var NIVEIS: Array[Nivel] = [
 	Nivel.new([0.55, 60, 1.7, 8, [250.0, 50.0], 660.0, 210.0, [700.0, 950.0, 1300.0, 1700.0], 9, 1, 1e9, 1, 0.6, false, 90.0]),
-	Nivel.new([0.7, 36, 1.3, 10, [350.0, 65.0], 510.0, 150.0, [900.0, 1300.0, 1800.0, 2400.0], 5, 2, 960.0, 2, 0.3, true, 40.0]),
+	Nivel.new([1.0, 36, 1.3, 10, [400.0, 85.0], 510.0, 150.0, [900.0, 1300.0, 1800.0, 2400.0], 5, 2, 960.0, 2, 0.3, true, 40.0]),
 	Nivel.new([1.3, 14, 1.0, 10, [1e9, 0.0], 250.0, 25.0, [1250.0, 2500.0, 3900.0, 5200.0], 2, 4, 380.0, 3, 0.1, true, 8.0]),
 ]
 
 ## O jeito de cada povo.
 class Jeito:
 	var mistura: Dictionary ## Proporção de cada tropa no exército.
-	var teto: float ## Multiplica o poder máximo das tropas no Fácil e no Normal.
+	var teto: Array ## Multiplica o poder máximo das tropas em cada dificuldade.
 	var paciencia: float ## Multiplica o exército que junta antes de marchar.
-	var renda: float ## Compensação no Fácil e no Normal.
+	var renda: float ## Compensação no Fácil.
 	var nucleo: float ## Com muitos tipos de tropa, insiste nos da linha de frente.
 	var poupa: bool ## Guarda ouro para os heróis antes de treinar mais tropas.
 
-	func _init(m: Dictionary, t: float, p: float, r := 1.0, n := 0.0, h := false) -> void:
+	func _init(m: Dictionary, t: Array, p: float, r := 1.0, n := 0.0, h := false) -> void:
 		mistura = m
 		teto = t
 		paciencia = p
@@ -63,10 +63,10 @@ class Jeito:
 		poupa = h
 
 static var JEITOS := {
-	h = Jeito.new({h_druz = 4.0, h_archer = 3.5, h_vityaz = 2.0, h_porok = 0.7, h_volkhv = 1.8, h_vedun = 1.5, w_axe = 2.0, w_gun = 2.0, l_scout = 1.5, l_witch = 1.2}, 1.12, 1.0),
-	a = Jeito.new({a_archer = 4.0, a_blade = 3.0, a_mage = 2.5, a_priest = 1.0, a_elk = 1.2, a_serpe = 2.0, g_raider = 2.5, g_bomber = 1.0, n_necro = 1.4, n_knight = 2.0}, 1.0, 1.35),
-	o = Jeito.new({o_grunt = 4.5, o_berserk = 2.5, o_boar = 1.4, o_cata = 0.7, o_warlock = 2.2, o_shaman = 1.0, t_spear = 3.5, t_healer = 1.2, y_hill = 1.0, y_war = 1.8}, 0.88, 1.0),
-	v = Jeito.new({v_pike = 5.0, v_strel = 4.5, v_strad = 0.8, v_carab = 1.1, v_gren = 1.8, v_cannon = 0.8, v_organ = 1.1, v_duel = 1.2, v_guard = 1.8, v_alch = 1.8, v_surg = 1.5}, 1.4, 1.15, 1.08, 0.5, true),
+	h = Jeito.new({h_druz = 4.0, h_archer = 3.5, h_vityaz = 2.0, h_porok = 0.7, h_volkhv = 1.8, h_vedun = 1.5, w_axe = 2.0, w_gun = 2.0, l_scout = 1.5, l_witch = 1.2}, [1.12, 1.1, 1.0], 1.0),
+	a = Jeito.new({a_archer = 4.0, a_blade = 3.0, a_mage = 2.5, a_priest = 1.0, a_elk = 1.2, a_serpe = 2.0, g_raider = 2.5, g_bomber = 1.0, n_necro = 1.4, n_knight = 2.0}, [1.0, 0.77, 1.0], 1.35),
+	o = Jeito.new({o_grunt = 4.5, o_berserk = 2.5, o_boar = 1.4, o_cata = 0.7, o_warlock = 2.2, o_shaman = 1.0, t_spear = 3.5, t_healer = 1.2, y_hill = 1.0, y_war = 1.8}, [0.88, 1.25, 1.0], 1.0),
+	v = Jeito.new({v_pike = 5.0, v_strel = 4.5, v_strad = 0.8, v_carab = 1.1, v_gren = 1.8, v_cannon = 0.8, v_organ = 1.1, v_duel = 1.2, v_guard = 1.8, v_alch = 1.8, v_surg = 1.5}, [1.4, 1.7, 1.0], 1.15, 1.08, 0.5, true),
 }
 const PODER_INVOCADA := 90.0
 const PASSOS_DO_HEROI := 8 ## Entre uma decisão dos heróis e outra, em qualquer dificuldade.
@@ -93,6 +93,7 @@ var s: Partida
 var dono: int
 var nivel: Nivel
 var jeito: Jeito
+var _teto: float ## O do jeito, na dificuldade desta IA.
 var estado := "reunir" ## Ou "cacar", ou "atacar".
 var onda := 0
 var _j: Jogador
@@ -116,7 +117,8 @@ func _init(partida: Partida, qual: int, dificuldade: int) -> void:
 	nivel = NIVEIS[dificuldade]
 	_j = s.jogadores[dono]
 	jeito = JEITOS[_j.povo]
-	_j.renda = nivel.renda * (jeito.renda if dificuldade < 2 else 1.0)
+	_teto = jeito.teto[dificuldade]
+	_j.renda = nivel.renda * (jeito.renda if dificuldade == 0 else 1.0) # no Normal, a mesma do jogador
 	_casa = _j.casa
 
 
@@ -450,7 +452,7 @@ func _recrutar(r: Retrato) -> void:
 		return
 	# Espaço até o teto de poder, que não vale para heróis, contando as tropas em treino.
 	var tropas: Array[Unidade] = r.tropas.filter(func(u: Unidade) -> bool: return not u.f.heroi)
-	var espaco: float = (nivel.teto[0] + nivel.teto[1] * s.tempo / 60.0) * jeito.teto - poder(tropas)
+	var espaco: float = (nivel.teto[0] + nivel.teto[1] * s.tempo / 60.0) * _teto - poder(tropas)
 	for b in r.predios:
 		for p in b.producao:
 			if p.k == "tropa" and jeito.mistura.has(p.o_que):

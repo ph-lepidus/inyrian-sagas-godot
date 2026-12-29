@@ -15,15 +15,15 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 9. **Sons e música:** os efeitos e as quatro músicas do jogo web (aprovada)
 10. **Partida salva:** sair e continuar depois de onde parou (aprovada)
 11. **Configurações e teclas:** trocar os atalhos e ajustar a qualidade gráfica (aprovada)
-12. **Dois inimigos:** todos contra todos entre três facções (esta etapa)
+12. **Dois inimigos:** todos contra todos entre três facções (aprovada)
+13. **Rebalanceamento da IA:** o Normal um pouco mais forte (esta etapa)
 
-## O que há na etapa 12
+## O que há na etapa 13
 
-- A lista **Inimigo** do menu ganhou os pares das outras facções. Se você troca para uma das duas que ia enfrentar, a que você deixou entra no lugar dela.
-- Os dois inimigos também lutam entre si. Cada um começa em uma das três bases do mapa.
-- Quem perde a última construção sai da partida, com as tropas que restavam, e um aviso diz quem foi. Você vence quando os dois caem, e perde se cair primeiro.
-- O resultado e as partidas salvas mostram as três facções. As partidas salvas nas versões anteriores continuam abrindo.
-- Uma IA sem ouro por perto nem para outra fortaleza ataca com o que tem. Antes, ela podia parar, e a partida não acabava.
+- No Normal, a IA colhe ouro e madeira no mesmo ritmo do jogador. Antes, rendia 70%.
+- Com mais ouro, ela também pode juntar um exército um pouco maior.
+- O limite de tropas de cada facção no Normal foi refeito, para que nenhuma domine.
+- Fácil e Difícil não mudaram, nem as tropas e os heróis.
 
 ## Controles
 
@@ -84,4 +84,4 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 - `modelos/`, `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
 - `sons/`: gravados do jogo web por `node ferramentas/exportar_sons.js`. `scripts/sons.gd` os toca.
 - `textos/textos.csv`: todos os textos, nos três idiomas.
-- `testes/`: comparação dos mapas, das lutas, da economia, da névoa e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), partidas salvas e lidas no meio (`comparar_gravacao.gd`), controles simulados, fotos da cena e vitórias por povo em partidas da IA (`equilibrio.gd`). O modo de usar está no começo de cada arquivo.
+- `testes/`: comparação dos mapas, das lutas, da economia, da névoa e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), partidas salvas e lidas no meio (`comparar_gravacao.gd`), controles simulados, fotos da cena vitórias por povo em partidas da IA (`equilibrio.gd`) e o quanto cada dificuldade cobra de um jogador simulado (`acessivel.gd`). O modo de usar está no começo de cada arquivo.

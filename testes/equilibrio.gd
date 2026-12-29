@@ -2,8 +2,9 @@ extends SceneTree
 ## Vitórias da IA contra a IA entre os quatro povos. Cada semente é jogada duas vezes por par, com
 ## os lados trocados, porque as bases do mapa não são iguais. Também joga trios, três vezes cada, uma
 ## com cada povo em primeiro.
-## Uso: godot --headless --path . -s testes/equilibrio.gd -- dificuldade [semente inicial] [quantas] [povos]
+## Uso: godot --headless --path . -s testes/equilibrio.gd -- dificuldade [semente inicial] [quantas] [povos] [tetos]
 ##      dificuldade: 0 fácil, 1 normal, 2 difícil
+##      tetos: troca o teto das facções nessa dificuldade para experimentar, como "a=0.9,v=1.5"
 ##      povos: só esse par ou trio, como "ha" ou "hao"; sem isto, os seis pares
 
 const PARES := ["ha", "ho", "hv", "ao", "av", "ov"]
@@ -14,6 +15,8 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var dificuldade := int(a[0])
 	var inicio := int(a[1]) if a.size() > 1 else 1
+	for t in a[4].split(",") if a.size() > 4 else PackedStringArray():
+		IA.JEITOS[t[0]].teto[dificuldade] = float(t.substr(2))
 	var vitorias := {h = 0, a = 0, o = 0, v = 0}
 	var empates := 0
 	for semente in range(inicio, inicio + (int(a[2]) if a.size() > 2 else 1)):
