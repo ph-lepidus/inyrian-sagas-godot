@@ -112,5 +112,302 @@
  },
  "wood": {
   "escala": 1.0
+ },
+ "a_worker": {
+  "escala": 0.96
+ },
+ "a_archer": {
+  "escala": 0.98
+ },
+ "a_blade": {
+  "escala": 1.0
+ },
+ "a_mage": {
+  "escala": 0.98
+ },
+ "a_priest": {
+  "escala": 0.98
+ },
+ "a_elk": {
+  "escala": 1.0
+ },
+ "g_raider": {
+  "escala": 0.98
+ },
+ "g_bomber": {
+  "escala": 0.98
+ },
+ "n_necro": {
+  "escala": 1.0
+ },
+ "n_skel": {
+  "escala": 0.94
+ },
+ "n_knight": {
+  "escala": 1.0
+ },
+ "H_naevys": {
+  "escala": 1.18
+ },
+ "H_ildrath": {
+  "escala": 1.18
+ },
+ "a_serpe": {
+  "escala": 1.0
+ },
+ "b_a_hall": {
+  "escala": 1.0
+ },
+ "b_a_hall2": {
+  "escala": 1.0
+ },
+ "b_a_hall3": {
+  "escala": 1.0
+ },
+ "b_a_house": {
+  "escala": 1.0
+ },
+ "b_a_barr": {
+  "escala": 1.0
+ },
+ "b_a_magic": {
+  "escala": 1.0
+ },
+ "b_a_forge": {
+  "escala": 1.0
+ },
+ "b_a_altar": {
+  "escala": 1.0
+ },
+ "b_a_tower": {
+  "escala": 1.0
+ },
+ "b_a_ally1": {
+  "escala": 1.0
+ },
+ "b_a_ally2": {
+  "escala": 1.0
+ },
+ "o_worker": {
+  "escala": 0.96
+ },
+ "o_grunt": {
+  "escala": 1.02
+ },
+ "o_berserk": {
+  "escala": 1.04
+ },
+ "o_boar": {
+  "escala": 1.0
+ },
+ "o_warlock": {
+  "escala": 1.02
+ },
+ "o_shaman": {
+  "escala": 1.0
+ },
+ "o_cata": {
+  "escala": 1.0
+ },
+ "d_imp": {
+  "escala": 1.02
+ },
+ "d_fiend": {
+  "escala": 1.14
+ },
+ "d_lord": {
+  "escala": 1.6
+ },
+ "d_hound": {
+  "escala": 1.0
+ },
+ "t_spear": {
+  "escala": 1.05
+ },
+ "t_healer": {
+  "escala": 1.08
+ },
+ "y_hill": {
+  "escala": 1.25
+ },
+ "y_war": {
+  "escala": 1.55
+ },
+ "H_grukh": {
+  "escala": 1.24
+ },
+ "H_zharka": {
+  "escala": 1.18
+ },
+ "b_o_hall": {
+  "escala": 1.0
+ },
+ "b_o_hall2": {
+  "escala": 1.0
+ },
+ "b_o_hall3": {
+  "escala": 1.0
+ },
+ "b_o_house": {
+  "escala": 1.0
+ },
+ "b_o_barr": {
+  "escala": 1.0
+ },
+ "b_o_magic": {
+  "escala": 1.0
+ },
+ "b_o_forge": {
+  "escala": 1.0
+ },
+ "b_o_altar": {
+  "escala": 1.0
+ },
+ "b_o_tower": {
+  "escala": 1.0
+ },
+ "b_o_ally1": {
+  "escala": 1.0
+ },
+ "b_o_ally2": {
+  "escala": 1.0
+ },
+ "v_worker": {
+  "escala": 0.96
+ },
+ "v_pike": {
+  "escala": 1.0
+ },
+ "v_strel": {
+  "escala": 0.98
+ },
+ "v_gren": {
+  "escala": 1.0
+ },
+ "v_duel": {
+  "escala": 1.0
+ },
+ "v_guard": {
+  "escala": 1.14
+ },
+ "v_alch": {
+  "escala": 0.98
+ },
+ "v_surg": {
+  "escala": 0.98
+ },
+ "v_strad": {
+  "escala": 1.0
+ },
+ "v_carab": {
+  "escala": 1.0
+ },
+ "v_cannon": {
+  "escala": 1.0
+ },
+ "v_organ": {
+  "escala": 1.0
+ },
+ "v_falc": {
+  "escala": 1.0
+ },
+ "H_ludmila": {
+  "escala": 1.04
+ },
+ "H_dmitar": {
+  "escala": 1.2
+ },
+ "b_v_hall": {
+  "escala": 1.0
+ },
+ "b_v_hall2": {
+  "escala": 1.0
+ },
+ "b_v_hall3": {
+  "escala": 1.0
+ },
+ "b_v_house": {
+  "escala": 1.0
+ },
+ "b_v_barr": {
+  "escala": 1.0
+ },
+ "b_v_magic": {
+  "escala": 1.0
+ },
+ "b_v_forge": {
+  "escala": 1.0
+ },
+ "b_v_altar": {
+  "escala": 1.0
+ },
+ "b_v_tower": {
+  "escala": 1.0
+ },
+ "b_v_ally1": {
+  "escala": 1.0
+ },
+ "b_v_ally2": {
+  "escala": 1.0
+ },
+ "c_wolf": {
+  "escala": 1.0
+ },
+ "c_bandit": {
+  "escala": 1.0
+ },
+ "c_band2": {
+  "escala": 1.0
+ },
+ "c_spider": {
+  "escala": 1.0
+ },
+ "c_golem": {
+  "escala": 1.0
+ },
+ "c_wyrm": {
+  "escala": 1.0
+ },
+ "item": {
+  "escala": 1.0
+ },
+ "p_arrow": {
+  "escala": 1.0
+ },
+ "p_spear": {
+  "escala": 1.0
+ },
+ "p_rock": {
+  "escala": 1.0
+ },
+ "p_bomb": {
+  "escala": 1.0
+ },
+ "p_ball": {
+  "escala": 1.0
+ },
+ "pr0": {
+  "escala": 1.0
+ },
+ "pr0b": {
+  "escala": 1.0
+ },
+ "pr1": {
+  "escala": 1.0
+ },
+ "pr1b": {
+  "escala": 1.0
+ },
+ "pr2": {
+  "escala": 1.0
+ },
+ "pr2b": {
+  "escala": 1.0
+ },
+ "pr3": {
+  "escala": 1.0
+ },
+ "pr3b": {
+  "escala": 1.0
  }
 }

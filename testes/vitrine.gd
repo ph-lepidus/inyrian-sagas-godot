@@ -20,7 +20,7 @@ func _rodar() -> void:
 	root.size = Vector2i(16, 16)
 	var folha: Image
 	for l in nomes.size():
-		var predio := nomes[l].begins_with("b_") or not FileAccess.file_exists("res://modelos/%s.ossos" % nomes[l])
+		var predio := nomes[l].begins_with("b_") or nomes[l] == "item" or not FileAccess.file_exists("res://modelos/%s.ossos" % nomes[l])
 		var poses := POSES.slice(0, 2) + [[0.6, 0.0, 0.0, 0.0], [-0.8, 0.0, 0.0, 0.0]] if predio else POSES
 		if not folha:
 			folha = Image.create(lado * poses.size(), lado * nomes.size(), false, Image.FORMAT_RGBA8)
