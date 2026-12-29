@@ -152,11 +152,13 @@ func pancada(p: Vector3) -> void:
 	particula(p, ESTRELA, 0.35, 0.16, Color(1, 0.9, 0.7), {fim = 0.7, giro = _r(3.0)})
 
 
-func morte(p: Vector3) -> void:
+func morte(p: Vector3, grande := false) -> void:
+	Sons.no_mapa("roar" if grande else "die", p.x, p.z, 0.6)
 	faiscas(p, 6, Color(0.7, 0.2, 0.12), 2.4, 0.13, 0.5)
 
 
 func cura(p: Vector3) -> void:
+	Sons.no_mapa("heal", p.x, p.z, 0.5)
 	var c := Color(0.6, 1, 0.5)
 	for i in 9:
 		particula(p + Vector3(_r(0.5), randf() * 0.6, _r(0.5)), ESTRELA, 0.13, 0.9, c, {vel = Vector3(0, 1.2 + randf(), 0)})
@@ -165,6 +167,7 @@ func cura(p: Vector3) -> void:
 
 ## Onda que se abre no chão e joga cacos para cima: gelo, ou o que a cor disser.
 func onda(p: Vector3, r: float, c: Color) -> void:
+	Sons.no_mapa("ice", p.x, p.z)
 	p.y += 0.15
 	particula(p, ONDA, r * 0.2, 0.55, c, {fim = r * 1.08, orienta = NO_CHAO})
 	particula(p, CLARAO, r * 0.4, 0.7, c, {fim = r, orienta = NO_CHAO, alfa = 0.8})
@@ -176,6 +179,7 @@ func onda(p: Vector3, r: float, c: Color) -> void:
 
 
 func hipnose(p: Vector3) -> void:
+	Sons.no_mapa("magic", p.x, p.z)
 	for i in 14:
 		particula(p + Vector3(_r(0.6), 1 + _r(0.6), _r(0.6)), BRILHO, 0.22, 1.2, COR_MAGIA.wisp, {vel = Vector3(0, 0.5, 0)})
 
@@ -184,6 +188,7 @@ func hipnose(p: Vector3) -> void:
 func raio(de: Vector3, ate: Vector3, c: Color) -> void:
 	if nevoa and not nevoa.ve_ponto(ate.x, ate.z):
 		return
+	Sons.no_mapa("bolt", ate.x, ate.z, 0.6)
 	var antes := de
 	for i in range(1, 7):
 		var q := de.lerp(ate, i / 6.0)
@@ -195,6 +200,7 @@ func raio(de: Vector3, ate: Vector3, c: Color) -> void:
 
 
 func explosao(p: Vector3, r: float) -> void:
+	Sons.no_mapa("boom", p.x, p.z, 0.5 + r * 0.15)
 	var c := Color(1, 0.55, 0.15)
 	for i in 16 + int(r * 10):
 		var a := randf() * TAU
@@ -208,6 +214,7 @@ func explosao(p: Vector3, r: float) -> void:
 
 ## Chamas em roda por onde um demônio chega.
 func portal(p: Vector3, r := 1.0) -> void:
+	Sons.no_mapa("summon", p.x, p.z)
 	particula(p + Vector3(0, 0.12, 0), SELECAO, r * 1.4, 1.2, Color(1, 0.4, 0.1), {fim = r * 1.5, orienta = NO_CHAO})
 	for i in int(26 * r):
 		var a := randf() * TAU
@@ -222,6 +229,7 @@ func sumiu(p: Vector3) -> void:
 
 
 func frenesi(p: Vector3) -> void:
+	Sons.no_mapa("magic", p.x, p.z, 0.6)
 	for i in 12:
 		var a := i / 12.0 * TAU
 		particula(p + Vector3(cos(a) * 0.7, 0.1, sin(a) * 0.7), BRILHO, 0.18, 0.8, Color(1, 0.3, 0.15), {vel = Vector3(0, 1.8, 0)})
@@ -253,17 +261,21 @@ func impacto(p: Vector3, projetil: String) -> void:
 	if projetil in ["bomb", "ball"]:
 		explosao(p, 1.5)
 	elif projetil == "rock":
+		Sons.no_mapa("thud", p.x, p.z)
 		fumaca(p - Vector3(0, 0.6, 0), 7, Color(0.5, 0.43, 0.35), 0.9)
 		faiscas(p, 10, Color(0.8, 0.6, 0.4), 4.0, 0.12)
 	elif COR_MAGIA.has(projetil):
 		faiscas(p, 7, COR_MAGIA[projetil], 3.0, 0.2, 0.4)
 		particula(p, BRILHO, 0.4, 0.3, COR_MAGIA[projetil], {fim = 1.0})
 	else:
+		Sons.no_mapa("hit", p.x, p.z, 0.4)
 		faiscas(p, 3, Color(0.9, 0.7, 0.5), 2.0, 0.09, 0.3)
 
 
 ## Construção que cai ou mina que se esgota.
 func desabou(p: Vector3, r: float) -> void:
+	Sons.no_mapa("crumble", p.x, p.z)
+	Sons.no_mapa("boom", p.x, p.z, 0.5 + r * 0.12)
 	for i in 26:
 		fumaca(p + Vector3(_r(r), 0.2 + randf(), _r(r)), 1, Color(0.42, 0.37, 0.32), 1.3, 1.0, 2.4)
 	faiscas(p + Vector3(0, 1, 0), 24, Color(1, 0.55, 0.15), 5.0, 0.2, 0.8)
@@ -292,7 +304,8 @@ func coluna(p: Vector3, alto: float, c: Color) -> void:
 	particula(p, FEIXE, 0.8, 0.9, c, {vel = Vector3(0, alto, 0), fim = 0.1, orienta = ESTICADA})
 
 
-func nivel(p: Vector3) -> void:
+func nivel(p: Vector3, subiu := false) -> void:
+	Sons.no_mapa("level" if subiu else "done", p.x, p.z, 1.0 if subiu else 0.6)
 	var c := Color(1, 0.85, 0.4)
 	coluna(p, 9.0, c)
 	for i in 24:
@@ -301,6 +314,7 @@ func nivel(p: Vector3) -> void:
 
 
 func tremor(p: Vector3, r: float) -> void:
+	Sons.no_mapa("quake", p.x, p.z)
 	for k in 3:
 		particula(p + Vector3(0, 0.15, 0), ONDA, r * 0.2, 0.5 + k * 0.15, Color(1, 0.7, 0.35), {fim = r * (0.7 + k * 0.2), orienta = NO_CHAO})
 	for i in 26:
@@ -313,6 +327,7 @@ func tremor(p: Vector3, r: float) -> void:
 
 ## Vida que corre de um para o outro.
 func dreno(de: Vector3, ate: Vector3) -> void:
+	Sons.no_mapa("dark", de.x, de.z, 0.5)
 	var c := Color(1, 0.15, 0.2)
 	_raios.append([de, ate, c, agora + DURACAO_DO_RAIO])
 	for i in 16:
@@ -321,6 +336,7 @@ func dreno(de: Vector3, ate: Vector3) -> void:
 
 
 func eclipse(p: Vector3, r: float) -> void:
+	Sons.no_mapa("dark", p.x, p.z)
 	particula(p + Vector3(0, 0.2, 0), ONDA, 2.0, 1.2, Color(0.7, 0.6, 1), {fim = r * 1.05, orienta = NO_CHAO})
 	particula(p + Vector3(0, 0.2, 0), SELECAO, r * 0.8, 3.0, Color(0.6, 0.5, 1), {fim = r, orienta = NO_CHAO, alfa = 0.7})
 	for i in 50:

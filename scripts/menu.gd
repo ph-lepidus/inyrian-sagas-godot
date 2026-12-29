@@ -24,11 +24,14 @@ func _ready() -> void:
 	%Paisagem.item_selected.connect(_mudar_paisagem)
 	Preferencias.listar_velocidades(%Velocidade)
 	Preferencias.listar_idiomas(%Idioma)
+	Preferencias.regular_volume(%VolumeEfeitos, "volume_efeitos")
+	Preferencias.regular_volume(%VolumeMusica, "volume_musica")
 	%Teste.toggled.connect(func(v: bool) -> void: Preferencias.mudar("teste", v))
 	%Comecar.pressed.connect(comecou.emit)
 	%ComoJogar.pressed.connect(pediu_ajuda.emit)
 	%TelaCheia.pressed.connect(pediu_tela_cheia.emit)
 	%Sair.pressed.connect(func() -> void: get_tree().quit())
+	Sons.nos_botoes(self)
 	visibility_changed.connect(_mostrar_escolhas)
 	_mostrar_escolhas()
 
@@ -49,6 +52,8 @@ func _mostrar_escolhas() -> void:
 	%Paisagem.select(Preferencias.ler("paisagem"))
 	%Velocidade.select(Preferencias.ler("velocidade"))
 	%Idioma.select(Preferencias.IDIOMAS.keys().find(StringName(Preferencias.ler("idioma"))))
+	%VolumeEfeitos.set_value_no_signal(Preferencias.ler("volume_efeitos"))
+	%VolumeMusica.set_value_no_signal(Preferencias.ler("volume_musica"))
 	%Teste.set_pressed_no_signal(Preferencias.ler("teste"))
 	%SobreDificuldade.text = DIFICULDADES[Preferencias.ler("dificuldade")] + "_D"
 

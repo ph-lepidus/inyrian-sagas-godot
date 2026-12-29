@@ -16,6 +16,7 @@ signal lancou(u: Unidade, alvo: Unidade, habilidade: String)
 signal saltou(de: Unidade, para: Unidade, habilidade: String) ## Um raio que passa de um alvo a outro.
 signal invocou(u: Unidade, quem: Unidade, cadaver: int) ## cadaver é o id do morto usado, ou 0.
 signal usou(u: Heroi, habilidade: String, de: Vector2, x: float, z: float, alvo: Unidade) ## "de" é onde o herói estava.
+signal abriu_zona(q: Zona)
 signal explodiu(q: Zona, x: float, z: float)
 signal subiu_de_nivel(h: Heroi)
 signal saqueou(u: Unidade, vitima: Unidade, ouro: int) ## Ouro de quem saqueia ou por uma criatura neutra.
@@ -1140,6 +1141,7 @@ func por_zona(habilidade: String, u: Unidade, x: float, z: float, raio: float, d
 	q.intervalo = intervalo
 	q.proximo = intervalo
 	zonas.append(q)
+	abriu_zona.emit(q)
 
 
 # ---- ordens ----

@@ -28,6 +28,8 @@ func comecar(tropas: Tropas) -> void:
 func _avisou(dono: int, chave: String, dados: Dictionary, bom: bool) -> void:
 	if dono == Tropas.JOGADOR:
 		mostrar(tr(chave).format({n = tr(dados.get("n", "")), altar = tr(dados.get("altar", "")), item = tr(dados.get("item", "")), nivel = dados.get("nivel", 0)}), BOM if bom else RUIM)
+		if not bom:
+			Sons.tocar("err")
 
 
 func mostrar(texto: String, cor: Color) -> void:
@@ -63,5 +65,6 @@ func _sob_ataque(t: Unidade) -> void:
 	if na_tela and not t.f.predio and not t.f.trabalhador:
 		return
 	_ultimo_alerta = _tropas.sim.tempo
+	Sons.tocar("alert")
 	minimapa.alertar(Vector2(t.x, t.z))
 	mostrar(tr("BASE_ATACADA" if t.f.predio else "TRABALHADORES_ATACADOS" if t.f.trabalhador else "TROPAS_ATACADAS"), Color(1, 0.45, 0.3))

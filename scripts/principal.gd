@@ -12,6 +12,7 @@ extends Node3D
 @onready var carregando: Control = %Carregando
 @onready var menu: Menu = %Menu
 @onready var janela: Janela = %Janela
+@onready var sons: Sons = $Sons
 
 var semente := 1
 var jogando := false ## Falso no menu, onde a IA joga sozinha ao fundo.
@@ -115,6 +116,7 @@ func _exit_tree() -> void:
 func _montar(partida: Partida) -> void:
 	_dados = partida.mapa
 	_vestir()
+	sons.campo_mudo = not jogando
 	tropas.comecar(partida, jogando and (%Nevoa.button_pressed or not Preferencias.ler("teste")))
 	ceu.fundo_preto = tropas.nevoa.ativa
 	if jogando:
@@ -128,6 +130,7 @@ func _montar(partida: Partida) -> void:
 	tropas.sim.usou.connect(func(_u: Heroi, k: String, _de: Vector2, _x: float, _z: float, _t: Unidade) -> void:
 		if k == "eclipse":
 			ceu.eclipse())
+	sons.musica(Preferencias.ler("povo"))
 	menu.visible = not jogando
 	get_tree().call_group("jogo", "set_visible", jogando)
 	%PainelTeste.visible = jogando and Preferencias.ler("teste")
@@ -139,7 +142,8 @@ func _montar(partida: Partida) -> void:
 	_retomar()
 	carregando.hide()
 	if jogando:
-		comando.selecionar([cenario.fortaleza.id])
+		Sons.tocar("horn")
+		comando.selecionar([cenario.fortaleza.id], true)
 		avisos.mostrar(tr("DICA_INICIAL"), Avisos.BOM)
 
 

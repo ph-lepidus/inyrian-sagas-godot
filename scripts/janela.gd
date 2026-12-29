@@ -14,12 +14,17 @@ var _ao_voltar := Callable() ## O que Esc faz, ou vazio se não há para onde vo
 func _ready() -> void:
 	Preferencias.listar_velocidades(%Velocidade)
 	Preferencias.listar_idiomas(%Idioma)
+	Preferencias.regular_volume(%VolumeEfeitos, "volume_efeitos")
+	Preferencias.regular_volume(%VolumeMusica, "volume_musica")
+	Sons.nos_botoes(self)
 
 
 func pausa() -> void:
 	_abrir("PAUSA", "", fechar)
 	%Velocidade.select(Preferencias.ler("velocidade"))
 	%Idioma.select(Preferencias.IDIOMAS.keys().find(StringName(Preferencias.ler("idioma"))))
+	%VolumeEfeitos.set_value_no_signal(Preferencias.ler("volume_efeitos"))
+	%VolumeMusica.set_value_no_signal(Preferencias.ler("volume_musica"))
 	%Opcoes.show()
 	_botao("CONTINUAR", fechar)
 	_botao("COMO_JOGAR", ajuda.bind(pausa))
@@ -41,6 +46,8 @@ func ajuda(volta := fechar) -> void:
 ## Resultado e números dos dois lados.
 func fim(s: Partida) -> void:
 	var venceu := s.vencedor == Tropas.JOGADOR
+	Sons.tocar("level" if venceu else "dark")
+	Sons.tocar("horn")
 	_abrir("VITORIA" if venceu else "DERROTA", "VITORIA_D" if venceu else "DERROTA_D", Callable())
 	%Tabela.columns = 7
 	for c in ["", "TREINADAS", "ABATES", "PERDAS", "ARRASADAS", "OURO", "MADEIRA"]:
@@ -114,5 +121,6 @@ func _botao(texto: String, acao: Callable) -> void:
 	b.custom_minimum_size = Vector2(300, 44)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(Sons.tocar.bind("click"))
 	b.pressed.connect(acao)
 	%Botoes.add_child(b)

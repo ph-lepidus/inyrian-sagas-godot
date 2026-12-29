@@ -2,7 +2,7 @@ extends SceneTree
 ## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
 ## economia, construções, altar e heróis, cartão de ordens, idiomas, vitória e derrota.
 ## Uso: godot --path . -s testes/controles.gd [-- povos [partes [mapa]]]   ("povos" são duas letras, a do jogador e a do rival;
-## "partes" escolhe entre pausa, nevoa, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
+## "partes" escolhe entre pausa, sons, nevoa, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
 
 const Lugares := preload("lugares.gd")
 
@@ -138,7 +138,7 @@ func _rodar() -> void:
 	await process_frame
 	_ok("espaço volta à base", c.alvo.distance_to(j.cenario.base + Vector2(0, 3)) < 0.1)
 
-	for parte: Callable in [_pausa, _nevoa, _economia, _herois, _criaturas, _tropas, _textos]:
+	for parte: Callable in [_pausa, _sons, _nevoa, _economia, _herois, _criaturas, _tropas, _textos]:
 		if a.size() < 2 or parte.get_method().trim_prefix("_") in a[1].split(","):
 			if parte in [_criaturas, _tropas]: # mexem com quem está longe
 				await _sem_nevoa(j)
@@ -189,10 +189,12 @@ func _menu(j: Node) -> void:
 	_ok("abre no menu, sem o painel da partida", m.visible and not j.get_node("%PainelTropas").visible and not j.camera.ativa)
 	_ok("a IA joga atrás do menu", s.jogadores.slice(0, 2).all(func(l: Jogador) -> bool: return l.ia != null and l.treinadas > 0))
 	var t := s.tempo
+	j.sons._ultimo.clear()
 	await _espera(0.5)
-	_ok("a demonstração anda", s.tempo > t)
+	_ok("a demonstração anda, calada", s.tempo > t and j.sons._ultimo.is_empty())
 	await _clicar(MOUSE_BUTTON_LEFT, _centro(m.get_node("%ComoJogar")))
 	_ok("como jogar abre", j.janela.visible)
+	_ok("som nos botões do menu", _tocou(j, ["click"]))
 	await _toque(KEY_ESCAPE)
 	_ok("Esc volta ao menu", not j.janela.visible and m.visible)
 	for i in 4:
@@ -217,6 +219,7 @@ func _menu(j: Node) -> void:
 		j.gerar(int(a[2]), true)
 		await _pronto(j)
 	print("       mapa %d" % j.semente)
+	_ok("trompa no começo", _tocou(j, ["horn"]))
 	_ok("a partida começa", j.camera.ativa and not m.visible and j.get_node("%PainelTropas").visible and j.get_node("%PainelTeste").visible)
 	_ok("a partida anterior foi solta", j.tropas.sim != s and j.tropas.sim.jogadores[0].povo == povo and j.tropas.sim.jogadores[1].povo == rival and j.tropas.sim.em_disputa)
 	_ok("a IA só joga do outro lado", j.tropas.sim.jogadores[Tropas.JOGADOR].ia == null and j.tropas.sim.jogadores[Tropas.RIVAL].ia != null)
@@ -710,6 +713,115 @@ func _nevoa(j: Node) -> void:
 	b.button_pressed = true
 	await _espera(0.1)
 	_ok("e a névoa volta", n.ativa and not n.ve(ela))
+
+
+## Verdade se todos estes sons tocaram desde a última pergunta.
+func _tocou(j: Node, quais: Array) -> bool:
+	var l: Dictionary = j.sons._ultimo
+	var certo := quais.all(func(q: String) -> bool: return l.has(q))
+	if not certo:
+		print("       tocaram: ", l.keys())
+	l.clear()
+	return certo
+
+
+func _sons(j: Node) -> void:
+	var c: Comando = j.comando
+	var t: Tropas = j.tropas
+	var s := t.sim
+	var sons: Sons = j.sons
+	var faltam := []
+	var nome := RegEx.create_from_string("Sons\\.(?:tocar|no_mapa)\\((.*)")
+	var entre_aspas := RegEx.create_from_string("\"([a-z]+)\"")
+	var usados := Tropas.SOM_DO_TIRO.values() + Tropas.SOM_DA_ZONA.values()
+	for f in ["tropas", "efeitos", "comando", "painel", "avisos", "janela", "cartao", "menu", "principal", "preferencias"]:
+		for a in nome.search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % f)):
+			for q in entre_aspas.search_all(a.get_string(1)):
+				usados.append(q.get_string(1))
+	for q: String in usados + Sons.VARIAM + Sons.INTERVALO.keys():
+		if not ResourceLoader.exists("res://sons/%s.wav" % q):
+			faltam.append(q)
+	_ok("todo som pedido tem arquivo %s" % [faltam], usados.size() > 40 and faltam.is_empty())
+	await _espera(0.6)
+	var faixa := sons._musica.stream as AudioStreamSynchronized
+	_ok("toca a música do povo", sons._povo == povo and sons._musica.playing and faixa.get_sync_stream(0).resource_path.ends_with("musica_%s.ogg" % povo))
+	_ok("sem luta, só os Nogoons têm tambor", (faixa.get_sync_stream_volume(1) > -60.0) == (povo == "o") and faixa.get_sync_stream_volume(2) <= -60.0)
+
+	# Interface
+	_tocou(j, [])
+	var casa := s.construcoes(Tropas.JOGADOR, "hall")[0]
+	var tr: Unidade = s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and u.f.trabalhador)[0]
+	c.selecionar([tr.id])
+	_ok("som de selecionar", _tocou(j, ["sel"]))
+	c.ordem_automatica(Vector2(casa.x, casa.z + 6.0), null, false)
+	_ok("som de ordem", _tocou(j, ["ord"]))
+	await _toque(KEY_S)
+	_ok("som de botão, também pela tecla", _tocou(j, ["click"]))
+	s.avisou.emit(Tropas.JOGADOR, "LUGAR_RUIM", {}, false)
+	_ok("som de aviso ruim", _tocou(j, ["err"]))
+
+	# Mapa: perto se ouve, longe e sob a névoa, não.
+	j.ir_para_base()
+	await _espera(0.1)
+	_tocou(j, [])
+	t.efeitos.explosao(t.no_solo(casa.x, casa.z), 2.0)
+	_ok("explosão na base se ouve", _tocou(j, ["boom"]))
+	var ela := s.construcoes(Tropas.RIVAL, "hall")[0]
+	await _espera(0.1)
+	j.camera.pular(Vector2(ela.x, ela.z))
+	await _espera(0.1)
+	_tocou(j, [])
+	t.efeitos.explosao(t.no_solo(ela.x, ela.z), 2.0)
+	_ok("sob a névoa, não", not sons._ultimo.has("boom"))
+	t.efeitos.explosao(t.no_solo(casa.x, casa.z), 2.0)
+	_ok("longe da câmera, também não", not sons._ultimo.has("boom"))
+	j.ir_para_base()
+
+	# Uma luta de verdade chama os tambores.
+	var tropa: String = Ficha.de(_b("barr")).treina[0]
+	var delas: String = Ficha.de("b_%s_barr" % rival).treina[0]
+	var todas := []
+	for i in 10:
+		for lado in 2:
+			var p := s.caminhos.livre_perto(casa.x - 5.0 + i, casa.z + 6.0 + lado * 1.5)
+			todas.append(s.criar(delas if lado else tropa, lado, p[0], p[1]))
+			todas[-1].vida_max = 5000.0
+			todas[-1].vida = 5000.0
+	_tocou(j, [])
+	await _espera(4.0)
+	_ok("a luta faz barulho", sons._ultimo.has("clash") or sons._ultimo.has("thud") or sons._ultimo.has("arrow") or sons._ultimo.has("gun"))
+	_ok("os tambores entram na luta", sons._calor > 0.5 and faixa.get_sync_stream_volume(1) > -10.0 and faixa.get_sync_stream_volume(2) > -10.0)
+	_tocou(j, [])
+	for u: Unidade in todas:
+		if s.pegar(u.id):
+			s.matar(u)
+	_ok("som de morte", sons._ultimo.has("die") or sons._ultimo.has("roar"))
+
+	# Volumes, na pausa
+	j.pausar()
+	await process_frame
+	_tocou(j, [])
+	var v: HSlider = j.janela.get_node("%VolumeEfeitos")
+	var r := v.get_global_rect()
+	await _clicar(MOUSE_BUTTON_LEFT, r.position + r.size * Vector2(0.25, 0.5))
+	var canal := AudioServer.get_bus_index("Efeitos")
+	_ok("volume dos efeitos muda e dá a medida", absf(Preferencias.ler("volume_efeitos") - 0.25) < 0.06 and is_equal_approx(AudioServer.get_bus_volume_linear(canal), Preferencias.ler("volume_efeitos")) and _tocou(j, ["done"]))
+	v.value = 0.0
+	_tocou(j, [])
+	Sons.tocar("click")
+	_ok("no zero, nada toca", sons._ultimo.is_empty())
+	v.value = 0.6
+	var m: HSlider = j.janela.get_node("%VolumeMusica")
+	m.value = 0.0
+	await process_frame
+	_ok("música no zero para", sons._musica.stream_paused)
+	m.value = 0.45
+	await process_frame
+	var arquivo := ConfigFile.new()
+	arquivo.load(Preferencias.arquivo)
+	_ok("e volta, e os volumes ficam guardados", not sons._musica.stream_paused and is_equal_approx(arquivo.get_value("jogo", "volume_musica"), 0.45) and is_equal_approx(arquivo.get_value("jogo", "volume_efeitos"), 0.6))
+	await _na_janela(j, "CONTINUAR")
+	c.selecionar([])
 
 
 ## Acampamentos e itens, com o herói que restou em campo e cliques de verdade.
