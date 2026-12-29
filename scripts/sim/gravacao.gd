@@ -8,7 +8,8 @@ class_name Gravacao
 ## Cada arquivo tem uma marca, um cabeçalho, que o menu lê para dizer que partida é, e o corpo comprimido.
 
 const MARCA := 0x534E5949 ## "IYNS"
-const VERSAO := 1 ## Muda quando uma partida antiga deixa de servir para as regras novas.
+const VERSAO := 2 ## Muda quando um jogo antigo não saberia ler a partida.
+const MAIS_ANTIGA := 1 ## A partir desta, _atualizar sabe trazer para a versão de agora.
 const LUGARES := 5
 const LETRAS_DO_NOME := 28
 ## Campos que não se copiam: a ficha sai do tipo, e os da IA apontam para outras partes da partida.
@@ -100,7 +101,7 @@ static func _ler_resumo(a: FileAccess) -> Dictionary:
 	if a.get_length() < 16 or a.get_32() != MARCA:
 		return {}
 	var r: Variant = a.get_var()
-	return r if r is Dictionary and r.get("versao") == VERSAO else {}
+	return r if r is Dictionary and r.get("versao") is int and r.versao >= MAIS_ANTIGA and r.versao <= VERSAO else {}
 
 
 ## O corpo da partida guardada, ou vazio se o arquivo falta ou está estragado.
@@ -123,7 +124,7 @@ static func guardar(s: Partida, semente: int) -> Dictionary:
 	var m := s.mapa
 	return {
 		semente = semente, arvores = m.arvores, bloqueio = m.bloqueio, caminhos = s.caminhos.guardar(),
-		tempo = s.tempo, passo_n = s.passo_n, prox_id = s._prox_id, sorteio = s.sorteio.a, em_disputa = s.em_disputa, vencedor = s.vencedor,
+		tempo = s.tempo, passo_n = s.passo_n, prox_id = s._prox_id, sorteio = s.sorteio.a, lados = s.lados, em_disputa = s.em_disputa, vencedor = s.vencedor,
 		unidades = s.unidades.values().map(_objeto), minas = s.minas.values().map(_objeto),
 		jogadores = s.jogadores.map(_objeto), ias = s.jogadores.map(func(j: Jogador) -> Dictionary: return _da_ia(s, j.ia)),
 		acampamentos = s.acampamentos.map(_objeto), itens = s.itens.map(_objeto), projeteis = s.projeteis.map(_objeto),
@@ -133,6 +134,7 @@ static func guardar(s: Partida, semente: int) -> Dictionary:
 
 ## Refaz a partida. Não toca na cena, para poder rodar em outra thread.
 static func refazer(d: Dictionary) -> Partida:
+	_atualizar(d)
 	var m := GeradorMapa.gerar(d.semente)
 	m.arvores = d.arvores
 	m.bloqueio = d.bloqueio
@@ -142,6 +144,7 @@ static func refazer(d: Dictionary) -> Partida:
 	s.passo_n = d.passo_n
 	s._prox_id = d.prox_id
 	s.sorteio.a = d.sorteio
+	s.lados = d.lados
 	s.em_disputa = d.em_disputa
 	s.vencedor = d.vencedor
 	for i in d.jogadores.size():
@@ -168,6 +171,19 @@ static func refazer(d: Dictionary) -> Partida:
 			s.jogadores[i].ia._caca = s.acampamentos[q.caca] if q.caca >= 0 else null
 	s._arrumar_grade()
 	return s
+
+
+## Na versão 1 só havia dois lados, e as criaturas neutras eram o de número 2.
+static func _atualizar(d: Dictionary) -> void:
+	if d.has("lados"):
+		return
+	d.lados = 2
+	d.jogadores.insert(2, _objeto(Jogador.new()))
+	d.ias.insert(2, {})
+	for l: Array in [d.unidades, d.projeteis, d.zonas]:
+		for q: Dictionary in l:
+			if q.dono == 2:
+				q.dono = Simulacao.NEUTRO
 
 
 static func _da_ia(s: Partida, ia: IA) -> Dictionary:

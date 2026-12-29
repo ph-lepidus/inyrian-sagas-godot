@@ -14,17 +14,16 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 8. **Névoa de guerra:** só aparece o que as suas tropas e construções veem (aprovada)
 9. **Sons e música:** os efeitos e as quatro músicas do jogo web (aprovada)
 10. **Partida salva:** sair e continuar depois de onde parou (aprovada)
-11. **Configurações e teclas:** trocar os atalhos e ajustar a qualidade gráfica (esta etapa)
+11. **Configurações e teclas:** trocar os atalhos e ajustar a qualidade gráfica (aprovada)
+12. **Dois inimigos:** todos contra todos entre três facções (esta etapa)
 
-## O que há na etapa 11
+## O que há na etapa 12
 
-- **Configurações** abre pelo menu e pela pausa.
-- Toda tecla de atalho pode ser trocada. Clique nela e aperte a nova; se ela já tiver uso, as duas ações trocam de tecla. As trocadas ficam em dourado, e um botão devolve as padrão.
-- Esc, F10 e F11 são fixas, e Shift sempre enfileira ordens.
-- Dá para escolher qual tecla guarda um grupo: Alt, Shift, Ctrl ou qualquer uma das três.
-- Os botões, a ajuda e os avisos mostram a tecla em uso, com o nome que ela tem no seu teclado.
-- A **qualidade gráfica** tem três níveis: alta, como antes; média, com sombras e contornos mais simples; e baixa, sem sombras.
-- P também pausa.
+- A lista **Inimigo** do menu ganhou os pares das outras facções. Se você troca para uma das duas que ia enfrentar, a que você deixou entra no lugar dela.
+- Os dois inimigos também lutam entre si. Cada um começa em uma das três bases do mapa.
+- Quem perde a última construção sai da partida, com as tropas que restavam, e um aviso diz quem foi. Você vence quando os dois caem, e perde se cair primeiro.
+- O resultado e as partidas salvas mostram as três facções. As partidas salvas nas versões anteriores continuam abrindo.
+- Uma IA sem ouro por perto nem para outra fortaleza ataca com o que tem. Antes, ela podia parar, e a partida não acabava.
 
 ## Controles
 

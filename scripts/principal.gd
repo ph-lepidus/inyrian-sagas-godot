@@ -103,7 +103,7 @@ func salvar(ja := false, lugar := 0, nome := "") -> void:
 	var s := tropas.sim
 	if not jogando or carregando.visible or not s or not s.em_disputa:
 		return
-	Gravacao.escrever({povos = [s.jogadores[0].povo, s.jogadores[1].povo], tempo = s.tempo, nome = nome}, {
+	Gravacao.escrever({povos = s.jogadores.slice(0, s.lados).map(func(j: Jogador) -> String: return j.povo), tempo = s.tempo, nome = nome}, {
 		partida = Gravacao.guardar(s, semente), lembranca = tropas.guardar_lembranca(), nevoa = tropas.nevoa.ativa, paisagem = _paisagem,
 		grupos = comando.grupos, selecao = tropas.selecao, centro = camera.centro, dist = camera.alvo_dist}, ja, lugar)
 

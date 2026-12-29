@@ -1,7 +1,7 @@
 extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma] [povos]
-## "povos" são duas letras, a do jogador e a do rival: h, a, o ou v.
+## "povos" são duas letras, a do jogador e a do rival, ou três, com dois inimigos: h, a, o ou v.
 ## Vistas: menu, continuar (o menu com uma partida salva), salvas e salvas_menu (os lugares para salvar), retomada (a base rival lembrada, depois de salvar e ler), inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, config, config_trocada, alta, media, baixa, ajuda, vitoria,
 ## derrota, altar, heroi, aprender, mira, fera0 a fera4 (um acampamento de cada tipo), caca, itens, longe, bolsa,
 ## nevoa (o começo), nevoa_rival (tropas à beira da base rival, que já foi vista), nevoa_noite, e uma por habilidade: usa_ e o nome dela.
@@ -37,7 +37,7 @@ func _rodar() -> void:
 	var povos := a[5] if a.size() > 5 else "hh"
 	povo = povos[0]
 	Preferencias.mudar("povo", povo)
-	Preferencias.mudar("rival", povos[1])
+	Preferencias.mudar("rival", povos.substr(1))
 	await _pronto()
 	root.warp_mouse(Vector2(800, 400)) # longe da borda, que move a câmera
 	for q in quais:
@@ -259,10 +259,16 @@ func _vista(v: String) -> void:
 		"ajuda":
 			jogo.pausar()
 			jogo.janela.ajuda(jogo.janela.pausa)
+		"eliminado": # o segundo inimigo cai e o primeiro continua
+			_andar(400.0)
+			for b in s.construcoes(2):
+				s.matar(b)
+			_andar(1.0)
 		"vitoria", "derrota":
 			_andar(400.0)
-			for b in s.construcoes(Tropas.RIVAL if v == "vitoria" else Tropas.JOGADOR):
-				s.matar(b)
+			for i in range(1, s.lados) if v == "vitoria" else [Tropas.JOGADOR]:
+				for b in s.construcoes(i):
+					s.matar(b)
 			_andar(2.0)
 	await create_timer(1.6).timeout
 

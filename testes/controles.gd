@@ -1,7 +1,7 @@
 extends SceneTree
 ## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
 ## economia, construções, altar e heróis, cartão de ordens, idiomas, vitória e derrota.
-## Uso: godot --path . -s testes/controles.gd [-- povos [partes [mapa]]]   ("povos" são duas letras, a do jogador e a do rival;
+## Uso: godot --path . -s testes/controles.gd [-- povos [partes [mapa]]]   ("povos" são duas letras, a do jogador e a do rival, ou três, com dois inimigos;
 ## "partes" escolhe entre pausa, teclas, sons, nevoa, gravacao, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
 
 const Lugares := preload("lugares.gd")
@@ -9,6 +9,7 @@ const Lugares := preload("lugares.gd")
 var erros := 0
 var povo := "h"
 var rival := "h"
+var inimigos := "h" ## Um ou dois povos.
 
 
 func _init() -> void:
@@ -88,6 +89,7 @@ func _rodar() -> void:
 	if a:
 		povo = a[0][0]
 		rival = a[0][1]
+		inimigos = a[0].substr(1)
 	var j: Node = load("res://principal.tscn").instantiate()
 	root.add_child(j)
 	await _menu(j)
@@ -225,8 +227,8 @@ func _menu(j: Node) -> void:
 	print("       mapa %d" % j.semente)
 	_ok("trompa no começo", _tocou(j, ["horn"]))
 	_ok("a partida começa", j.camera.ativa and not m.visible and j.get_node("%PainelTropas").visible and j.get_node("%PainelTeste").visible)
-	_ok("a partida anterior foi solta", j.tropas.sim != s and j.tropas.sim.jogadores[0].povo == povo and j.tropas.sim.jogadores[1].povo == rival and j.tropas.sim.em_disputa)
-	_ok("a IA só joga do outro lado", j.tropas.sim.jogadores[Tropas.JOGADOR].ia == null and j.tropas.sim.jogadores[Tropas.RIVAL].ia != null)
+	_ok("a partida anterior foi solta", j.tropas.sim != s and _dos_povos(j.tropas.sim) and j.tropas.sim.em_disputa)
+	_ok("a IA joga por todos os inimigos, e só por eles", j.tropas.sim.jogadores.map(func(l: Jogador) -> bool: return l.ia != null) == [false, true, inimigos.length() == 2, false])
 	_ok("começa com a fortaleza escolhida", j.comando.selecionadas().size() == 1 and j.comando.selecionadas()[0].tipo == _b("hall"))
 
 
@@ -239,10 +241,18 @@ func _povos(j: Node) -> void:
 			and m.get_node("%Povos").get_children().filter(func(b: Button) -> bool: return b.button_pressed).size() == 1)
 	m.get_node("%Rival").select(0)
 	m.get_node("%Rival").item_selected.emit(0)
-	_ok("rival sorteado é sempre outro povo", range(40).all(func(_i: int) -> bool: return Preferencias.povos()[1] != povo))
-	var qual := Preferencias.POVOS.find(rival) + 1
+	_ok("rival sorteado é sempre outro povo", range(40).all(func(_i: int) -> bool: return Preferencias.povos().size() == 2 and Preferencias.povos()[1] != povo))
+	for dois in Preferencias.rivais().filter(func(p: String) -> bool: return p.length() == 2):
+		m.get_node("%Rival").item_selected.emit(Preferencias.rivais().find(dois))
+		var novo: String = dois[0]
+		m.get_node("%Povos").get_child(Preferencias.POVOS.find(novo)).pressed.emit()
+		var agora: String = Preferencias.ler("rival")
+		_ok("contra %s, passar para %s troca os dois de lado" % [dois, novo], agora.length() == 2 and povo in agora and dois[1] in agora and m.get_node("%Rival").selected == Preferencias.rivais().find(agora))
+		m.get_node("%Povos").get_child(Preferencias.POVOS.find(povo)).pressed.emit()
+		_ok("e voltar desfaz a troca", Preferencias.ler("rival") == dois)
+	var qual := Preferencias.rivais().find(inimigos)
 	m.get_node("%Rival").item_selected.emit(qual)
-	_ok("lista de rivais", m.get_node("%Rival").item_count == 5 and m.get_node("%Rival").selected == qual)
+	_ok("lista de rivais", m.get_node("%Rival").item_count == 8 and m.get_node("%Rival").selected == qual)
 	var antes: Partida = j.tropas.sim
 	var t := antes.tempo
 	while j._tarefa:
@@ -251,10 +261,19 @@ func _povos(j: Node) -> void:
 			t = -1.0 # a luta antiga continua enquanto a nova não chega
 	await process_frame
 	var s: Partida = j.tropas.sim
-	_ok("a luta do menu passa a ser dos povos escolhidos", s != antes and s.jogadores[0].povo == povo and s.jogadores[1].povo == rival and not j.carregando.visible)
+	_ok("a luta do menu passa a ser dos povos escolhidos", s != antes and _dos_povos(s) and not j.carregando.visible)
 	_ok("a troca não para o menu", t < 0.0 or DisplayServer.get_name() == "headless")
 	_ok("menu sem a linha de comandos do jogo", not j.get_node("%Ajuda").visible)
-	_ok("times de cores diferentes", (j.tropas.cor(0) - j.tropas.cor(1)).length() > 0.3)
+	for i in s.lados:
+		for k in i:
+			_ok("times %d e %d de cores diferentes" % [k, i], (j.tropas.cor(k) - j.tropas.cor(i)).length() > 0.3)
+
+
+## A partida tem os povos pedidos, na ordem, e uma base para cada um.
+func _dos_povos(s: Partida) -> bool:
+	var casas := range(s.lados).map(func(i: int) -> Vector2: return s.jogadores[i].casa)
+	return s.jogadores.slice(0, s.lados).map(func(l: Jogador) -> String: return l.povo) == Array((povo + inimigos).split("")) \
+		and range(s.lados).all(func(i: int) -> bool: return casas.count(casas[i]) == 1 and s.construcoes(i, "hall").size() > 0)
 
 
 func _pausa(j: Node) -> void:
@@ -448,11 +467,11 @@ func _derrota(j: Node) -> void:
 	for b in s.construcoes(Tropas.JOGADOR):
 		s.matar(b, s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.RIVAL)[0])
 	j.salvar(true)
-	_ok("a partida foi salva", Gravacao.resumo().get("povos") == [povo, rival])
+	_ok("a partida foi salva", Gravacao.resumo().get("povos") == Array((povo + inimigos).split("")))
 	_ok("aviso de construção destruída", j.avisos.get_child_count() == 2)
 	_passos(j, 2.0)
 	await process_frame
-	_ok("sem construções, o jogador perde", s.vencedor == Tropas.RIVAL and j.janela.visible and j.janela.get_node("%Titulo").text == "DERROTA")
+	_ok("sem construções, o jogador perde", s.vencedor == (Tropas.RIVAL if s.lados == 2 else -1) and not s.em_disputa and j.janela.visible and j.janela.get_node("%Titulo").text == "DERROTA")
 	_ok("quem perde não tem partida para continuar", Gravacao.resumo().is_empty())
 	_ok("quem perde não tem mais tropas", j.tropas.contar(Tropas.JOGADOR) == 0)
 	await _toque(KEY_ESCAPE)
@@ -994,7 +1013,7 @@ func _gravacao(j: Node) -> void:
 	await _pronto(j)
 	var m: Menu = j.menu
 	var b: Button = m.get_node("%Continuar")
-	_ok("o menu oferece a partida salva", b.visible and m.get_node("%Guardada").text.contains(j.tr("POVO_" + povo)) and m.get_node("%Guardada").text.contains(Janela.relogio(s.tempo)))
+	_ok("o menu oferece a partida salva", b.visible and Array((povo + inimigos).split("")).all(func(p: String) -> bool: return m.get_node("%Guardada").text.contains(j.tr("POVO_" + p))) and m.get_node("%Guardada").text.contains(Janela.relogio(s.tempo)))
 	m.get_node("%Paisagem").item_selected.emit((paisagem + 1) % 4) # a da partida salva não muda com a do menu
 	await _clicar(MOUSE_BUTTON_LEFT, _centro(b))
 	await _pronto(j)
@@ -1412,28 +1431,43 @@ func _tropas(j: Node) -> void:
 	var antes_da_luta := t.contar(Tropas.RIVAL)
 	j.get_node("%Ataque").pressed.emit()
 	_ok("ataque inimigo", t.contar(Tropas.RIVAL) == antes_da_luta + 9 and ele.ia.estado == "atacar")
+	_ok("de todos os inimigos", range(1, sim.lados).all(func(i: int) -> bool: return sim.jogadores[i].ia.estado == "atacar"))
 	for i in 3:
 		j.get_node("%Reforcos").pressed.emit()
-	var abates := eu.abates
+	var abates := _abates(sim)
 	await _batalha(j, 120.0, "depois do ataque")
-	_ok("o ataque chegou e houve luta (%d abates)" % (eu.abates - abates), eu.abates > abates)
-	for i in 12: # insiste até a base rival cair
+	_ok("o ataque chegou e houve luta (%d abates)" % (_abates(sim) - abates), _abates(sim) > abates)
+	var caiu := 0
+	var eliminados := []
+	sim.avisou.connect(func(dono: int, chave: String, dados: Dictionary, _bom: bool) -> void:
+		if dono == Tropas.JOGADOR and chave == "ELIMINADO":
+			eliminados.append(dados.n))
+	for i in 12 * inimigos.length(): # insiste até as bases rivais caírem
 		if sim.vencedor >= 0:
 			break
 		for k in 5:
 			j.get_node("%Reforcos").pressed.emit()
 		c.todo_o_exercito()
-		var alvo := sim.construcoes(Tropas.RIVAL)[0]
+		if caiu == 0 and not ele.vivo:
+			caiu = 1
+			_ok("um inimigo cai e a partida segue contra o outro", sim.em_disputa and not j.janela.visible and t.contar(Tropas.RIVAL) == 0 and sim.jogadores[2].vivo
+				and eliminados == ["POVO_%s_0" % inimigos[0]])
+		var alvo: Construcao = (sim.construcoes(Tropas.RIVAL) + sim.construcoes(2))[0]
 		sim.ordenar_grupo(c.minhas(), "avancar", alvo.x, alvo.z)
 		await _batalha(j, 60.0, "no contra-ataque")
 	await process_frame
-	_ok("a base rival cai e o jogador vence", sim.vencedor == Tropas.JOGADOR and sim.construcoes(Tropas.RIVAL).is_empty() and t.contar(Tropas.RIVAL) == 0)
-	_ok("janela de vitória com os números", j.janela.visible and j.janela.get_node("%Titulo").text == "VITORIA" and j.janela.get_node("%Tabela").get_child_count() == 22 and eu.destruidas > 0)
+	_ok("a base rival cai e o jogador vence", sim.vencedor == Tropas.JOGADOR and range(1, sim.lados).all(func(i: int) -> bool: return sim.construcoes(i).is_empty() and t.contar(i) == 0))
+	_ok("janela de vitória com os números", j.janela.visible and j.janela.get_node("%Titulo").text == "VITORIA" and j.janela.get_node("%Tabela").get_child_count() == 8 + 7 * sim.lados and eu.destruidas > 0)
 	_ok("mortos saem da seleção", c.selecionadas().size() == t.selecao.size())
 	await _na_janela(j, "CONTINUAR_OLHANDO")
 	_ok("dá para continuar olhando", not j.janela.visible and j.camera.ativa)
 	j.get_node("%Ataque").pressed.emit()
 	_ok("sem base, o rival não ataca", t.contar(Tropas.RIVAL) == 0)
+
+
+## Do jogador ou, com dois inimigos, de qualquer um: eles podem marchar um contra o outro.
+func _abates(s: Partida) -> int:
+	return s.jogadores[0].abates if s.lados == 2 else s.jogadores.reduce(func(n: int, l: Jogador) -> int: return n + l.abates, 0)
 
 
 func _batalha(j: Node, segundos: float, quando: String) -> void:

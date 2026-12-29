@@ -23,7 +23,7 @@ const PRESENTE := 500
 
 var fortaleza: Construcao ## A primeira do jogador, ou nula se ele já perdeu todas.
 var base: Vector2
-var base_rival: Vector2
+var base_rival: Vector2 ## Do primeiro inimigo.
 var _proximo_item := 0 ## Do botão de teste.
 
 
@@ -32,7 +32,8 @@ func comecar(dificuldade: int) -> void:
 	var s := tropas.sim
 	var mina := s.mina_perto(base.x, base.y)
 	fortaleza.reuniao = {x = mina.x, z = mina.z, id = mina.id}
-	s.por_ia(Tropas.RIVAL, dificuldade)
+	for i in range(1, s.lados):
+		s.por_ia(i, dificuldade)
 	s.em_disputa = true
 
 
@@ -47,18 +48,13 @@ func demonstrar() -> void:
 	tropas.efeitos.limpar()
 
 
-## Monta uma partida entre dois povos. A do menu já vem com alguns minutos jogados pela IA. Não toca
+## Monta uma partida entre dois ou três povos. A do menu já vem com alguns minutos jogados pela IA. Não toca
 ## na cena, para poder rodar em outra thread.
 static func preparar(dados: GeradorMapa.Mapa, povos: Array[String], para_jogar: bool) -> Partida:
 	var s := Partida.new(dados, dados.semente)
-	s.por_minas()
-	var bases := Partida.sortear_bases(dados.semente)
-	for lado in 2:
-		s.jogadores[lado].povo = povos[lado]
-		s.por_base(lado, bases[lado])
-	s.por_acampamentos()
+	s.povoar(povos, dados.semente)
 	if not para_jogar:
-		for lado in 2:
+		for lado in s.lados:
 			s.por_ia(lado, 2)
 		for i in PASSOS_DA_DEMONSTRACAO:
 			s.passo()
@@ -120,9 +116,10 @@ func dar_item() -> void:
 	_proximo_item = (_proximo_item + 1) % Item.todos().size()
 
 
-## Põe uma tropa na base rival e manda a IA atacar já, com tudo o que tiver.
+## Põe uma tropa na base de cada inimigo e manda a IA atacar já, com tudo o que tiver.
 func atacar() -> void:
-	var rival := tropas.sim.jogadores[Tropas.RIVAL]
-	if rival.vivo:
-		_por_tropas(ATAQUE[rival.povo], Tropas.RIVAL, _na_frente(base_rival, base), base_rival.direction_to(base))
-		rival.ia.atacar_ja()
+	for i in range(Tropas.RIVAL, tropas.sim.lados):
+		var rival := tropas.sim.jogadores[i]
+		if rival.vivo:
+			_por_tropas(ATAQUE[rival.povo], i, _na_frente(rival.casa, base), rival.casa.direction_to(base))
+			rival.ia.atacar_ja()

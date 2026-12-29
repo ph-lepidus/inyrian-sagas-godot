@@ -424,6 +424,13 @@ func _rica(r: Retrato) -> bool:
 	return ouro > 3500
 
 
+## Sem ouro por perto nem para outra fortaleza, o exército não cresce mais, e esperar só daria em empate.
+## O jogo web não tem esta regra; com três lados, uma em cada cinco partidas da IA parava assim.
+func _sem_saida(r: Retrato) -> bool:
+	return _j.ouro < Ficha.de(_tipo("hall")).ouro and not s.minas.values().any(func(m: Mina) -> bool:
+		return r.do_papel("hall").any(func(h: Construcao) -> bool: return s._dist(m.x, m.z, h.x, h.z) < 15.0))
+
+
 ## Mina mais próxima de casa que ninguém está usando.
 func _mina_livre() -> Mina:
 	var melhor: Mina = null
@@ -546,7 +553,7 @@ func _exercito(r: Retrato) -> void:
 		return
 	if estado == "reunir":
 		var juntos := us.filter(func(u: Unidade) -> bool: return s._dist(u.x, u.z, rx, rz) < 14.0).size() > us.size() * 0.7
-		if (forca > nivel.poder[mini(3, onda)] * jeito.paciencia or _j.suprimento > 88) and t > nivel.primeiro and t > _espera_ate and juntos:
+		if (forca > nivel.poder[mini(3, onda)] * jeito.paciencia or _j.suprimento > 88 or _sem_saida(r)) and t > nivel.primeiro and t > _espera_ate and juntos:
 			var b := _alvo_perto(_casa)
 			if b:
 				_marchar(us, b)

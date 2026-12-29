@@ -6,7 +6,7 @@ extends Node3D
 const JOGADOR := 0
 const RIVAL := 1
 const COR_DO_POVO := {h = Vector3(0.17, 0.4, 0.9), a = Vector3(0.61, 0.3, 1.0), o = Vector3(0.86, 0.2, 0.12), v = Vector3(0.04, 0.52, 0.36)}
-## Do rival, quando os dois lados são do mesmo povo.
+## Do rival, quando é do mesmo povo do jogador.
 const COR_REPETIDA := {h = Vector3(0.8, 0.09, 0.1), a = Vector3(0.8, 0.09, 0.1), o = Vector3(0.9, 0.6, 0.08), v = Vector3(0.8, 0.09, 0.1)}
 const COR_DA_MAGIA := {h = Color(0.6, 0.8, 1), a = Color(0.7, 0.6, 1), o = Color(1, 0.4, 0.15), v = Color(0.5, 1, 0.7)}
 const COM_MODELO := {arrow = "p_arrow", rock = "p_rock", spear = "p_spear", bomb = "p_bomb", ball = "p_ball"} ## Projéteis que são objetos.
@@ -151,7 +151,7 @@ func _exit_tree() -> void:
 		sim.encerrar()
 
 
-## Cor do time: a do povo ou, se os dois lados são do mesmo, outra para o rival.
+## Cor do time: a do povo ou, se o rival é do mesmo povo do jogador, outra para ele.
 func cor(dono: int) -> Vector3:
 	if dono == Simulacao.NEUTRO:
 		return MapaVisual.COR_NEUTRA

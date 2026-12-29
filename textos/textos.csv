@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 11: settings and keys,Protótipo · Etapa 11: configurações e teclas,Prototipo · Etapa 11: configuración y teclas
+ETAPA,Prototype · Stage 12: two enemies,Protótipo · Etapa 12: dois inimigos,Prototipo · Etapa 12: dos enemigos
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -34,7 +34,7 @@ b_mine,Gold Mine,Mina de Ouro,Mina de Oro
 REFORCOS,Reinforcements,Reforços,Refuerzos
 REFORCOS_DICA,Test button: brings 8 more troops to your base.,Botão de teste: traz mais 8 tropas para a sua base.,Botón de prueba: trae 8 tropas más a tu base.
 ATAQUE,Enemy attack,Ataque inimigo,Ataque enemigo
-ATAQUE_DICA,"Test button: 9 more rival troops, and their whole army marches at once.","Botão de teste: mais 9 tropas rivais, e todo o exército delas marcha na hora.","Botón de prueba: 9 tropas rivales más, y todo su ejército marcha al instante."
+ATAQUE_DICA,"Test button: 9 more troops for each enemy, and their whole army marches at once.","Botão de teste: mais 9 tropas para cada inimigo, e todo o exército deles marcha na hora.","Botón de prueba: 9 tropas más para cada enemigo, y todo su ejército marcha al instante."
 ATACAR,Attack,Atacar,Atacar
 ATACAR_DICA,Advance to a point and fight whatever appears on the way. Click an enemy to attack only that one.,Avança até um ponto e luta com o que aparecer no caminho. Clique em um inimigo para atacar só ele.,Avanza hasta un punto y lucha con lo que aparezca en el camino. Haz clic en un enemigo para atacar solo a ese.
 PARAR,Stop,Parar,Detener
@@ -371,6 +371,8 @@ SEU_POVO,Your people,Seu povo,Tu pueblo
 INIMIGO,Enemy,Inimigo,Enemigo
 SORTEAR,Random,Sortear,Al azar
 RIVAL,Rival {n},{n} rival,{n} rival
+DOIS_POVOS,{a} and {b},{a} e {b},{a} y {b}
+ELIMINADO,{n} has been eliminated!,Inimigo eliminado: {n}!,¡Rival eliminado: {n}!
 SOME_EM,Vanishes in {n} s,Some em {n} s,Desaparece en {n} s
 VOADORA,Flies,Voa,Vuela
 H_radomir,Radomir,Radomir,Radomir
