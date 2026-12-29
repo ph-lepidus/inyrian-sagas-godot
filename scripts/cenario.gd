@@ -26,13 +26,15 @@ var base_rival: Vector2 ## Do primeiro inimigo.
 var _proximo_item := 0 ## Do botão de teste.
 
 
-func comecar(dificuldade: int) -> void:
+## "dificuldades" é a de cada lado; -1 é quem joga com as mãos.
+func comecar(dificuldades: Array) -> void:
 	_achar_bases()
 	var s := tropas.sim
 	var mina := s.mina_perto(base.x, base.y)
 	fortaleza.reuniao = {x = mina.x, z = mina.z, id = mina.id}
-	for i in range(1, s.lados):
-		s.por_ia(i, dificuldade)
+	for i in s.lados:
+		if dificuldades[i] >= 0:
+			s.por_ia(i, dificuldades[i])
 	s.em_disputa = true
 
 
@@ -41,10 +43,10 @@ func retomar() -> void:
 	_achar_bases()
 
 
-## Monta uma partida entre dois ou três povos. Não toca na cena, para poder rodar em outra thread.
-static func preparar(dados: GeradorMapa.Mapa, povos: Array[String]) -> Partida:
+## Monta uma partida entre dois a nove lados. Não toca na cena, para poder rodar em outra thread.
+static func preparar(dados: GeradorMapa.Mapa, povos: Array[String], times: Array[int] = []) -> Partida:
 	var s := Partida.new(dados, dados.semente)
-	s.povoar(povos, dados.semente)
+	s.povoar(povos, dados.semente, times)
 	return s
 
 
@@ -53,7 +55,10 @@ func _achar_bases() -> void:
 	var minhas := s.construcoes(Tropas.JOGADOR, "hall")
 	fortaleza = minhas[0] if minhas else null
 	base = s.jogadores[Tropas.JOGADOR].casa
-	base_rival = s.jogadores[Tropas.RIVAL].casa
+	for i in s.lados:
+		if s.jogadores[i].time != s.jogadores[Tropas.JOGADOR].time:
+			base_rival = s.jogadores[i].casa
+			break
 
 
 func _na_frente(de: Vector2, para: Vector2) -> Vector2:
@@ -107,6 +112,6 @@ func dar_item() -> void:
 func atacar() -> void:
 	for i in range(Tropas.RIVAL, tropas.sim.lados):
 		var rival := tropas.sim.jogadores[i]
-		if rival.vivo:
+		if rival.vivo and rival.time != tropas.sim.jogadores[Tropas.JOGADOR].time:
 			_por_tropas(ATAQUE[rival.povo], i, _na_frente(rival.casa, base), rival.casa.direction_to(base))
 			rival.ia.atacar_ja()

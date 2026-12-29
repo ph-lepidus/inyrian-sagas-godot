@@ -311,6 +311,7 @@ PlacaVerde/base_type = &"Button"
 PlacaVerde/styles/normal = SubResource("s_placa_verde")
 PlacaVerde/styles/hover = SubResource("s_placa_verde_sobre")
 PlacaVerde/styles/pressed = SubResource("s_placa_verde_aperto")
+PlacaVerde/styles/disabled = SubResource("s_placa_fechada")
 PlacaVerde/styles/hover_pressed = SubResource("s_placa_verde_sobre")
 PlacaPequena/base_type = &"Button"
 PlacaPequena/styles/normal = SubResource("s_placa_p")

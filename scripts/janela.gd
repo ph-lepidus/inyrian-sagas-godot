@@ -306,7 +306,7 @@ func fim(s: Partida) -> void:
 		_celula(c, Color(0.95, 0.8, 0.45))
 	for i in s.lados:
 		var j := s.jogadores[i]
-		_celula(nome_do_lado(s, i), Color.WHITE)
+		_celula(nome_do_lado(s, i), Color.WHITE if i == Tropas.JOGADOR else Tropas.DE_ALIADO if j.time == s.jogadores[Tropas.JOGADOR].time else Color(1, 0.6, 0.52))
 		for n in [j.treinadas, j.abates, j.perdas, j.destruidas, j.ouro_colhido, j.madeira_colhida]:
 			_celula(str(int(n)), Color(0.88, 0.9, 0.94)).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var duracao := Label.new()
@@ -317,25 +317,18 @@ func fim(s: Partida) -> void:
 		_botao("CONTINUAR_OLHANDO", fechar)
 
 
-## Nome do reino de um lado. Se os dois são do mesmo povo, o rival é outro reino dele.
 func nome_do_lado(s: Partida, i: int) -> String:
-	var povo := s.jogadores[i].povo
-	if i == Tropas.JOGADOR:
-		return tr("VOCE").format({n = tr("POVO_%s_0" % povo)})
-	return tr("POVO_%s_%d" % [povo, 1 if povo == s.jogadores[Tropas.JOGADOR].povo else 0])
+	return tr("VOCE").format({n = s.reino(i)}) if i == Tropas.JOGADOR else s.reino(i)
 
 
-## "Varograd × Velachia · 12:34" ou "Varograd × Dorchaion + Velachia · 12:34"
+## "Varograd × Velachia · 12:34", "Varograd × Dorchaion + Velachia · 12:34" ou, com mais gente, "Varograd + 3 × 4 inimigos · 12:34"
 static func resumo_da_partida(r: Dictionary) -> String:
 	var t := TranslationServer.translate
-	return t.call("PARTIDA_GUARDADA").format({a = t.call("POVO_" + r.povos[0]), b = " + ".join(r.povos.slice(1).map(func(p: String) -> String: return t.call("POVO_" + p))), t = relogio(r.tempo)})
-
-
-## "Velachia" ou, com dois, "Dorchaion e Velachia".
-static func nome_dos_povos(povos: String) -> String:
-	var t := TranslationServer.translate
-	var a: String = t.call("POVO_" + povos[0])
-	return a if povos.length() == 1 else t.call("DOIS_POVOS").format({a = a, b = t.call("POVO_" + povos[1])})
+	var aliados: int = r.get("aliados", 0)
+	var inimigos: Array = r.povos.slice(1 + aliados)
+	return t.call("PARTIDA_GUARDADA").format({t = relogio(r.tempo),
+		a = t.call("POVO_" + r.povos[0]) + (" + %d" % aliados if aliados else ""),
+		b = " + ".join(inimigos.map(func(p: String) -> String: return t.call("POVO_" + p))) if inimigos.size() + aliados < 3 else t.call("N_INIMIGOS" if inimigos.size() > 1 else "UM_INIMIGO").format({n = inimigos.size()})})
 
 
 static func relogio(segundos: float) -> String:

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/menu.gd" id="1"]
 [ext_resource type="Theme" path="res://materiais/menu.tres" id="2"]
 [ext_resource type="PackedScene" path="res://palco.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://sala.tscn" id="sala"]
 [ext_resource type="Texture2D" path="res://texturas/menu/titulo.png" id="titulo"]
 [ext_resource type="Texture2D" path="res://texturas/menu/corrente.png" id="corrente"]
 [ext_resource type="Texture2D" path="res://texturas/menu/quadro.png" id="quadro"]
@@ -251,132 +252,6 @@ texture = ExtResource("titulo")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="PainelSkirmish" type="Control" parent="."]
-unique_name_in_owner = true
-visible = false
-offset_left = 470.0
-offset_top = 112.0
-offset_right = 1070.0
-offset_bottom = 806.0
-
-[node name="Moldura" type="NinePatchRect" parent="PainelSkirmish"]
-scale = Vector2(0.5, 0.5)
-offset_right = 1200.0
-offset_bottom = 1388.0
-texture = ExtResource("quadro")
-patch_margin_left = 92
-patch_margin_top = 92
-patch_margin_right = 92
-patch_margin_bottom = 92
-mouse_filter = 2
-
-[node name="Linhas" type="VBoxContainer" parent="PainelSkirmish"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 40.0
-offset_top = 26.0
-offset_right = -40.0
-offset_bottom = -26.0
-theme_override_constants/separation = 8
-
-[node name="Nome" type="Label" parent="PainelSkirmish/Linhas"]
-text = "SKIRMISH"
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 32
-theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
-theme_override_constants/outline_size = 10
-
-[node name="Povos" type="HBoxContainer" parent="PainelSkirmish/Linhas"]
-unique_name_in_owner = true
-theme_override_constants/separation = 8
-
-[node name="Povo" type="Label" parent="PainelSkirmish/Linhas"]
-unique_name_in_owner = true
-text = "POVO_h_0"
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
-
-[node name="SobrePovo" type="Label" parent="PainelSkirmish/Linhas"]
-unique_name_in_owner = true
-text = "POVO_h_D"
-custom_minimum_size = Vector2(0, 84)
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.86, 0.9, 1, 1)
-theme_override_constants/outline_size = 4
-
-[node name="Opcoes" type="GridContainer" parent="PainelSkirmish/Linhas"]
-theme_override_constants/h_separation = 18
-theme_override_constants/v_separation = 6
-columns = 2
-
-[node name="RotuloRival" type="Label" parent="PainelSkirmish/Linhas/Opcoes"]
-text = "INIMIGO"
-
-[node name="Rival" type="OptionButton" parent="PainelSkirmish/Linhas/Opcoes"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-focus_mode = 0
-custom_minimum_size = Vector2(0, 34)
-
-[node name="RotuloDificuldade" type="Label" parent="PainelSkirmish/Linhas/Opcoes"]
-text = "DIFICULDADE"
-
-[node name="Dificuldade" type="OptionButton" parent="PainelSkirmish/Linhas/Opcoes"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-focus_mode = 0
-custom_minimum_size = Vector2(0, 34)
-
-[node name="RotuloPaisagem" type="Label" parent="PainelSkirmish/Linhas/Opcoes"]
-text = "PAISAGEM"
-
-[node name="Paisagem" type="OptionButton" parent="PainelSkirmish/Linhas/Opcoes"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-focus_mode = 0
-custom_minimum_size = Vector2(0, 34)
-
-[node name="RotuloVelocidade" type="Label" parent="PainelSkirmish/Linhas/Opcoes"]
-text = "VELOCIDADE"
-
-[node name="Velocidade" type="OptionButton" parent="PainelSkirmish/Linhas/Opcoes"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-focus_mode = 0
-custom_minimum_size = Vector2(0, 34)
-
-[node name="SobreDificuldade" type="Label" parent="PainelSkirmish/Linhas"]
-unique_name_in_owner = true
-text = "NORMAL_D"
-custom_minimum_size = Vector2(0, 42)
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.86, 0.9, 1, 1)
-theme_override_constants/outline_size = 4
-
-[node name="Teste" type="CheckButton" parent="PainelSkirmish/Linhas"]
-unique_name_in_owner = true
-focus_mode = 0
-text = "MODO_DE_TESTE"
-tooltip_text = "MODO_DE_TESTE_DICA"
-
-[node name="Vao" type="Control" parent="PainelSkirmish/Linhas"]
-size_flags_vertical = 3
-mouse_filter = 2
-
-[node name="Comecar" type="Button" parent="PainelSkirmish/Linhas"]
-unique_name_in_owner = true
-size_flags_horizontal = 4
-custom_minimum_size = Vector2(390, 76)
-focus_mode = 0
-theme_type_variation = &"PlacaVerde"
-text = "COMECAR"
-theme_override_font_sizes/font_size = 28
-theme_override_constants/outline_size = 10
-
 [node name="PainelAjustes" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -507,6 +382,7 @@ text = "SAIR"
 theme_override_font_sizes/font_size = 15
 
 [node name="Etapa" type="Label" parent="."]
+unique_name_in_owner = true
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -517,3 +393,13 @@ offset_bottom = -30.0
 text = "ETAPA"
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.86, 0.9, 1, 1)
+
+[node name="Sala" parent="." instance=ExtResource("sala")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2

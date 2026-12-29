@@ -21,10 +21,10 @@ const FILA_MAXIMA := 6
 const DEVOLUCAO_DE_OBRA := 0.75
 const OURO_PARA_RENASCER := 150.0 ## Mais 50 por nível do herói.
 
-var lados := 2 ## Quantos jogam: um contra um ou todos contra todos entre três.
+var lados := 2 ## Quantos jogam, de dois a nove. O time de cada um está em Jogador.
 var minas := {} ## id -> Mina
-var em_disputa := false ## Quem ficar sem construções perde.
-var vencedor := -1 ## Fica assim se o jogador cai enquanto os dois inimigos ainda lutam.
+var em_disputa := false ## Quem ficar sem construções perde, e vence o último time de pé.
+var vencedor := -1 ## O primeiro lado do time que venceu. Fica assim se o jogador cai enquanto os outros ainda lutam.
 
 
 func passo() -> void:
@@ -48,21 +48,27 @@ func _conferir_fim() -> void:
 			if u.dono == i:
 				matar(u)
 	var vivos := range(lados).filter(func(i: int) -> bool: return jogadores[i].vivo)
-	if vivos.size() < 2 or not (jogadores[0].vivo or jogadores[0].ia): # sem o jogador, não há o que ver
+	var times := {}
+	for i: int in vivos:
+		times[jogadores[i].time] = true
+	if times.size() < 2 or not (jogadores[0].vivo or jogadores[0].ia): # sem o jogador, não há o que ver
 		em_disputa = false
-		vencedor = vivos[0] if vivos.size() == 1 else -1
+		vencedor = vivos[0] if times.size() == 1 else -1
 		terminou.emit(vencedor)
 		return
 	for i in cairam:
 		for outro: int in vivos:
-			avisou.emit(outro, "ELIMINADO", {n = "POVO_%s_0" % jogadores[i].povo}, true)
+			var aliado := jogadores[i].time == jogadores[outro].time
+			avisou.emit(outro, "ALIADO_ELIMINADO" if aliado else "ELIMINADO", {n = reino(i)}, not aliado)
 
 
-## Um lado por povo, cada um com sua base, e as minas e criaturas do mapa.
-func povoar(povos: Array[String], semente: int) -> void:
+## Um lado por povo, cada um com sua base, e as minas e criaturas do mapa. Sem times, é cada um por si.
+func povoar(povos: Array[String], semente: int, times: Array[int] = []) -> void:
 	lados = povos.size()
 	por_minas()
-	var bases := sortear_bases(semente)
+	for i in times.size():
+		jogadores[i].time = times[i]
+	var bases := sortear_bases(semente, mapa.bases.size(), times)
 	for i in lados:
 		jogadores[i].povo = povos[i]
 		por_base(i, bases[i])
@@ -80,15 +86,30 @@ func encerrar() -> void:
 		j.ia = null
 
 
-## Em qual das três bases do mapa cada lado começa.
-static func sortear_bases(semente: int) -> Array[int]:
-	var l: Array[int] = [0, 1, 2]
+## Em qual das bases do mapa cada lado começa. Com mais de três, quem é do mesmo time fica lado a lado.
+static func sortear_bases(semente: int, quantas := 3, times: Array[int] = []) -> Array[int]:
 	var r := GeradorMapa.Sorteio.new(semente + 5)
+	if quantas > 3:
+		return _bases_por_time(r, times)
+	var l: Array[int] = [0, 1, 2]
 	for i in [2, 1]:
 		var k := int(r.prox() * (i + 1))
 		var a := l[i]
 		l[i] = l[k]
 		l[k] = a
+	return l
+
+
+## Dá a volta no mapa a partir de uma base sorteada, um time depois do outro, em ordem sorteada.
+static func _bases_por_time(r: GeradorMapa.Sorteio, times: Array[int]) -> Array[int]:
+	var ordem := range(times.size())
+	var peso := ordem.map(func(_i: int) -> float: return r.prox())
+	ordem.sort_custom(func(a: int, b: int) -> bool: return times[a] < times[b] if times[a] != times[b] else peso[a] < peso[b])
+	var primeira := int(r.prox() * times.size())
+	var l: Array[int] = []
+	l.resize(times.size())
+	for i in ordem.size():
+		l[ordem[i]] = (primeira + i) % times.size()
 	return l
 
 
@@ -111,6 +132,7 @@ func criar_construcao(tipo: String, dono: int, x: float, z: float, obra := 1.0) 
 	b.tipo = tipo
 	b.f = Ficha.de(tipo)
 	b.dono = dono
+	b.time = jogadores[dono].time
 	b.x = x
 	b.z = z
 	b.ax = x
@@ -166,6 +188,21 @@ func por_base(dono: int, qual: int) -> Construcao:
 
 
 # ---- consultas ----
+
+## Quantos outros lados são do time deste.
+func aliados_de(dono: int) -> int:
+	return jogadores.slice(0, lados).filter(func(j: Jogador) -> bool: return j.time == jogadores[dono].time).size() - 1
+
+
+## Nome do reino de um lado. O segundo do mesmo povo é outro reino dele, e os demais levam um número.
+func reino(dono: int) -> String:
+	var antes := 0
+	for i in dono:
+		if jogadores[i].povo == jogadores[dono].povo:
+			antes += 1
+	var nome := str(TranslationServer.translate("POVO_%s_%d" % [jogadores[dono].povo, mini(antes, 1)]))
+	return "%s %d" % [nome, antes] if antes > 1 else nome
+
 
 func mina_perto(x: float, z: float) -> Mina:
 	var melhor: Mina = null
@@ -324,7 +361,7 @@ func pode_construir(tipo: String, dono: int, x: float, z: float) -> bool:
 # ---- mortes e avisos ----
 
 func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade, aos_poucos := false) -> float:
-	if de and de.dono != t.dono and t.vida > 0.0:
+	if de and de.time != t.time and t.vida > 0.0:
 		sob_ataque.emit(t)
 		if jogadores[t.dono].ia and de.dono != NEUTRO:
 			jogadores[t.dono].ia.apanhou(t, de)
@@ -334,7 +371,7 @@ func ferir(t: Unidade, a: float, tipo_dano: String, de: Unidade, aos_poucos := f
 func matar(t: Unidade, de: Unidade = null) -> void:
 	if not t.f.invocada:
 		jogadores[t.dono].perdas += 1
-	if de and de.dono != t.dono:
+	if de and de.time != t.time:
 		jogadores[de.dono].abates += 1
 		if t.f.predio:
 			jogadores[de.dono].destruidas += 1
@@ -346,7 +383,7 @@ func matar(t: Unidade, de: Unidade = null) -> void:
 	super(t, de)
 	if t.f.heroi:
 		avisou.emit(t.dono, "HEROI_CAIU", {n = t.tipo, altar = "b_%s_altar" % jogadores[t.dono].povo}, false)
-		if de and de.dono != t.dono:
+		if de and de.time != t.time:
 			avisou.emit(de.dono, "HEROI_INIMIGO_CAIU", {n = t.tipo}, true)
 	contar_suprimento()
 

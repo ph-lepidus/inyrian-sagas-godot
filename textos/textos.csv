@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 16: main menu,Protótipo · Etapa 16: menu principal,Prototipo · Etapa 16: menú principal
+ETAPA,Prototype · Stage 17: skirmish lobby,Protótipo · Etapa 17: sala do Skirmish,Prototipo · Etapa 17: sala de escaramuza
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -368,11 +368,9 @@ POVO_a_D,Black-skinned elves who went to war over the lost Moon. Their archers a
 POVO_o_D,"Orcs of the steppes, called to war by the god Maulach. The strongest in a head-on clash, with warlocks who summon demons, but with almost no ranged troops of their own. Trolls and giants fight at their side.","Orcs das estepes, chamados à guerra pelo deus Maulach. São os mais fortes no choque direto e têm bruxos que invocam demônios, mas quase não têm tiro próprio. Trolls e gigantes lutam ao seu lado.","Orcos de las estepas, llamados a la guerra por el dios Maulach. Son los más fuertes en el choque directo y tienen brujos que invocan demonios, pero casi no tienen tiradores propios. Trolls y gigantes luchan a su lado."
 POVO_v_D,"A merchant republic under the tyranny of Grand Consul Varus Kandolich. Its muskets, light cavalry and cannons strike hard and from afar, but few of its troops can take a beating. It has no allies, only more troops of its own.","República de mercadores sob a tirania do Grão-Cônsul Varus Kandolich. Seus mosquetes, sua cavalaria leve e seus canhões ferem de longe, mas quase ninguém ali aguenta pancada. Não tem aliados, só mais tropas próprias.","República de mercaderes bajo la tiranía del Gran Cónsul Varus Kandolich. Sus mosquetes, su caballería ligera y sus cañones hieren desde lejos, pero casi nadie allí aguanta los golpes. No tiene aliados, solo más tropas propias."
 SEU_POVO,Your people,Seu povo,Tu pueblo
-INIMIGO,Enemy,Inimigo,Enemigo
 SORTEAR,Random,Sortear,Al azar
-RIVAL,Rival {n},{n} rival,{n} rival
-DOIS_POVOS,{a} and {b},{a} e {b},{a} y {b}
 ELIMINADO,{n} has been eliminated!,Inimigo eliminado: {n}!,¡Rival eliminado: {n}!
+ALIADO_ELIMINADO,Your ally {n} has been eliminated!,Aliado eliminado: {n}!,¡Aliado eliminado: {n}!
 SOME_EM,Vanishes in {n} s,Some em {n} s,Desaparece en {n} s
 VOADORA,Flies,Voa,Vuela
 H_radomir,Radomir,Radomir,Radomir
@@ -649,3 +647,16 @@ SKIRMISH_D,against bots,contra bots,contra bots
 PARTIDAS_SALVAS_D,load a battle,carregar uma partida,cargar una partida
 EM_BREVE,Coming soon,Em breve,Próximamente
 TECLAS_E_GRAFICOS,Keys and graphics,Teclas e gráficos,Teclas y gráficos
+SEU_TIME,Your team,Seu time,Tu equipo
+TIME_INIMIGO,Enemy team,Time inimigo,Equipo enemigo
+EU,You,Você,Tú
+IA_N,AI {n},IA {n},IA {n}
+POR_IA,+ Add AI,+ Adicionar IA,+ Añadir IA
+TIRAR_IA,Remove this AI,Tirar esta IA,Quitar esta IA
+CADA_UM_POR_SI,Enemies also fight each other,Os inimigos também lutam entre si,Los enemigos también luchan entre sí
+CONTA_DOS_TIMES,{a} vs. {b},{a} × {b},{a} × {b}
+SOBRE_O_MAPA,{b} bases · {m} gold mines · {c} creature camps,{b} bases · {m} minas de ouro · {c} acampamentos,{b} bases · {m} minas de oro · {c} campamentos
+OUTRO_MAPA,Another map,Outro mapa,Otro mapa
+FALTA_INIMIGO,Add at least one enemy.,Ponha ao menos um inimigo.,Añade al menos un enemigo.
+UM_INIMIGO,1 enemy,1 inimigo,1 enemigo
+N_INIMIGOS,{n} enemies,{n} inimigos,{n} enemigos

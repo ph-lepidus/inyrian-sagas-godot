@@ -1,0 +1,279 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sala.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/previa_do_mapa.gd" id="2"]
+[ext_resource type="Theme" path="res://materiais/menu.tres" id="tema"]
+[ext_resource type="Texture2D" path="res://texturas/menu/corrente.png" id="corrente"]
+[ext_resource type="Texture2D" path="res://texturas/menu/quadro.png" id="quadro"]
+
+[sub_resource type="StyleBoxFlat" id="mapa"]
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.086, 0.063, 0.157, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.79, 0.56, 0.26, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="Sala" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+theme = ExtResource("tema")
+script = ExtResource("1")
+
+[node name="Escuro" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+color = Color(0.03, 0.03, 0.1, 0.45)
+
+[node name="Pendurada" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="Corrente1" type="TextureRect" parent="Pendurada"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -560.0
+offset_top = -300.0
+offset_right = -480.0
+offset_bottom = 500.0
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("corrente")
+stretch_mode = 1
+mouse_filter = 2
+
+[node name="Corrente2" type="TextureRect" parent="Pendurada"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 520.0
+offset_top = -300.0
+offset_right = 600.0
+offset_bottom = 500.0
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("corrente")
+stretch_mode = 1
+mouse_filter = 2
+
+[node name="Quadro" type="Control" parent="Pendurada"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -760.0
+offset_top = -408.0
+offset_right = 760.0
+offset_bottom = 418.0
+
+[node name="Moldura" type="NinePatchRect" parent="Pendurada/Quadro"]
+scale = Vector2(0.5, 0.5)
+offset_right = 3040.0
+offset_bottom = 1652.0
+texture = ExtResource("quadro")
+patch_margin_left = 92
+patch_margin_top = 92
+patch_margin_right = 92
+patch_margin_bottom = 92
+mouse_filter = 2
+
+[node name="Linhas" type="VBoxContainer" parent="Pendurada/Quadro"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 44.0
+offset_top = 24.0
+offset_right = -44.0
+offset_bottom = -30.0
+theme_override_constants/separation = 8
+
+[node name="Titulo" type="Label" parent="Pendurada/Quadro/Linhas"]
+text = "SKIRMISH"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
+theme_override_constants/outline_size = 10
+
+[node name="Meio" type="HBoxContainer" parent="Pendurada/Quadro/Linhas"]
+size_flags_vertical = 3
+theme_override_constants/separation = 22
+
+[node name="Aliados" type="VBoxContainer" parent="Pendurada/Quadro/Linhas/Meio"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="Nome" type="Label" parent="Pendurada/Quadro/Linhas/Meio/Aliados"]
+text = "SEU_TIME"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.55, 0.86, 1, 1)
+theme_override_constants/outline_size = 8
+
+[node name="Inimigos" type="VBoxContainer" parent="Pendurada/Quadro/Linhas/Meio"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="Nome" type="Label" parent="Pendurada/Quadro/Linhas/Meio/Inimigos"]
+text = "TIME_INIMIGO"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.6, 0.48, 1)
+theme_override_constants/outline_size = 8
+
+[node name="CadaUmPorSi" type="CheckButton" parent="Pendurada/Quadro/Linhas/Meio/Inimigos"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+focus_mode = 0
+text = "CADA_UM_POR_SI"
+theme_override_font_sizes/font_size = 15
+
+[node name="Direita" type="VBoxContainer" parent="Pendurada/Quadro/Linhas/Meio"]
+custom_minimum_size = Vector2(392, 0)
+theme_override_constants/separation = 7
+
+[node name="Conta" type="Label" parent="Pendurada/Quadro/Linhas/Meio/Direita"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
+theme_override_constants/outline_size = 8
+
+[node name="Borda" type="PanelContainer" parent="Pendurada/Quadro/Linhas/Meio/Direita"]
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("mapa")
+
+[node name="Mapa" type="TextureRect" parent="Pendurada/Quadro/Linhas/Meio/Direita/Borda"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(374, 374)
+expand_mode = 1
+script = ExtResource("2")
+
+[node name="Fazendo" type="Label" parent="Pendurada/Quadro/Linhas/Meio/Direita/Borda"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+text = "GERANDO"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.86, 0.9, 1, 1)
+
+[node name="SobreMapa" type="Label" parent="Pendurada/Quadro/Linhas/Meio/Direita"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+horizontal_alignment = 1
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.86, 0.9, 1, 1)
+theme_override_constants/outline_size = 4
+
+[node name="OutroMapa" type="Button" parent="Pendurada/Quadro/Linhas/Meio/Direita"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+focus_mode = 0
+text = "OUTRO_MAPA"
+theme_override_font_sizes/font_size = 15
+
+[node name="Opcoes" type="GridContainer" parent="Pendurada/Quadro/Linhas/Meio/Direita"]
+columns = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 5
+
+[node name="RotuloPaisagem" type="Label" parent="Pendurada/Quadro/Linhas/Meio/Direita/Opcoes"]
+text = "PAISAGEM"
+theme_override_font_sizes/font_size = 15
+
+[node name="Paisagem" type="OptionButton" parent="Pendurada/Quadro/Linhas/Meio/Direita/Opcoes"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 32)
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+
+[node name="RotuloVelocidade" type="Label" parent="Pendurada/Quadro/Linhas/Meio/Direita/Opcoes"]
+text = "VELOCIDADE"
+theme_override_font_sizes/font_size = 15
+
+[node name="Velocidade" type="OptionButton" parent="Pendurada/Quadro/Linhas/Meio/Direita/Opcoes"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 32)
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+
+[node name="Teste" type="CheckButton" parent="Pendurada/Quadro/Linhas/Meio/Direita"]
+unique_name_in_owner = true
+focus_mode = 0
+text = "MODO_DE_TESTE"
+tooltip_text = "MODO_DE_TESTE_DICA"
+theme_override_font_sizes/font_size = 15
+
+[node name="Pe" type="HBoxContainer" parent="Pendurada/Quadro/Linhas"]
+custom_minimum_size = Vector2(0, 78)
+theme_override_constants/separation = 22
+
+[node name="Voltar" type="Button" parent="Pendurada/Quadro/Linhas/Pe"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 52)
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"PlacaPequena"
+text = "VOLTAR"
+theme_override_font_sizes/font_size = 19
+
+[node name="SobrePovo" type="Label" parent="Pendurada/Quadro/Linhas/Pe"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_vertical = 4
+custom_minimum_size = Vector2(200, 0)
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.86, 0.9, 1, 1)
+theme_override_constants/outline_size = 4
+
+[node name="Direita" type="VBoxContainer" parent="Pendurada/Quadro/Linhas/Pe"]
+custom_minimum_size = Vector2(392, 0)
+theme_override_constants/separation = 0
+
+[node name="Comecar" type="Button" parent="Pendurada/Quadro/Linhas/Pe/Direita"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+focus_mode = 0
+theme_type_variation = &"PlacaVerde"
+text = "COMECAR"
+theme_override_font_sizes/font_size = 28
+theme_override_constants/outline_size = 10
+
+[node name="FaltaInimigo" type="Label" parent="Pendurada/Quadro/Linhas/Pe/Direita"]
+unique_name_in_owner = true
+visible = false
+text = "FALTA_INIMIGO"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 0.6, 0.48, 1)
+theme_override_constants/outline_size = 4

@@ -4,6 +4,8 @@ extends RefCounted
 ## simetria de 120 graus. É a mesma conta de world.js, do jogo web, e a mesma semente dá o mesmo
 ## mapa nos dois jogos (conferido por testes/comparar_mapa.gd).
 ##
+## Com mais de três lados, só nesta versão, há uma base para cada um, na mesma roda, e a simetria acompanha.
+##
 ## Só usa float (64 bits) e contas de 32 bits com máscara. Vector2 e Vector3 guardam 32 bits
 ## e mudariam o resultado.
 
@@ -14,6 +16,7 @@ const CENTRO := N / 2.0
 
 class Mapa:
 	var semente: int
+	var lados: int ## Bases do mapa, de três a nove.
 	var alturas: PackedFloat32Array ## Uma por vértice.
 	var estrada: PackedFloat32Array ## Quanto o vértice é de terra batida, de 0 a 1.
 	var floresta: PackedFloat32Array ## Quanto o vértice é de chão de floresta.
@@ -50,6 +53,7 @@ class Sorteio:
 		return float((t ^ (t >> 14)) & M32) / 4294967296.0
 
 
+var _lados: int
 var _sd: int
 var _cos: Array[float] = []
 var _sin: Array[float] = []
@@ -58,11 +62,13 @@ var _estradas: Array = []
 var _linhas: Array = []
 
 
-static func gerar(semente: int) -> Mapa:
-	for i in 12:
-		var m := GeradorMapa.new()._tentar(semente + i * 7919)
+static func gerar(semente: int, lados := 3) -> Mapa:
+	lados = maxi(3, lados)
+	for i in 12 if lados == 3 else 40:
+		var m := GeradorMapa.new()._tentar(semente + i * 7919, lados)
 		if m:
 			m.semente = semente
+			m.lados = lados
 			return m
 	push_error("Nenhum mapa válido para a semente %d" % semente)
 	return null
@@ -99,14 +105,14 @@ func _ruido(x: float, y: float, s: int) -> float:
 	return _valor(x, y, s) * 0.65 + _valor(x * 2.1 + 9.0, y * 2.1 + 5.0, s + 1) * 0.35
 
 
-## Ruído igual nos três terços do mapa.
+## Ruído igual em cada fatia do mapa.
 func _simetrico(x: float, z: float, f: float, s: int) -> float:
 	x -= CENTRO
 	z -= CENTRO
 	var t := 0.0
-	for k in 3:
+	for k in _lados:
 		t += _ruido((x * _cos[k] - z * _sin[k]) * f + 200.0, (x * _sin[k] + z * _cos[k]) * f + 200.0, s)
-	return (t / 3.0 - 0.5) * 1.75 + 0.5
+	return (t / 3.0 - 0.5) * 1.75 + 0.5 if _lados == 3 else (t / _lados - 0.5) * sqrt(_lados) + 0.5 # a média de mais ruídos é mais lisa
 
 
 func _dist(ax: float, az: float, bx: float, bz: float) -> float:
@@ -160,35 +166,47 @@ func _linha(z: int) -> void:
 	_linhas[z] = [alt, est, cla, rdv]
 
 
-func _tentar(semente: int) -> Mapa:
+func _tentar(semente: int, lados: int) -> Mapa:
+	_lados = lados
 	var r := Sorteio.new(semente)
 	var th := r.prox() * TAU
 	var sg := -1.0 if r.prox() < 0.5 else 1.0
-	const K := TAU / 3.0
+	var K := TAU / lados
 	_sd = int(r.prox() * 1000.0)
-	for k in 3:
+	for k in lados:
 		_cos.append(cos(k * K))
 		_sin.append(sin(k * K))
-	var tres := func(raio: float, d: float) -> Array:
+	var roda := func(raio: float, d: float) -> Array:
 		var l := []
-		for k in 3:
+		for k in lados:
 			var a := th + k * K + sg * d
 			l.append([CENTRO + cos(a) * raio, CENTRO + sin(a) * raio])
 		return l
 	var m := Mapa.new()
-	m.bases = tres.call(42.0, 0.0)
-	m.minas = tres.call(50.5, 0.0)
-	m.expansoes = tres.call(47.0, 0.62)
-	m.meios = tres.call(25.0, K / 2.0)
-	m.pequenos = tres.call(40.0, -0.6)
-	m.distantes = tres.call(54.0, K / 2.0)
+	m.bases = roda.call(42.0, 0.0)
+	m.minas = roda.call(50.5, 0.0)
+	m.meios = roda.call(25.0, K / 2.0)
+	if lados <= 4:
+		m.expansoes = roda.call(47.0, 0.62)
+		m.pequenos = roda.call(40.0, -0.6)
+	else: # entre uma base e outra só cabe um acampamento, na beira do mapa
+		m.pequenos = roda.call(53.0, K / 2.0)
+	if lados == 3:
+		m.distantes = roda.call(54.0, K / 2.0)
 	var centro := [CENTRO, CENTRO]
 
-	for par in [[m.bases, 13.5], [m.minas, 6.0], [m.expansoes, 8.5], [m.meios, 8.0], [m.pequenos, 5.5], [m.distantes, 5.0], [[centro], 10.0]]:
+	for par in [[m.bases, 13.5 if lados < 9 else 12.5], [m.minas, 6.0], [m.expansoes, 8.5], [m.meios, 8.0], [m.pequenos, 5.5], [m.distantes, 5.0], [[centro], 10.0]]:
 		for p in par[0]:
 			_circulos.append([p[0], p[1], par[1]])
-	for k in 3:
-		var q := (k + 2) % 3
+	for k in lados:
+		var q := (k + lados - 1) % lados
+		if lados > 3:
+			_estradas.append_array([[m.bases[k], m.meios[k]], [m.bases[k], m.meios[q]], [m.meios[k], centro], [m.bases[k], m.minas[k]], [m.bases[k], m.pequenos[k]]])
+			if m.expansoes:
+				_estradas.append_array([[m.bases[k], m.expansoes[k]], [m.expansoes[k], m.meios[k]]])
+			else:
+				_estradas.append([m.pequenos[q], m.bases[k]])
+			continue
 		_estradas.append_array([[m.bases[k], m.meios[k]], [m.bases[k], m.meios[q]], [m.meios[k], centro],
 			[m.bases[k], m.expansoes[k]], [m.bases[k], m.pequenos[k]], [m.expansoes[k], m.distantes[k]],
 			[m.expansoes[k], m.meios[k]], [m.pequenos[k], m.distantes[q]], [m.bases[k], m.minas[k]]])
@@ -234,9 +252,9 @@ func _tentar(semente: int) -> Mapa:
 
 func _plantar(m: Mapa, th: float, cla: PackedFloat32Array, rdv: PackedFloat32Array) -> void:
 	var bosques := []
-	for k in 3:
+	for k in _lados:
 		for s in [1.0, -1.0]:
-			var a: float = th + k * TAU / 3.0 + s * 1.35
+			var a: float = th + k * TAU / _lados + s * 1.35
 			bosques.append([m.bases[k][0] + cos(a) * 11.0, m.bases[k][1] + sin(a) * 11.0])
 	for z in range(1, N - 1):
 		for x in range(1, N - 1):

@@ -6,9 +6,12 @@ const VELOCIDADES := {LENTA = 0.8, NORMAL = 1.0, RAPIDA = 1.35, MUITO_RAPIDA = 2
 
 static var arquivo := "user://preferencias.cfg" ## Os testes usam outro, para não mexer nas do jogador.
 const POVOS := ["h", "a", "o", "v"]
-const PARES := ["ha", "ho", "hv", "ao", "av", "ov"] ## Dois inimigos ao mesmo tempo.
+const POR_TIME := 4 ## Vagas para a IA em cada time da sala do Skirmish.
+const SORTEADO := "?"
 
-static var _valores := {idioma = "en", povo = "h", rival = "", dificuldade = 1, paisagem = 0, velocidade = 1, teste = false,
+## Cada vaga da sala é "" se está vazia ou o povo e a dificuldade da IA, como "a2" ou "?0". As quatro primeiras são
+## as dos aliados. Com cada_um_por_si, os inimigos também lutam entre si.
+static var _valores := {idioma = "en", povo = "h", vagas = ["", "", "", "", "?1", "", "", ""], cada_um_por_si = false, paisagem = 0, velocidade = 1, teste = false,
 	volume_efeitos = 0.6, volume_musica = 0.45, qualidade = 0, teclas = {}, guardar_grupo = 0}
 
 
@@ -23,9 +26,10 @@ static func carregar() -> void:
 		_valores.idioma = "en"
 	if _valores.povo not in POVOS:
 		_valores.povo = "h"
-	if _valores.rival not in rivais():
-		_valores.rival = "" # sorteado a cada partida
-	_valores.dificuldade = clampi(_valores.dificuldade, 0, 2)
+	if not c.has_section_key("jogo", "vagas") and c.has_section_key("jogo", "rival"): # de antes da sala
+		var rivais := str(c.get_value("jogo", "rival"))
+		escolher("", rivais if rivais else SORTEADO, clampi(int(c.get_value("jogo", "dificuldade", 1)), 0, 2))
+	_valores.vagas = range(POR_TIME * 2).map(func(i: int) -> String: return _vaga_certa(_valores.vagas[i] if i < _valores.vagas.size() else ""))
 	_valores.paisagem = clampi(_valores.paisagem, 0, Paisagens.LISTA.size() - 1)
 	_valores.velocidade = clampi(_valores.velocidade, 0, VELOCIDADES.size() - 1)
 	_valores.volume_efeitos = clampf(_valores.volume_efeitos, 0.0, 1.0)
@@ -50,31 +54,44 @@ static func mudar(qual: String, v: Variant) -> void:
 	c.save(arquivo)
 
 
-## O que se pode enfrentar: ninguém escolhido (sorteio), um povo, que pode ser o próprio, ou dois dos outros.
-static func rivais() -> Array[String]:
-	var l: Array[String] = [""]
-	l.append_array(POVOS)
-	l.append_array(PARES.filter(func(p: String) -> bool: return _valores.povo not in p))
+static func _vaga_certa(v: Variant) -> String:
+	return v if v is String and v.length() == 2 and (v[0] in POVOS or v[0] == SORTEADO) and v[1] in "012" else ""
+
+
+## Enche as vagas, uma letra por IA, todas com a mesma dificuldade. Sem aliados e com mais de um inimigo, é cada um por si.
+static func escolher(aliados: String, inimigos: String, dificuldade: int) -> void:
+	_valores.vagas = range(POR_TIME * 2).map(func(i: int) -> String:
+		var time := aliados if i < POR_TIME else inimigos
+		return time[i % POR_TIME] + str(dificuldade) if i % POR_TIME < time.length() else "")
+	_valores.cada_um_por_si = aliados == "" and inimigos.length() > 1
+
+
+## Troca o que há em uma vaga, já conferido.
+static func mudar_vaga(i: int, v: String) -> void:
+	var vagas: Array = _valores.vagas.duplicate()
+	vagas[i] = _vaga_certa(v)
+	mudar("vagas", vagas)
+
+
+## Quem joga: o jogador, os aliados e os inimigos, nesta ordem. De cada um, a vaga, o povo, que ainda pode ser
+## SORTEADO, a dificuldade e o time. O jogador fica na vaga -1.
+static func lados() -> Array[Dictionary]:
+	var l: Array[Dictionary] = [{vaga = -1, povo = _valores.povo, dificuldade = -1, time = 0}]
+	for i in POR_TIME * 2:
+		var v: String = _valores.vagas[i]
+		if v:
+			l.append({vaga = i, povo = v[0], dificuldade = int(v[1]), time = 0 if i < POR_TIME else i - POR_TIME + 1 if _valores.cada_um_por_si else 1})
 	return l
 
 
-## Troca o povo do jogador. Se era um dos dois inimigos, quem entra no lugar dele é o povo que o jogador deixou.
-static func mudar_povo(p: String) -> void:
-	var dois: String = _valores.rival
-	if dois.length() == 2 and p in dois:
-		dois = dois.replace(p, _valores.povo)
-		_valores.rival = dois if dois in PARES else dois.reverse()
-	mudar("povo", p)
-
-
-## Povos de todos os lados, já com o do rival sorteado entre os outros, se for o caso.
-static func povos() -> Array[String]:
-	var l: Array[String] = [_valores.povo]
-	if _valores.rival:
-		l.append_array(_valores.rival.split(""))
-		return l
-	var outros := POVOS.filter(func(p: String) -> bool: return p != _valores.povo)
-	l.append(outros.pick_random())
+## Povos de todos os lados, já com os sorteados: primeiro os que ainda não estão na partida.
+static func sortear(lados_da_sala: Array[Dictionary]) -> Array[String]:
+	var l: Array[String] = []
+	l.assign(lados_da_sala.map(func(q: Dictionary) -> String: return q.povo))
+	for i in l.size():
+		if l[i] == SORTEADO:
+			var outros := POVOS.filter(func(p: String) -> bool: return p not in l)
+			l[i] = (outros if outros else POVOS).pick_random()
 	return l
 
 

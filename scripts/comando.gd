@@ -325,7 +325,7 @@ func ordem_automatica(chao: Vector2, e: Unidade, na_fila: bool, mina: Mina = nul
 	var tr := trabalhadores()
 	var outras: Array[Unidade] = us.filter(func(u: Unidade) -> bool: return not u.f.trabalhador)
 	var arvore := _arvore_em(chao) if tr and not e and not mina else -1
-	if e and e.dono != Tropas.JOGADOR:
+	if e and tropas.inimigo(e):
 		_todas(us, {t = "atacar", id = e.id}, na_fila)
 		_sinal(Vector2(e.x, e.z), VERMELHO)
 	elif tr and (mina or arvore >= 0):
@@ -336,7 +336,7 @@ func ordem_automatica(chao: Vector2, e: Unidade, na_fila: bool, mina: Mina = nul
 		_todas(tr, {t = "reparar", id = e.id}, na_fila)
 		tropas.sim.ordenar_grupo(outras, "mover", chao.x, chao.y, na_fila)
 		_sinal(chao, VERDE)
-	elif e and e.f.papel == "hall" and tr.any(func(u: Unidade) -> bool: return u.carga > 0):
+	elif e and e.f.papel == "hall" and e.dono == Tropas.JOGADOR and tr.any(func(u: Unidade) -> bool: return u.carga > 0):
 		_voltar_com_a_carga(tr)
 		tropas.sim.ordenar_grupo(outras, "mover", chao.x, chao.y, na_fila)
 		_sinal(chao, VERDE)
@@ -406,12 +406,12 @@ func ordem_do_modo(chao: Vector2, e: Unidade, na_fila: bool) -> void:
 			if not _mirar(chao, e, na_fila):
 				return
 		elif modo == "reparar":
-			if not e or e.dono != Tropas.JOGADOR or not (e.f.predio or e.f.maquina):
+			if not e or tropas.inimigo(e) or not (e.f.predio or e.f.maquina):
 				tropas.sim.avisou.emit(Tropas.JOGADOR, "ESCOLHA_CONSTRUCAO", {}, false)
 				return
 			_todas(trabalhadores(), {t = "reparar", id = e.id}, na_fila)
 			_sinal(chao, VERDE)
-		elif modo == "avancar" and e and e.dono != Tropas.JOGADOR:
+		elif modo == "avancar" and e and tropas.inimigo(e):
 			_todas(us, {t = "atacar", id = e.id}, na_fila)
 			_sinal(chao, VERMELHO)
 		else:
@@ -429,7 +429,7 @@ func _mirar(chao: Vector2, e: Unidade, na_fila: bool) -> bool:
 	var o := {t = "usar", habilidade = habilidade, x = chao.x, z = chao.y}
 	if Habilidade.de(habilidade).modo == "alvo":
 		var em_construcao := habilidade in HABILIDADES_EM_CONSTRUCAO
-		if not e or e.dono == Tropas.JOGADOR or (e.f.predio and not em_construcao):
+		if not e or not tropas.inimigo(e) or (e.f.predio and not em_construcao):
 			tropas.sim.avisou.emit(Tropas.JOGADOR, "ESCOLHA_INIMIGO_OU_CONSTRUCAO" if em_construcao else "ESCOLHA_INIMIGO", {}, false)
 			return false
 		o.id = e.id

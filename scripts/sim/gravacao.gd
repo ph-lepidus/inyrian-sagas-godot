@@ -8,7 +8,7 @@ class_name Gravacao
 ## Cada arquivo tem uma marca, um cabeçalho, que o menu lê para dizer que partida é, e o corpo comprimido.
 
 const MARCA := 0x534E5949 ## "IYNS"
-const VERSAO := 2 ## Muda quando um jogo antigo não saberia ler a partida.
+const VERSAO := 3 ## Muda quando um jogo antigo não saberia ler a partida.
 const MAIS_ANTIGA := 1 ## A partir desta, _atualizar sabe trazer para a versão de agora.
 const LUGARES := 5
 const LETRAS_DO_NOME := 28
@@ -135,7 +135,7 @@ static func guardar(s: Partida, semente: int) -> Dictionary:
 ## Refaz a partida. Não toca na cena, para poder rodar em outra thread.
 static func refazer(d: Dictionary) -> Partida:
 	_atualizar(d)
-	var m := GeradorMapa.gerar(d.semente)
+	var m := GeradorMapa.gerar(d.semente, d.lados)
 	m.arvores = d.arvores
 	m.bloqueio = d.bloqueio
 	var s := Partida.new(m)
@@ -149,8 +149,12 @@ static func refazer(d: Dictionary) -> Partida:
 	s.vencedor = d.vencedor
 	for i in d.jogadores.size():
 		_encher(s.jogadores[i], d.jogadores[i])
-	for u in d.unidades:
-		s.unidades[u.id] = _unidade(u)
+		for h in s.jogadores[i].caidos:
+			h.time = s.jogadores[i].time
+	for q in d.unidades:
+		var u := _unidade(q)
+		u.time = s.jogadores[u.dono].time
+		s.unidades[u.id] = u
 	for q in d.minas:
 		s.minas[q.id] = _encher(Mina.new(), q)
 	for q in d.acampamentos:
@@ -173,16 +177,22 @@ static func refazer(d: Dictionary) -> Partida:
 	return s
 
 
-## Na versão 1 só havia dois lados, e as criaturas neutras eram o de número 2.
+## As criaturas neutras são o último lado: eram o de número 2 na versão 1, que só tinha dois lados, e o 3 na
+## versão 2. Nas duas, era cada um por si.
 static func _atualizar(d: Dictionary) -> void:
-	if d.has("lados"):
+	var neutro: int = d.jogadores.size() - 1
+	if neutro == Simulacao.NEUTRO:
 		return
-	d.lados = 2
-	d.jogadores.insert(2, _objeto(Jogador.new()))
-	d.ias.insert(2, {})
+	if not d.has("lados"):
+		d.lados = 2
+	for i in range(neutro, Simulacao.NEUTRO):
+		d.jogadores.insert(i, _objeto(Jogador.new()))
+		d.ias.insert(i, {})
+	for i in d.jogadores.size():
+		d.jogadores[i].time = i
 	for l: Array in [d.unidades, d.projeteis, d.zonas]:
 		for q: Dictionary in l:
-			if q.dono == 2:
+			if q.dono == neutro:
 				q.dono = Simulacao.NEUTRO
 
 
