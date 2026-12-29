@@ -1,0 +1,116 @@
+{
+ "h_worker": {
+  "escala": 0.95
+ },
+ "h_druz": {
+  "escala": 1.0
+ },
+ "h_archer": {
+  "escala": 0.96
+ },
+ "h_volkhv": {
+  "escala": 0.98
+ },
+ "h_vedun": {
+  "escala": 0.96
+ },
+ "w_axe": {
+  "escala": 0.96
+ },
+ "w_gun": {
+  "escala": 0.96
+ },
+ "l_scout": {
+  "escala": 0.94
+ },
+ "l_witch": {
+  "escala": 0.94
+ },
+ "H_radomir": {
+  "escala": 1.2
+ },
+ "H_miroslava": {
+  "escala": 1.15
+ },
+ "s_bogatyr": {
+  "escala": 1.24
+ },
+ "h_vityaz": {
+  "escala": 1.0
+ },
+ "s_bear": {
+  "escala": 1.1
+ },
+ "b_h_hall": {
+  "escala": 1.0
+ },
+ "b_h_hall2": {
+  "escala": 1.0
+ },
+ "b_h_hall3": {
+  "escala": 1.0
+ },
+ "b_h_house": {
+  "escala": 1.0
+ },
+ "b_h_barr": {
+  "escala": 1.0
+ },
+ "b_h_magic": {
+  "escala": 1.0
+ },
+ "b_h_forge": {
+  "escala": 1.0
+ },
+ "b_h_altar": {
+  "escala": 1.0
+ },
+ "b_h_tower": {
+  "escala": 1.0
+ },
+ "b_h_ally1": {
+  "escala": 1.0
+ },
+ "b_h_ally2": {
+  "escala": 1.0
+ },
+ "h_porok": {
+  "escala": 1.0
+ },
+ "tree0": {
+  "escala": 1.0
+ },
+ "tree0b": {
+  "escala": 1.0
+ },
+ "tree1": {
+  "escala": 1.0
+ },
+ "tree1b": {
+  "escala": 1.0
+ },
+ "tree2": {
+  "escala": 1.0
+ },
+ "tree2b": {
+  "escala": 1.0
+ },
+ "tree3": {
+  "escala": 1.0
+ },
+ "tree3b": {
+  "escala": 1.0
+ },
+ "rock": {
+  "escala": 1.0
+ },
+ "b_mine": {
+  "escala": 1.0
+ },
+ "gold": {
+  "escala": 1.0
+ },
+ "wood": {
+  "escala": 1.0
+ }
+}

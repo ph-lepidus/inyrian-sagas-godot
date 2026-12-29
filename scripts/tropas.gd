@@ -64,8 +64,9 @@ var _sobra := 0.0
 
 func _ready() -> void:
 	efeitos.nevoa = nevoa
-	for m: ShaderMaterial in [MapaVisual.TERRENO, MapaVisual.AGUA, Modelos.MATERIAL, Modelos.em_obra()]:
+	for m: ShaderMaterial in [MapaVisual.TERRENO, MapaVisual.AGUA]:
 		m.set_shader_parameter("nevoa_mapa", nevoa.imagem)
+	Modelos.usar_nevoa(nevoa.imagem)
 
 
 ## Mostra uma partida, que pode já ter começado. Com névoa, só aparece o que o jogador vê. A
@@ -435,7 +436,7 @@ func _por_construcao(f: Figura, lembrada := {}) -> void:
 	f.altura = f.no.mesh.get_aabb().end.y
 	f.obra_vista = obra
 	if obra < 1.0:
-		f.no.material_override = Modelos.em_obra()
+		f.no.material_override = Modelos.em_obra(f.modelo)
 		_mostrar_obra(f, obra)
 	add_child(f.no)
 	var r := Label3D.new()

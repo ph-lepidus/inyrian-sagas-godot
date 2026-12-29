@@ -16,16 +16,16 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 10. **Partida salva:** sair e continuar depois de onde parou (aprovada)
 11. **Configurações e teclas:** trocar os atalhos e ajustar a qualidade gráfica (aprovada)
 12. **Dois inimigos:** todos contra todos entre três facções (aprovada)
-13. **Rebalanceamento da IA:** o Normal um pouco mais forte (esta etapa)
+13. **Rebalanceamento da IA:** o Normal um pouco mais forte (aprovada)
+14. **Modelos low poly:** Varograd e as paisagens refeitos no estilo do Nintendo 64 (esta etapa)
 
-## O que há na etapa 13
+## O que há na etapa 14
 
-- No Normal, a IA colhe ouro e madeira no mesmo ritmo do jogador. Antes, rendia 70%.
-- Com mais ouro, ela também pode juntar um exército um pouco maior.
-- O limite de tropas de cada facção no Normal foi refeito, para que nenhuma domine.
-- No Fácil e no Difícil, a renda e o tamanho do exército não mudaram, nem as tropas e os heróis.
-- Os heróis da IA pegam os itens que as criaturas deixam, em todas as dificuldades. Antes, a ordem de marchar com o exército cancelava a de pegar, e metade dos itens ficava no chão.
-- Eles usam o que pegam: poções quando estão feridos, mana quando ela acaba na luta e pergaminhos também para curar as tropas em volta.
+- As 15 tropas e heróis de Varograd, com os aliados e as invocações, foram refeitos em low poly com textura pintada à mão, no estilo dos jogos de Nintendo 64: cabeça, mãos e pés grandes, olhos de desenho animado e cores fortes.
+- As 11 construções de Varograd também, com os três níveis da fortaleza.
+- As árvores das quatro paisagens, as pedras, a mina de ouro e as cargas de ouro e madeira também.
+- Tropas e bandeiras têm ossos e animações próprias: parado, andando e atacando.
+- As outras três facções, as criaturas neutras, os itens e a grama continuam com os modelos antigos. As regras e os números do jogo não mudaram.
 
 ## Controles
 
@@ -84,6 +84,7 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 - `dados/`: os números das tropas, construções, habilidades e itens, copiados do jogo web pela mesma ferramenta que gera os modelos.
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.
 - `modelos/`, `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
+- Os modelos listados em `ferramentas/modelos.json` são os novos: foram gerados no NoctAssetForge3D, que não faz parte deste repositório, e trazidos por `node ferramentas/converter_modelos.mjs <pasta com os .glb>`. Cada um tem a malha (`.glb`), a pintura (`_cor.png`), a máscara de cor do time, brilho e metal (`_mascara.png`) e as animações (`.ossos`). `testes/vitrine.gd` fotografa qualquer modelo.
 - `sons/`: gravados do jogo web por `node ferramentas/exportar_sons.js`. `scripts/sons.gd` os toca.
 - `textos/textos.csv`: todos os textos, nos três idiomas.
 - `testes/`: comparação dos mapas, das lutas, da economia, da névoa e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), partidas salvas e lidas no meio (`comparar_gravacao.gd`), controles simulados, fotos da cena, vitórias por povo em partidas da IA (`equilibrio.gd`), o que a IA faz com os itens (`itens_da_ia.gd`) e o quanto cada dificuldade cobra de um jogador simulado (`acessivel.gd`). O modo de usar está no começo de cada arquivo.

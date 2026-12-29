@@ -63,7 +63,9 @@ function ruido() {
   return png(S, S, d);
 }
 
-let tri = 0, qt = 0; for (const k of Object.keys(MODELS).filter(quais)) { tri += glb(k); qt++; }
+// Os modelos refeitos em low poly vêm de converter_modelos.mjs: não voltar aos antigos.
+const refeitos = JSON.parse(fs.readFileSync(path.join(__dirname, 'modelos.json'), 'utf8'));
+let tri = 0, qt = 0; for (const k of Object.keys(MODELS).filter(quais).filter(k => !refeitos[k])) { tri += glb(k); qt++; }
 fs.writeFileSync(path.join(raiz, 'texturas/ruido.png'), ruido());
 const md5 = a => crypto.createHash('md5').update(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).digest('hex');
 const mapas = [1, 7, 42, 1234, 5150, 77777, 100000].map(seed => { const w = genWorld(seed, 0); return { semente: seed, bloqueio: md5(w.blk), arvores: md5(w.tree), alturas: Array.from({ length: 200 }, (_, i) => w.H[i * 83]), bases: w.bases, enfeites: w.props.length, enfeite0: w.props[0] }; });
