@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/palco.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/ceu_do_menu.gdshader" id="2"]
+
+[sub_resource type="Environment" id="amb"]
+background_mode = 1
+tonemap_mode = 1
+tonemap_exposure = 1.1
+tonemap_white = 1.4
+fog_enabled = true
+fog_mode = 1
+fog_density = 0.8
+fog_sky_affect = 0.0
+fog_depth_curve = 1.0
+fog_depth_begin = 22.0
+fog_depth_end = 150.0
+
+[sub_resource type="ShaderMaterial" id="ceu"]
+shader = ExtResource("2")
+
+[sub_resource type="SphereMesh" id="cupula"]
+radius = 180.0
+height = 360.0
+radial_segments = 24
+rings = 12
+
+[sub_resource type="StandardMaterial3D" id="grao"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="quadrado"]
+material = SubResource("grao")
+
+[node name="Palco" type="SubViewportContainer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+stretch = true
+script = ExtResource("1")
+
+[node name="Tela" type="SubViewport" parent="."]
+own_world_3d = true
+handle_input_locally = false
+gui_disable_input = true
+size = Vector2i(1600, 900)
+
+[node name="Camera" type="Camera3D" parent="Tela"]
+fov = 36.0
+far = 260.0
+
+[node name="Sol" type="DirectionalLight3D" parent="Tela"]
+shadow_enabled = true
+shadow_bias = 0.06
+shadow_normal_bias = 1.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 32.0
+
+[node name="Ambiente" type="WorldEnvironment" parent="Tela"]
+environment = SubResource("amb")
+
+[node name="Ceu" type="MeshInstance3D" parent="Tela"]
+cast_shadow = 0
+material_override = SubResource("ceu")
+mesh = SubResource("cupula")
+
+[node name="Paisagem" type="Node3D" parent="Tela"]
+
+[node name="Povo" type="Node3D" parent="Tela"]
+
+[node name="Ar" type="CPUParticles3D" parent="Tela"]
+position = Vector3(1, 2.5, 0)
+amount = 110
+lifetime = 7.0
+preprocess = 7.0
+mesh = SubResource("quadrado")
+emission_shape = 3
+emission_box_extents = Vector3(9, 3.5, 6)
+spread = 35.0
+gravity = Vector3(0, 0, 0)

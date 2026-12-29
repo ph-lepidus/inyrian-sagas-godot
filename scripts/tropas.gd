@@ -774,10 +774,3 @@ func na_area(r: Rect2) -> Array[Unidade]:
 		if f.u.dono == JOGADOR and not f.u.escondida and not camera.is_position_behind(p) and r.has_point(camera.unproject_position(p)):
 			(predios if f.u.f.predio else l).append(f.u)
 	return l if l or not predios else [predios[0]] as Array[Unidade]
-
-
-## A paisagem mudou: assenta tudo de novo no relevo, que é o mesmo, e refaz os modelos.
-func reassentar() -> void:
-	for f: Figura in figuras.values():
-		if f.u.f.predio:
-			_por_construcao(f)

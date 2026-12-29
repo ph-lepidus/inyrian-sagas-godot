@@ -15,7 +15,7 @@ extends Node3D
 @onready var sons: Sons = $Sons
 
 var semente := 1
-var jogando := false ## Falso no menu, onde a IA joga sozinha ao fundo.
+var jogando := false ## Falso no menu.
 const ENTRE_GRAVACOES := 45.0 ## Segundos de jogo, pelo relógio.
 
 var _paisagem := 0
@@ -25,7 +25,6 @@ var _dados: GeradorMapa.Mapa
 ## Thread própria: gerar() já divide as linhas do relevo pelo WorkerThreadPool e, se também
 ## rodasse nele, esperaria por vagas que ela mesma ocupa.
 var _tarefa: Thread
-var _depois := false ## Pediram outro mapa enquanto um era gerado: o que está vindo já não serve.
 
 
 func _enter_tree() -> void:
@@ -35,8 +34,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	menu.comecou.connect(comecar_partida)
 	menu.continuou.connect(continuar_partida)
-	menu.mudou_paisagem.connect(_mudar_paisagem)
-	menu.mudou_povo.connect(_trocar_demonstracao)
+	menu.mudou_povo.connect(func() -> void: sons.musica(Preferencias.ler("povo")))
 	menu.pediu_ajuda.connect(janela.ajuda)
 	menu.pediu_partidas.connect(func() -> void:
 		janela.em_disputa = false
@@ -68,19 +66,33 @@ func _ready() -> void:
 	abrir_menu()
 
 
+## A última partida fica parada e fora da vista até a próxima tomar o lugar dela.
 func abrir_menu() -> void:
-	gerar(randi_range(1, 100000), false)
+	jogando = false
+	_parar()
+	sons.campo_mudo = true
+	sons.musica(Preferencias.ler("povo"))
+	_mostrar_jogo(false)
+	carregando.hide()
+
+
+## Troca o mapa pelo menu, ou o menu pelo mapa, que nunca são desenhados juntos.
+func _mostrar_jogo(sim: bool) -> void:
+	menu.visible = not sim
+	get_viewport().disable_3d = not sim
+	get_tree().call_group("jogo", "set_visible", sim)
+	%PainelTeste.visible = sim and Preferencias.ler("teste")
 
 
 func comecar_partida() -> void:
-	gerar(randi_range(1, 100000), true)
+	gerar(randi_range(1, 100000))
 
 
 ## Volta à partida guardada. Se o arquivo não serve, o menu tira o botão.
 func continuar_partida() -> void:
 	var d := Gravacao.ler()
 	if d:
-		gerar(d.partida.semente, true, d)
+		gerar(d.partida.semente, d)
 	else:
 		Gravacao.apagar()
 		menu._mostrar_escolhas()
@@ -91,7 +103,7 @@ func carregar_partida(lugar: int) -> void:
 	var d := Gravacao.ler(lugar)
 	if d:
 		janela.hide()
-		gerar(d.partida.semente, true, d)
+		gerar(d.partida.semente, d)
 	else:
 		janela.partidas(janela._ao_voltar, "PARTIDA_ESTRAGADA")
 
@@ -113,36 +125,23 @@ func _sair_para_o_menu() -> void:
 	abrir_menu()
 
 
-func gerar(nova: int, para_jogar: bool, guardada := {}) -> void:
-	if carregando.visible and _tarefa:
+func gerar(nova: int, guardada := {}) -> void:
+	if carregando.visible:
 		return
 	_guardada = guardada
 	semente = nova
-	jogando = para_jogar
+	jogando = true
 	camera.ativa = false
 	tropas.velocidade = 0.0
 	carregando.show()
-	_preparar()
-
-
-## Outros povos no menu: a luta de trás muda quando a nova estiver pronta, sem tela de espera.
-func _trocar_demonstracao() -> void:
-	if not carregando.visible:
-		_preparar()
-
-
-func _preparar() -> void:
-	_depois = _tarefa != null
-	if _depois:
-		return
 	_tarefa = Thread.new()
-	_tarefa.start(_preparar_partida.bind(semente, Preferencias.povos(), jogando, _guardada))
+	_tarefa.start(_preparar_partida.bind(semente, Preferencias.povos(), _guardada))
 
 
-static func _preparar_partida(qual: int, povos: Array[String], para_jogar: bool, guardada: Dictionary) -> Partida:
+static func _preparar_partida(qual: int, povos: Array[String], guardada: Dictionary) -> Partida:
 	if guardada:
 		return Gravacao.refazer(guardada.partida)
-	return Cenario.preparar(GeradorMapa.gerar(qual), povos, para_jogar)
+	return Cenario.preparar(GeradorMapa.gerar(qual), povos)
 
 
 func _process(dt: float) -> void:
@@ -150,21 +149,13 @@ func _process(dt: float) -> void:
 	if _tarefa and not _tarefa.is_alive():
 		var partida: Partida = _tarefa.wait_to_finish()
 		_tarefa = null
-		if _depois:
-			partida.encerrar()
-			_preparar()
-		else:
-			_montar(partida)
-	elif carregando.visible:
-		pass
-	elif jogando:
+		_montar(partida)
+	elif jogando and not carregando.visible:
 		_mostrar_recursos()
 		if tropas.velocidade > 0.0:
 			_desde_a_gravacao += dt
 			if _desde_a_gravacao > ENTRE_GRAVACOES:
 				salvar()
-	else:
-		_passear(dt)
 
 
 func _exit_tree() -> void:
@@ -176,48 +167,40 @@ func _exit_tree() -> void:
 func _montar(partida: Partida) -> void:
 	_dados = partida.mapa
 	_vestir(_guardada.get("paisagem", Preferencias.ler("paisagem")))
-	sons.campo_mudo = not jogando
+	sons.campo_mudo = false
 	if _guardada:
 		%Nevoa.set_pressed_no_signal(_guardada.nevoa)
-	tropas.comecar(partida, jogando and (%Nevoa.button_pressed or not Preferencias.ler("teste")), _guardada.get("lembranca", {}))
+	tropas.comecar(partida, (%Nevoa.button_pressed or not Preferencias.ler("teste")), _guardada.get("lembranca", {}))
 	ceu.fundo_preto = tropas.nevoa.ativa
 	if _guardada:
 		cenario.retomar()
-		tropas.sim.terminou.connect(_terminou)
-	elif jogando:
-		cenario.comecar(Preferencias.ler("dificuldade"))
-		tropas.sim.terminou.connect(_terminou)
 	else:
-		cenario.demonstrar()
+		cenario.comecar(Preferencias.ler("dificuldade"))
+	tropas.sim.terminou.connect(_terminou)
 	ceu.recomecar()
-	if jogando:
-		ceu.tempo = partida.tempo
+	ceu.tempo = partida.tempo
 	comando.comecar(_guardada.get("grupos", {}))
 	avisos.comecar(tropas)
 	tropas.sim.usou.connect(func(_u: Heroi, k: String, _de: Vector2, _x: float, _z: float, _t: Unidade) -> void:
 		if k == "eclipse":
 			ceu.eclipse())
 	sons.musica(partida.jogadores[Tropas.JOGADOR].povo)
-	menu.visible = not jogando
-	get_tree().call_group("jogo", "set_visible", jogando)
-	%PainelTeste.visible = jogando and Preferencias.ler("teste")
+	_mostrar_jogo(true)
 	%Semente.text = tr("SEMENTE").format({n = semente})
-	if carregando.visible: # senão é o menu trocando de povo, e a câmera fica onde está
-		ir_para_base()
-		camera.dist = 34.0
-		camera.alvo_dist = 25.0
+	ir_para_base()
+	camera.dist = 34.0
+	camera.alvo_dist = 25.0
 	_retomar()
 	carregando.hide()
-	if jogando:
-		Sons.tocar("horn")
-		if _guardada:
-			camera.pular(_guardada.centro)
-			camera.alvo_dist = _guardada.dist
-			comando.selecionar(_guardada.selecao, true)
-			avisos.mostrar(tr("PARTIDA_RETOMADA"), Avisos.BOM)
-		else:
-			comando.selecionar([cenario.fortaleza.id], true)
-			avisos.mostrar(Teclas.texto("DICA_INICIAL"), Avisos.BOM)
+	Sons.tocar("horn")
+	if _guardada:
+		camera.pular(_guardada.centro)
+		camera.alvo_dist = _guardada.dist
+		comando.selecionar(_guardada.selecao, true)
+		avisos.mostrar(tr("PARTIDA_RETOMADA"), Avisos.BOM)
+	else:
+		comando.selecionar([cenario.fortaleza.id], true)
+		avisos.mostrar(Teclas.texto("DICA_INICIAL"), Avisos.BOM)
 	_guardada = {}
 	_desde_a_gravacao = 0.0
 
@@ -228,21 +211,6 @@ func _vestir(qual: int) -> void:
 	mapa.montar(_dados, _paisagem)
 	ceu.paisagem = _paisagem
 	minimapa.montar(_dados, _paisagem)
-
-
-func _mudar_paisagem() -> void:
-	if _dados and not _tarefa:
-		_vestir(Preferencias.ler("paisagem"))
-		tropas.reassentar()
-
-
-## A câmera do menu ronda a base, deixada à direita do texto.
-func _passear(dt: float) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
-	var ponto := cenario.base + Vector2(sin(t * 0.07) * 6.0 - 9.0, cos(t * 0.05) * 5.0 + 2.0)
-	camera.centro = camera.centro.lerp(ponto, minf(1.0, dt))
-	camera.dist = lerpf(camera.dist, 27.0, minf(1.0, dt * 0.5))
-	camera.posicionar()
 
 
 # ---- partida ----
@@ -262,8 +230,10 @@ func _parar() -> void:
 
 
 func _retomar() -> void:
-	tropas.velocidade = Preferencias.ritmo() if jogando else 1.0
-	camera.ativa = jogando
+	if not jogando:
+		return
+	tropas.velocidade = Preferencias.ritmo()
+	camera.ativa = true
 	ceu.ritmo = tropas.velocidade
 	ceu.set_process(true)
 
@@ -305,6 +275,7 @@ func _notification(o_que: int) -> void:
 
 func _mudar_qualidade() -> void:
 	Qualidade.aplicar(get_viewport(), $Sol)
+	Qualidade.aplicar(menu.get_node("%Palco").tela, menu.get_node("%Palco").sol)
 
 
 ## Refaz o que mostra o nome de alguma tecla.

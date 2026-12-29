@@ -18,7 +18,7 @@ func _init() -> void:
 func _comparar(semente: int, povos: String) -> void:
 	var l: Array[String] = []
 	l.assign(povos.split(""))
-	var s := Cenario.preparar(GeradorMapa.gerar(semente), l, true)
+	var s := Cenario.preparar(GeradorMapa.gerar(semente), l)
 	for i in s.lados:
 		s.por_ia(i, 2 - i)
 	s.em_disputa = true

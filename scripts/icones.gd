@@ -14,18 +14,19 @@ func de(tipo: String, dono: int) -> Texture2D:
 	var cor := tropas.cor(dono) if dono >= 0 else MapaVisual.COR_NEUTRA
 	var ch := "%s%s" % [tipo, cor]
 	if not _prontos.has(ch):
-		_prontos[ch] = _fotografar(tipo, cor)
+		_prontos[ch] = fotografar(tipo, cor, self)
 	return _prontos[ch]
 
 
-func _fotografar(tipo: String, cor: Vector3) -> Texture2D:
+## A foto sai de uma cena à parte, que fica dentro de "onde".
+static func fotografar(tipo: String, cor: Vector3, onde: Node) -> Texture2D:
 	var v := SubViewport.new()
 	v.size = Vector2i(LADO, LADO)
 	v.own_world_3d = true
 	v.transparent_bg = true
 	v.msaa_3d = Viewport.MSAA_4X
 	v.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(v)
+	onde.add_child(v)
 	var peca := Modelos.criar(tipo, Vector3.ZERO, 0.45, cor)
 	peca.material_override = Modelos.sem_nevoa(tipo)
 	v.add_child(peca)

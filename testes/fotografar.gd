@@ -2,7 +2,7 @@ extends SceneTree
 ## Abre o jogo e guarda imagens de vários pontos, para conferir o visual sem jogar.
 ## Uso: godot --path . -s testes/fotografar.gd -- pasta [semente] [paisagem,paisagem...] [vista,vista...] [idioma] [povos]
 ## "povos" são duas letras, a do jogador e a do rival, ou três, com dois inimigos: h, a, o ou v.
-## Vistas: menu, continuar (o menu com uma partida salva), salvas e salvas_menu (os lugares para salvar), retomada (a base rival lembrada, depois de salvar e ler), inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, config, config_trocada, alta, media, baixa, ajuda, vitoria,
+## Vistas: menu, skirmish e ajustes (os painéis do menu), continuar (o menu com uma partida salva), salvas e salvas_menu (os lugares para salvar), retomada (a base rival lembrada, depois de salvar e ler), inicio, vila, erguer, dica, mago, muitas, luta, ataque, noite, pausa, config, config_trocada, alta, media, baixa, ajuda, vitoria,
 ## derrota, altar, heroi, aprender, mira, fera0 a fera4 (um acampamento de cada tipo), caca, itens, longe, bolsa,
 ## nevoa (o começo), nevoa_rival (tropas à beira da base rival, que já foi vista), nevoa_noite, e uma por habilidade: usa_ e o nome dela.
 
@@ -44,13 +44,18 @@ func _rodar() -> void:
 		Preferencias.mudar("paisagem", int(q))
 		for v in vistas:
 			jogo.janela.hide()
-			jogo.gerar(semente, v != "menu") # cada vista parte da mesma situação
-			await _pronto()
-			if not v.begins_with("nevoa") and v not in ["menu", "continuar", "retomada", "salvas_menu"]: # as outras vistas mostram o mapa inteiro
+			if v == "menu" or v == "skirmish" or v == "ajustes":
+				await _menu(v)
+			else:
+				jogo.gerar(semente) # cada vista parte da mesma situação
+				await _pronto()
+			if not v.begins_with("nevoa") and v not in ["menu", "skirmish", "ajustes", "continuar", "retomada", "salvas_menu"]: # as outras vistas mostram o mapa inteiro
 				jogo.tropas.nevoa.ativa = false
 				jogo.ceu.fundo_preto = false
 			if v.begins_with("salvas"):
 				await _salvas(v == "salvas_menu")
+			elif v in ["menu", "skirmish", "ajustes"]:
+				pass
 			elif v in ["continuar", "retomada"]:
 				await _guardar(v == "retomada")
 			else:
@@ -69,6 +74,14 @@ func _rodar() -> void:
 func _pronto() -> void:
 	while jogo.carregando.visible:
 		await process_frame
+
+
+## O menu, com um dos painéis aberto ou só a coluna.
+func _menu(v: String) -> void:
+	jogo.abrir_menu()
+	jogo.menu._mostrar_escolhas()
+	jogo.menu.abrir({"skirmish": jogo.menu.get_node("%PainelSkirmish"), "ajustes": jogo.menu.get_node("%PainelAjustes")}.get(v))
+	await create_timer(2.0).timeout
 
 
 ## Vai à beira da base rival, volta ao menu pelo botão de salvar e, se for o caso, continua.
@@ -101,10 +114,6 @@ func _salvas(no_menu: bool) -> void:
 
 
 func _vista(v: String) -> void:
-	if v == "menu":
-		jogo.menu._mostrar_escolhas()
-		await create_timer(6.0).timeout
-		return
 	var cenario: Cenario = jogo.cenario
 	var tropas: Tropas = jogo.tropas
 	var comando: Comando = jogo.comando
