@@ -553,7 +553,7 @@ func _mostrar_obra(chao: Vector2) -> void:
 	if not _modelo_da_obra:
 		_modelo_da_obra = Modelos.criar(obra, Vector3.ZERO, 0.0, Vector3.ONE)
 		_modelo_da_obra.set_meta("tipo", obra)
-		_modelo_da_obra.material_override = Modelos.sem_nevoa()
+		_modelo_da_obra.material_override = Modelos.sem_nevoa(obra)
 		_modelo_da_obra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tropas.add_child(_modelo_da_obra)
 	var f := Ficha.de(obra)
