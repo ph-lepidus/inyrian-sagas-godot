@@ -121,6 +121,28 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="RotuloVolumeEfeitos" type="Label" parent="Coluna/Opcoes"]
+layout_mode = 2
+text = "VOLUME_EFEITOS"
+
+[node name="VolumeEfeitos" type="HSlider" parent="Coluna/Opcoes"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+
+[node name="RotuloVolumeMusica" type="Label" parent="Coluna/Opcoes"]
+layout_mode = 2
+text = "VOLUME_MUSICA"
+
+[node name="VolumeMusica" type="HSlider" parent="Coluna/Opcoes"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+
 [node name="SobreDificuldade" type="Label" parent="Coluna"]
 unique_name_in_owner = true
 layout_mode = 2

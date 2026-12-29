@@ -7,7 +7,8 @@ const VELOCIDADES := {LENTA = 0.8, NORMAL = 1.0, RAPIDA = 1.35, MUITO_RAPIDA = 2
 static var arquivo := "user://preferencias.cfg" ## Os testes usam outro, para não mexer nas do jogador.
 const POVOS := ["h", "a", "o", "v"]
 
-static var _valores := {idioma = "en", povo = "h", rival = "", dificuldade = 1, paisagem = 0, velocidade = 1, teste = false}
+static var _valores := {idioma = "en", povo = "h", rival = "", dificuldade = 1, paisagem = 0, velocidade = 1, teste = false,
+	volume_efeitos = 0.6, volume_musica = 0.45}
 
 
 static func carregar() -> void:
@@ -26,6 +27,8 @@ static func carregar() -> void:
 	_valores.dificuldade = clampi(_valores.dificuldade, 0, 2)
 	_valores.paisagem = clampi(_valores.paisagem, 0, Paisagens.LISTA.size() - 1)
 	_valores.velocidade = clampi(_valores.velocidade, 0, VELOCIDADES.size() - 1)
+	_valores.volume_efeitos = clampf(_valores.volume_efeitos, 0.0, 1.0)
+	_valores.volume_musica = clampf(_valores.volume_musica, 0.0, 1.0)
 	TranslationServer.set_locale(_valores.idioma)
 
 
@@ -69,3 +72,14 @@ static func listar_velocidades(b: OptionButton) -> void:
 	b.select(_valores.velocidade)
 	b.item_selected.connect(func(i: int) -> void: mudar("velocidade", i))
 
+
+## Liga um controle deslizante a um dos volumes. O dos efeitos toca um deles, para dar a medida.
+static func regular_volume(b: Slider, qual: String) -> void:
+	b.max_value = 1.0
+	b.step = 0.05
+	b.value = _valores[qual]
+	b.value_changed.connect(func(v: float) -> void:
+		mudar(qual, v)
+		Sons.ajustar_volumes()
+		if qual == "volume_efeitos":
+			Sons.tocar("done"))

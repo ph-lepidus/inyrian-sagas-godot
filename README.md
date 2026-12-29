@@ -11,17 +11,16 @@ O trabalho anda por etapas, e cada uma só começa depois que a anterior é test
 5. **Os quatro povos:** Dorchaion, Nogoons e Velachia, ainda sem heróis (aprovada)
 6. **Heróis e altar:** dois heróis por povo, com experiência, níveis e habilidades (aprovada)
 7. **Criaturas neutras e itens:** acampamentos pelo mapa e uma bolsa para cada herói (aprovada)
-8. **Névoa de guerra:** só aparece o que as suas tropas e construções veem (esta etapa)
+8. **Névoa de guerra:** só aparece o que as suas tropas e construções veem (aprovada)
+9. **Sons e música:** os efeitos e as quatro músicas do jogo web (esta etapa)
 
-## O que há na etapa 8
+## O que há na etapa 9
 
-- O mapa começa escuro. Onde já se passou, o terreno e as construções inimigas continuam na tela, apagados; as tropas inimigas, os itens e os efeitos só aparecem à vista.
-- Heróis e quem voa enxergam um pouco mais longe. À noite todos enxergam menos, exceto Dorchaion.
-- O minimapa tem a mesma névoa e só mostra minas e acampamentos já encontrados.
-- Não dá para mirar no que não se vê, nem construir onde nunca se passou.
-- A IA não depende da névoa, como no jogo web: ela sabe onde fica a sua base.
-- O **modo de teste** ganhou um botão que liga e desliga a névoa.
-- Ficam para depois: sons e salvar a partida.
+- São os mesmos 29 efeitos do jogo web: golpes, tiros, magias, obras, coleta, mortes, ordens e avisos.
+- Os sons do mapa pendem para o lado de onde vêm, ficam mais baixos longe do centro da tela e não se ouvem sob a névoa.
+- Cada povo tem a sua música. Quando as suas tropas entram em luta, chegam os tambores; os Nogoons têm tambor sempre.
+- A música e os efeitos têm volumes separados, no menu e na pausa. No zero, ficam desligados.
+- Fica para depois: salvar a partida.
 
 ## Controles
 
@@ -78,5 +77,6 @@ O jogo usa Vulkan (Forward+). Sem Vulkan, o Godot passa sozinho para OpenGL, e o
 - `dados/`: os números das tropas, construções, habilidades e itens, copiados do jogo web pela mesma ferramenta que gera os modelos.
 - `shaders/` e `materiais/`: chão, água, modelos e efeitos.
 - `modelos/`, `icones/` e `texturas/`: gerados do jogo web por `node ferramentas/exportar_do_jogo_web.js`.
+- `sons/`: gravados do jogo web por `node ferramentas/exportar_sons.js`. `scripts/sons.gd` os toca.
 - `textos/textos.csv`: todos os textos, nos três idiomas.
 - `testes/`: comparação dos mapas, das lutas, da economia, da névoa e de partidas inteiras da IA com o jogo web (`node ferramentas/exportar_partidas.js` refaz as partidas de referência), controles simulados, fotos da cena e vitórias por povo em partidas da IA (`equilibrio.gd`). O modo de usar está no começo de cada arquivo.

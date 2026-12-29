@@ -11,6 +11,8 @@ signal obra_comecou(b: Construcao)
 signal trabalhou(u: Unidade, alvo: Unidade) ## Uma martelada, em obra ou conserto.
 signal cortou(u: Unidade, casa: int)
 signal sob_ataque(t: Unidade)
+signal entregou(u: Unidade, ouro: bool) ## Um trabalhador deixou ouro ou madeira em casa.
+signal treinou(u: Unidade) ## Saiu pronta de uma construção.
 signal terminou(vencedor: int)
 signal chegou(h: Heroi) ## Convocado ou de volta pelo altar.
 
@@ -457,12 +459,14 @@ func _entregar(b: Construcao, p: Dictionary) -> void:
 	match p.k:
 		"tropa":
 			var u := _sair(b, p.o_que)
+			treinou.emit(u)
 			if u.f.heroi:
 				chegou.emit(u as Heroi)
 				avisou.emit(b.dono, "HEROI_CHEGOU", {n = u.tipo}, true)
 		"renascer":
 			var h := _sair(b, p.o_que) as Heroi
 			h.herdar(p.de)
+			treinou.emit(h)
 			chegou.emit(h)
 			avisou.emit(b.dono, "HEROI_VOLTOU", {n = h.tipo}, true)
 		"melhoria":
@@ -665,6 +669,7 @@ func _entregar_carga(u: Unidade) -> void:
 	else:
 		j.madeira += ganho
 		j.madeira_colhida += ganho
+	entregou.emit(u, u.carga_ouro)
 	u.carga = 0
 	u.sede = 0
 	u.entregando = false

@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" path="res://menu.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://janela.tscn" id="18"]
 [ext_resource type="Script" path="res://scripts/faixa_de_herois.gd" id="19"]
+[ext_resource type="Script" path="res://scripts/sons.gd" id="20"]
 
 [sub_resource type="Environment" id="amb"]
 background_mode = 1
@@ -107,6 +108,11 @@ environment = SubResource("amb")
 script = ExtResource("5")
 sol = NodePath("../Sol")
 camera = NodePath("../Camera")
+
+[node name="Sons" type="Node" parent="." node_paths=PackedStringArray("camera", "tropas")]
+script = ExtResource("20")
+camera = NodePath("../Camera")
+tropas = NodePath("../Tropas")
 
 [node name="Interface" type="CanvasLayer" parent="."]
 

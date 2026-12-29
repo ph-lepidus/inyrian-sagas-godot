@@ -43,6 +43,7 @@ func apertar(i: int, shift: bool) -> void:
 	if falta:
 		comando.tropas.sim.avisou.emit(Tropas.JOGADOR, "REQUER" if falta.begins_with("b_") else falta, {n = falta}, false)
 	else:
+		Sons.tocar("click")
 		o.acao.call(shift)
 	_cartao()
 	_numeros()
@@ -187,7 +188,9 @@ func _producao(b: Construcao) -> void:
 		elif p.k == "nivel":
 			bt.icon = Cartao.ICONES.nivel
 		bt.tooltip_text = "%s\n%s" % [tr(_nome_do_pedido(b, p)), tr("CANCELAR_PEDIDO")]
-		bt.pressed.connect(func() -> void: comando.tropas.sim.cancelar_producao(b, i))
+		bt.pressed.connect(func() -> void:
+			Sons.tocar("click")
+			comando.tropas.sim.cancelar_producao(b, i))
 		%Fila.add_child(bt)
 
 

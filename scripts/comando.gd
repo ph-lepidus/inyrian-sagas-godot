@@ -59,12 +59,14 @@ func comecar() -> void:
 
 # ---- seleção ----
 
-func selecionar(ids: Array) -> void:
+func selecionar(ids: Array, calado := false) -> void:
 	var l: Array[int] = []
 	for id: int in ids:
 		if id not in l and tropas.sim.pegar(id) and l.size() < MAXIMO:
 			l.append(id)
 	tropas.selecao = l
+	if l and not calado:
+		Sons.tocar("sel")
 	tropas.mina_escolhida = null
 	modo = ""
 	erguendo = false
@@ -464,6 +466,7 @@ func _erguer(chao: Vector2, na_fila: bool) -> bool:
 			if Vector2(u.x, u.z).distance_to(p) < Vector2(quem.x, quem.z).distance_to(p):
 				quem = u
 	s.ordenar(quem, {t = "construir", tipo = obra, x = p.x, z = p.y}, na_fila)
+	Sons.tocar("build")
 	if not na_fila:
 		erguendo = false
 	return true
@@ -475,6 +478,7 @@ func _todas(us: Array[Unidade], o: Dictionary, na_fila: bool) -> void:
 
 
 func _sinal(p: Vector2, cor: Color) -> void:
+	Sons.tocar("ord")
 	efeitos.ordem(tropas.no_solo(p.x, p.y), cor)
 
 
@@ -486,7 +490,7 @@ func _process(_dt: float) -> void:
 		return
 	tropas.todas_as_barras = Input.is_key_pressed(KEY_ALT)
 	if selecionadas().any(func(e: Unidade) -> bool: return not tropas.nevoa.mostra(e)):
-		selecionar(_ids(minhas())) # um inimigo que entrou na névoa
+		selecionar(_ids(minhas()), true) # um inimigo que entrou na névoa
 	var m := get_viewport().get_mouse_position()
 	var u := tropas.apontar(m) if _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null
 	tropas.item_sobre = _item_em(m, u) if modo == "" and _inicio == Vector2.INF and get_viewport().gui_get_hovered_control() == null else null

@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 8: fog of war,Protótipo · Etapa 8: névoa de guerra,Prototipo · Etapa 8: niebla de guerra
+ETAPA,Prototype · Stage 9: sound and music,Protótipo · Etapa 9: sons e música,Prototipo · Etapa 9: sonido y música
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -146,6 +146,8 @@ FACIL_D,"The enemy grows slowly, attacks for the first time after 11 minutes and
 NORMAL_D,"The first attack comes after 8 and a half minutes, and there is a truce between one wave and the next.","O primeiro ataque vem depois de 8 minutos e meio, e há uma trégua entre uma onda e outra.","El primer ataque llega tras 8 minutos y medio, y hay una tregua entre una oleada y otra."
 DIFICIL_D,"The enemy gathers more from each trip, attacks after 4 minutes and barely gives you time to breathe.","O inimigo rende mais em cada viagem, ataca depois de 4 minutos e quase não dá descanso.","El enemigo obtiene más en cada viaje, ataca tras 4 minutos y apenas da respiro."
 VELOCIDADE,Speed,Velocidade,Velocidad
+VOLUME_EFEITOS,Effects volume,Volume dos efeitos,Volumen de los efectos
+VOLUME_MUSICA,Music volume,Volume da música,Volumen de la música
 LENTA,Slow,Lenta,Lenta
 RAPIDA,Fast,Rápida,Rápida
 MUITO_RAPIDA,Very fast,Muito rápida,Muy rápida

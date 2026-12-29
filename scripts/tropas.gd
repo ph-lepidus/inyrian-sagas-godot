@@ -12,6 +12,9 @@ const COR_DA_MAGIA := {h = Color(0.6, 0.8, 1), a = Color(0.7, 0.6, 1), o = Color
 const COM_MODELO := {arrow = "p_arrow", rock = "p_rock", spear = "p_spear", bomb = "p_bomb", ball = "p_ball"} ## Projéteis que são objetos.
 const COR_DA_ZONA := {alch = Color(0.5, 1, 0.3), blizzard = Color(0.6, 0.85, 1), embers = Color(1, 0.45, 0.1), volley = Color(0.7, 0.7, 1), starfall = Color(0.8, 0.6, 1), vsmoke = Color(0.6, 0.65, 0.62), vbomb = Color(1, 0.6, 0.2)}
 const COR_DO_NEUTRO := Color(1, 0.85, 0.3)
+## Som de cada projétil ao sair e de cada zona ao se abrir. Os que faltam são mágicos.
+const SOM_DO_TIRO := {arrow = "arrow", marrow = "arrow", spear = "arrow", bullet = "gun", ball = "boom", rock = "thud", bomb = "arrow", fire = "fire", ice = "ice"}
+const SOM_DA_ZONA := {embers = "fire", volley = "arrow", blizzard = "storm", starfall = "dark", alch = "fire", vsmoke = "fire", vbomb = "horn"}
 const BOLSA := Vector3(0, 0.5, 0) ## Do chão ao meio de um item caído.
 const TAMANHO_DO_HEROI := 1.05
 const TEMPO_CORPO := 24.0 ## Segundos até o corpo começar a afundar.
@@ -95,7 +98,7 @@ func comecar(partida: Partida, com_nevoa := false) -> void:
 	sim.saltou.connect(func(de: Unidade, para: Unidade, k: String) -> void: efeitos.raio(_peito(de), _peito(para), Color(0.6, 0.85, 1) if k == "bolt" else Color(0.75, 0.6, 1)))
 	sim.usou.connect(_usou)
 	sim.explodiu.connect(_explodiu)
-	sim.subiu_de_nivel.connect(func(h: Heroi) -> void: efeitos.nivel(no_solo(h.x, h.z)))
+	sim.subiu_de_nivel.connect(func(h: Heroi) -> void: efeitos.nivel(no_solo(h.x, h.z), true))
 	sim.chegou.connect(func(h: Heroi) -> void: efeitos.nivel(no_solo(h.x, h.z)))
 	sim.invocou.connect(_invocou)
 	sim.saqueou.connect(_saqueou)
@@ -103,7 +106,16 @@ func comecar(partida: Partida, com_nevoa := false) -> void:
 	sim.recolheu.connect(_recolheu)
 	sim.usou_item.connect(_usou_item)
 	sim.terminou_construcao.connect(_terminou)
-	sim.obra_comecou.connect(func(b: Construcao) -> void: efeitos.fumaca(no_solo(b.x, b.z), 10, Color(0.55, 0.47, 0.36), 1.4))
+	sim.obra_comecou.connect(func(b: Construcao) -> void:
+		Sons.no_mapa("build", b.x, b.z)
+		efeitos.fumaca(no_solo(b.x, b.z), 10, Color(0.55, 0.47, 0.36), 1.4))
+	sim.abriu_zona.connect(func(q: Simulacao.Zona) -> void: Sons.no_mapa(SOM_DA_ZONA.get(q.habilidade, "magic"), q.x, q.z))
+	sim.entregou.connect(func(u: Unidade, ouro: bool) -> void:
+		if u.dono == JOGADOR:
+			Sons.no_mapa("gold" if ouro else "chop", u.x, u.z, 0.22))
+	sim.treinou.connect(func(u: Unidade) -> void:
+		if u.dono == JOGADOR:
+			Sons.no_mapa("done", u.x, u.z, 0.5))
 	sim.trabalhou.connect(_trabalhou)
 	sim.cortou.connect(_cortou)
 	sim.arvore_caiu.connect(mapa.derrubar)
@@ -427,6 +439,8 @@ func _terminou(b: Construcao) -> void:
 				_por_construcao(f)
 			else:
 				f.mudou = true
+	if b.dono == JOGADOR and not Sons.calado():
+		Sons.tocar("done")
 	var p := no_solo(b.x, b.z)
 	efeitos.fumaca(p + Vector3(0, 0.2, 0), 8, Color(0.6, 0.55, 0.45), 1.5)
 	for i in 18:
@@ -436,6 +450,7 @@ func _terminou(b: Construcao) -> void:
 func _trabalhou(u: Unidade, alvo: Unidade) -> void:
 	if u.escondida:
 		return
+	Sons.no_mapa("build", u.x, u.z, 0.55)
 	efeitos.faiscas(no_solo(u.x + sin(u.giro) * 0.7, u.z + cos(u.giro) * 0.7) + Vector3(0, 0.9, 0), 3, Color(1, 0.8, 0.4), 2.0, 0.09, 0.35)
 	if randf() < 0.5:
 		var r := alvo.f.raio
@@ -445,6 +460,7 @@ func _trabalhou(u: Unidade, alvo: Unidade) -> void:
 func _cortou(_u: Unidade, casa: int) -> void:
 	const N := GeradorMapa.N
 	var p := no_solo(casa % N + 0.5, casa / N + 0.5) + Vector3(0, 0.9, 0)
+	Sons.no_mapa("chop", p.x, p.z, 0.5)
 	for i in 3:
 		efeitos.particula(p + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), Efeitos.LASCA, 0.08, 0.6, Color(0.75, 0.58, 0.36),
 			{vel = Vector3(randf_range(-1.5, 1.5), 1.5, randf_range(-1.5, 1.5)), peso = 7.0, soma = 0.0, giro = randf() * 3.0})
@@ -486,12 +502,13 @@ func _morreu(u: Unidade) -> void:
 	f.chao = no_solo(u.x, u.z).y
 	_corpos.append(f)
 	f.no.set_instance_shader_parameter("movimento", Vector4(f.fase, 0.0, 0.0, 0.0))
-	efeitos.morte(f.no.position + Vector3(0, 1, 0))
+	efeitos.morte(f.no.position + Vector3(0, 1, 0), u.f.raio > 0.65)
 
 
 func _golpeou(u: Unidade, alvo: Unidade) -> void:
 	var a := atan2(u.x - alvo.x, u.z - alvo.z)
 	var d := alvo.f.raio if alvo.f.predio else 0.2
+	Sons.no_mapa("thud" if u.f.raio > 0.7 else "clash", alvo.x, alvo.z, 0.55)
 	if u.f.area: # golpe largo
 		efeitos.fumaca(no_solo(alvo.x, alvo.z), 6, Color(0.55, 0.47, 0.36), 0.8)
 	efeitos.pancada(no_solo(alvo.x, alvo.z) + Vector3(sin(a) * d, 1.2 if alvo.f.predio else 0.95, cos(a) * d))
@@ -525,6 +542,7 @@ func _usou_item(h: Heroi, tipo: String) -> void:
 	var p := no_solo(h.x, h.z)
 	var i := Item.de(tipo)
 	if i.da_mana:
+		Sons.no_mapa("magic", h.x, h.z, 0.6)
 		efeitos.conjurou(p, Color(0.4, 0.6, 1))
 		efeitos.particula(p + Vector3(0, 0.12, 0), Efeitos.ONDA, 0.3, 0.7, Color(0.4, 0.6, 1), {fim = 1.3, orienta = Efeitos.NO_CHAO})
 	elif not i.cura_em_volta:
@@ -563,6 +581,7 @@ func _atirou(p: Simulacao.Projetil) -> void:
 		no.scale = Vector3.ONE * 1.15
 		no.hide()
 		add_child(no)
+	Sons.no_mapa(SOM_DO_TIRO.get(p.tipo, "magic"), p.x0, p.z0, 0.5)
 	if p.tipo in ["bullet", "ball"]:
 		efeitos.disparo(Vector3(p.x0, p.y0, p.z0), p.tipo == "ball")
 	_projeteis[p] = no
@@ -622,7 +641,9 @@ func _usou(u: Heroi, habilidade: String, de: Vector2, x: float, z: float, alvo: 
 		"blink":
 			efeitos.onda(no_solo(de.x, de.y), 1.4, Color(0.75, 0.55, 1))
 			efeitos.onda(p, 1.4, Color(0.75, 0.55, 1))
-		"vorder": efeitos.onda(p, 10.0, Color(0.4, 1, 0.7))
+		"vorder":
+			Sons.no_mapa("magic", u.x, u.z, 0.6)
+			efeitos.onda(p, 10.0, Color(0.4, 1, 0.7))
 		"vkeg":
 			efeitos.explosao(onde, 3.4)
 			_tremer(Vector2(x, z), 0.6)

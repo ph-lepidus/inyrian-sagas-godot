@@ -113,6 +113,7 @@ static func _aprender(l: Array, c: Comando) -> void:
 		l[i] = {icone = icone_da_habilidade(k), nome = _nome_da_habilidade(c, k, nivel), dica = "HAB_%s_D%d" % [k, nivel], falta = falta, etiqueta = str(nivel),
 			acao = func(_s: bool) -> void:
 				h.aprender(k)
+				Sons.tocar("level", 0.5)
 				c.aprendendo = h.pontos > 0}
 		if Habilidade.de(k).modo != "aura":
 			l[i].mana = [Habilidade.de(k).mana, Herois.recarga(k, nivel)]
