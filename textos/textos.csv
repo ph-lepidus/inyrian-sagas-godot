@@ -1,5 +1,5 @@
 keys,en,pt_BR,es
-ETAPA,Prototype · Stage 10: saved games,Protótipo · Etapa 10: partida salva,Prototipo · Etapa 10: partida guardada
+ETAPA,Prototype · Stage 11: settings and keys,Protótipo · Etapa 11: configurações e teclas,Prototipo · Etapa 11: configuración y teclas
 MAPA_0,Vale of Varograd,Vale de Varograd,Valle de Varograd
 MAPA_1,Forest of Nymirel,Bosque de Nymirel,Bosque de Nymirel
 MAPA_2,Ashes of Kharg,Cinzas de Kharg,Cenizas de Kharg
@@ -10,7 +10,7 @@ TELA_CHEIA,Full screen,Tela cheia,Pantalla completa
 SAIR,Quit,Sair,Salir
 GERANDO,Shaping the land...,Moldando a terra...,Moldeando la tierra...
 SEMENTE,Map no. {n},Mapa nº {n},Mapa n.º {n}
-AJUDA,"Right button: move, attack, gather, repair or set the rally point · Shift: queue · ` whole army · 1–9: groups · . idle worker · F1–F2: heroes · Alt: health bars · Space: base","Botão direito: mover, atacar, coletar, consertar ou marcar a reunião · Shift: enfileirar · ' todo o exército · 1–9: grupos · . trabalhador parado · F1–F2: heróis · Alt: barras de vida · Espaço: base","Botón derecho: mover, atacar, recolectar, reparar o marcar la reunión · Shift: poner en cola · º todo el ejército · 1–9: grupos · . trabajador sin tarea · F1–F2: héroes · Alt: barras de vida · Espacio: base"
+AJUDA,"Right button: move, attack, gather, repair or set the rally point · Shift: queue · {exercito} whole army · {grupos}: groups · {ocioso} idle worker · {h1} {h2}: heroes · {barras}: health bars · {base}: base","Botão direito: mover, atacar, coletar, consertar ou marcar a reunião · Shift: enfileirar · {exercito} todo o exército · {grupos}: grupos · {ocioso} trabalhador parado · {h1} {h2}: heróis · {barras}: barras de vida · {base}: base","Botón derecho: mover, atacar, recolectar, reparar o marcar la reunión · Shift: poner en cola · {exercito} todo el ejército · {grupos}: grupos · {ocioso} trabajador sin tarea · {h1} {h2}: héroes · {barras}: barras de vida · {base}: base"
 h_worker,Peasant,Camponês,Campesino
 h_druz,Druzhinnik,Druzhinnik,Druzhinnik
 h_archer,Luchnik,Luchnik,Luchnik
@@ -74,7 +74,7 @@ OURO,Gold,Ouro,Oro
 MADEIRA,Wood,Madeira,Madera
 SUPRIMENTO,Supply,Suprimento,Suministros
 OCIOSOS,{n} idle,{n} sem tarefa,{n} sin tarea
-OCIOSOS_DICA,Go to the next idle worker (. key).,Vai até o próximo trabalhador parado (tecla .).,Va al siguiente trabajador sin tarea (tecla .).
+OCIOSOS_DICA,Go to the next idle worker ({ocioso}).,Vai até o próximo trabalhador parado ({ocioso}).,Va al siguiente trabajador sin tarea ({ocioso}).
 CURTO,melee,corpo a corpo,cuerpo a cuerpo
 VIDA,Health,Vida,Vida
 CONSTRUIR,Build,Construir,Construir
@@ -188,20 +188,20 @@ ABATES,Kills,Abates,Abatidos
 PERDAS,Losses,Perdas,Pérdidas
 ARRASADAS,Razed,Arrasadas,Arrasados
 DESTRUIDA,Building destroyed: {n}.,Construção destruída: {n}.,Edificio destruido: {n}.
-DICA_INICIAL,Train workers (Q) and raise your first buildings.,Treine trabalhadores (Q) e erga suas primeiras construções.,Entrena trabajadores (Q) y levanta tus primeros edificios.
+DICA_INICIAL,Train workers ({c0}) and raise your first buildings.,Treine trabalhadores ({c0}) e erga suas primeiras construções.,Entrena trabajadores ({c0}) y levanta tus primeros edificios.
 AJUDA_META,"Destroy every enemy building to win. You lose if your last one falls. Workers gather gold and wood; use them to build, train troops and research upgrades.","Destrua todas as construções inimigas para vencer. Você perde se a sua última cair. Trabalhadores coletam ouro e madeira, que servem para construir, treinar tropas e pesquisar melhorias.","Destruye todos los edificios enemigos para vencer. Pierdes si cae el último de los tuyos. Los trabajadores recolectan oro y madera, que sirven para construir, entrenar tropas e investigar mejoras."
 AJUDA_SELECIONAR,Left button,Botão esquerdo,Botón izquierdo
 AJUDA_SELECIONAR_D,"Selects. Drag to pick a group, double-click to pick every unit of the same kind in view.","Seleciona. Arraste para pegar um grupo, dê dois cliques para pegar todas do mesmo tipo à vista.","Selecciona. Arrastra para elegir un grupo, haz doble clic para elegir todas las del mismo tipo a la vista."
 AJUDA_BOTAO_DIREITO,Right button,Botão direito,Botón derecho
 AJUDA_BOTAO_DIREITO_D,"Moves, attacks, gathers, repairs or, with a building selected, sets the rally point.","Move, ataca, coleta, conserta ou, com uma construção selecionada, marca o ponto de reunião.","Mueve, ataca, recolecta, repara o, con un edificio seleccionado, marca el punto de reunión."
-AJUDA_TECLAS,Q to V,Q a V,Q a V
-AJUDA_TECLAS_D,"The buttons in the corner: build, train, upgrade, attack, stop, hold and patrol. Rest the pointer on one to read about it.","Os botões do canto: construir, treinar, melhorar, atacar, parar, manter e patrulhar. Pare o ponteiro em um para ler sobre ele.","Los botones de la esquina: construir, entrenar, mejorar, atacar, detener, mantener y patrullar. Deja el puntero sobre uno para leer sobre él."
+AJUDA_TECLAS,{cartao},{cartao},{cartao}
+AJUDA_TECLAS_D,"The buttons in the corner: build, train, upgrade, attack, stop, hold and patrol. Rest the pointer on one to read about it. Every key can be changed in Settings.","Os botões do canto: construir, treinar, melhorar, atacar, parar, manter e patrulhar. Pare o ponteiro em um para ler sobre ele. Todas as teclas podem ser trocadas em Configurações.","Los botones de la esquina: construir, entrenar, mejorar, atacar, detener, mantener y patrullar. Deja el puntero sobre uno para leer sobre él. Todas las teclas se pueden cambiar en Configuración."
 AJUDA_FILA,Shift,Shift,Shift
 AJUDA_FILA_D,"Queues orders and buildings, adds to the selection or trains five at once.","Enfileira ordens e construções, soma à seleção ou treina cinco de uma vez.","Pone en cola órdenes y edificios, suma a la selección o entrena cinco a la vez."
-AJUDA_GRUPOS,1 to 9,1 a 9,1 a 9
-AJUDA_GRUPOS_D,"Call a group. Save one with Alt, Shift or Ctrl and the number, or with the + button.","Chamam um grupo. Guarde um com Alt, Shift ou Ctrl e o número, ou com o botão +.","Llaman a un grupo. Guarda uno con Alt, Shift o Ctrl y el número, o con el botón +."
+AJUDA_GRUPOS,{grupos},{grupos},{grupos}
+AJUDA_GRUPOS_D,"Call a group. Save one with {guardar} and its key, or with the + button.","Chamam um grupo. Guarde um com {guardar} e a tecla dele, ou com o botão +.","Llaman a un grupo. Guarda uno con {guardar} y su tecla, o con el botón +."
 AJUDA_CAMERA,Camera,Câmera,Cámara
-AJUDA_CAMERA_D,"Arrows, screen edges, middle button or minimap. The wheel zooms and Space goes back to the base.","Setas, bordas da tela, botão do meio ou minimapa. A roda aproxima e Espaço volta à base.","Flechas, bordes de la pantalla, botón central o minimapa. La rueda acerca y Espacio vuelve a la base."
+AJUDA_CAMERA_D,"{camera}, screen edges, middle button or minimap. The wheel zooms and {base} goes back to the base.","{camera}, bordas da tela, botão do meio ou minimapa. A roda aproxima e {base} volta à base.","{camera}, bordes de la pantalla, botón central o minimapa. La rueda acerca y {base} vuelve a la base."
 AJUDA_BASE,Defense,Defesa,Defensa
 AJUDA_BASE_D,Halls and towers shoot on their own. A tower and a few troops at home hold the first waves.,Fortalezas e torres atiram sozinhas. Uma torre e algumas tropas em casa seguram as primeiras ondas.,Las fortalezas y torres disparan solas. Una torre y algunas tropas en casa frenan las primeras oleadas.
 a_worker,Gatherer,Colhedor,Recolector
@@ -555,13 +555,13 @@ HEROI_CAIU,{n} fell in battle. Revive at: {altar}.,{n} caiu em batalha. Para rev
 HEROI_INIMIGO_CAIU,"{n}, enemy hero, was defeated!","{n}, do lado inimigo, caiu em batalha!","¡{n}, del bando enemigo, ha caído en batalla!"
 HEROI_CHEGOU,{n} arrives on the battlefield.,{n} chega ao campo de batalha.,{n} llega al campo de batalla.
 HEROI_VOLTOU,{n} returns to the battlefield.,{n} volta ao campo de batalha.,{n} vuelve al campo de batalla.
-HEROI_SUBIU,{n} reached level {nivel}. Learn an ability (V).,{n} chegou ao nível {nivel}. Aprenda uma habilidade (V).,{n} ha llegado al nivel {nivel}. Aprende una habilidad (V).
+HEROI_SUBIU,{n} reached level {nivel}. Learn an ability ({c11}).,{n} chegou ao nível {nivel}. Aprenda uma habilidade ({c11}).,{n} ha llegado al nivel {nivel}. Aprende una habilidad ({c11}).
 HEROI_DICA,"{n}, level {nivel}. Press twice to go there.","{n}, nível {nivel}. Aperte duas vezes para ir até lá.","{n}, nivel {nivel}. Púlsalo dos veces para ir hasta allí."
 HEROI_CAIDO_DICA,{n} has fallen. Click to select the altar.,{n} caiu. Clique para selecionar o altar.,{n} ha caído. Haz clic para seleccionar el altar.
 EXPERIENCIA,Hero level +1,Nível de herói +1,Nivel de héroe +1
 EXPERIENCIA_DICA,Test button: your heroes on the field gain one level.,Botão de teste: seus heróis em campo sobem um nível.,Botón de prueba: tus héroes en el campo suben un nivel.
 AJUDA_HEROIS,Heroes,Heróis,Héroes
-AJUDA_HEROIS_D,"Summoned at the altar, the first for free. They gain levels by fighting nearby. Q, W, E and R use abilities, V learns new ones, F1 and F2 select each hero, Tab switches between them.","Vêm do altar, o primeiro de graça. Ganham níveis nas lutas por perto. Q, W, E e R usam as habilidades, V aprende novas, F1 e F2 selecionam cada herói e Tab alterna entre eles.","Vienen del altar, el primero gratis. Ganan niveles en las luchas cercanas. Q, W, E y R usan las habilidades, V aprende otras, F1 y F2 seleccionan a cada héroe y Tab alterna entre ellos."
+AJUDA_HEROIS_D,"Summoned at the altar, the first for free. They gain levels by fighting nearby. {c0}, {c1}, {c2} and {c3} use abilities, {c11} learns new ones, {h1} and {h2} select each hero, {trocar} switches between them.","Vêm do altar, o primeiro de graça. Ganham níveis nas lutas por perto. {c0}, {c1}, {c2} e {c3} usam as habilidades, {c11} aprende novas, {h1} e {h2} selecionam cada herói e {trocar} alterna entre eles.","Vienen del altar, el primero gratis. Ganan niveles en las luchas cercanas. {c0}, {c1}, {c2} y {c3} usan las habilidades, {c11} aprende otras, {h1} y {h2} seleccionan a cada héroe y {trocar} alterna entre ellos."
 c_wolf,Gray Wolf,Lobo Cinzento,Lobo Gris
 c_bandit,Bandit,Bandoleiro,Bandolero
 c_band2,Outlaw Archer,Arqueiro Fora da Lei,Arquero Forajido
@@ -588,7 +588,7 @@ ITEM_heart_D,+250 maximum health.,+250 de vida máxima.,+250 de vida máxima.
 ITEM_crown,Crown of the Ancient Ice,Coroa do Gelo Antigo,Corona del Hielo Antiguo
 ITEM_crown_D,"+18 damage, +5 armor and +300 health.","+18 de dano, +5 de armadura e +300 de vida.","+18 de daño, +5 de armadura y +300 de vida."
 ITEM_DE_USAR,Click to use.,Clique para usar.,Haz clic para usar.
-TECLADO_NUMERICO,Numpad {n},Num {n},Num {n}
+TECLADO_NUMERICO,Num {n},Num {n},Num {n}
 ITEM_RECEBIDO,{n} received: {item}.,{n} recebeu: {item}.,{n} recibió: {item}.
 BOLSA_CHEIA,{n} cannot carry more items.,{n} não consegue levar mais itens.,{n} no puede llevar más objetos.
 CAIR_ITEM,Drop an item,Cair um item,Soltar un objeto
@@ -598,3 +598,45 @@ AJUDA_CRIATURAS_D,"Their camps are the dots on the minimap, stronger as they tur
 NEVOA,Fog of war,Névoa de guerra,Niebla de guerra
 AJUDA_NEVOA,Fog of war,Névoa,Niebla
 AJUDA_NEVOA_D,"You only see enemies near your troops and buildings. At night they see less far, except the Dorchaion.","Você só vê o inimigo perto das suas tropas e construções. À noite elas enxergam menos longe, exceto as de Dorchaion.","Solo ves al enemigo cerca de tus tropas y edificios. De noche ven menos lejos, excepto los de Dorchaion."
+CONFIGURACOES,Settings,Configurações,Configuración
+QUALIDADE,Graphics quality,Qualidade gráfica,Calidad gráfica
+QUALIDADE_ALTA,High,Alta,Alta
+QUALIDADE_MEDIA,Medium,Média,Media
+QUALIDADE_BAIXA,"Low, no shadows","Baixa, sem sombras","Baja, sin sombras"
+TECLAS_META,"Click a shortcut and press the new key. If it is already in use, the two swap keys. Esc cancels.","Clique em um atalho e aperte a nova tecla. Se ela já tiver uso, os dois trocam de tecla. Esc cancela.","Haz clic en un atajo y pulsa la nueva tecla. Si ya está en uso, los dos cambian de tecla. Esc cancela."
+APERTE_A_TECLA,Press the new key for “{a}”. Esc cancels.,Aperte a nova tecla para “{a}”. Esc cancela.,Pulsa la nueva tecla para “{a}”. Esc cancela.
+TECLA_TROCADA,“{a}” now uses {t}.,“{a}” agora usa {t}.,“{a}” ahora usa {t}.
+TECLA_AS_DUAS,"“{a}” now uses {t}, and “{b}” moved to {u}.","“{a}” agora usa {t}, e “{b}” passou para {u}.","“{a}” ahora usa {t}, y “{b}” pasó a {u}."
+TECLA_EM_USO,That key is already used by “{b}”. Choose a free one.,Essa tecla já é usada em “{b}”. Escolha uma livre.,Esa tecla ya se usa en “{b}”. Elige una libre.
+TECLA_FIXA,{t} has a fixed use. Choose another key.,{t} tem uso fixo. Escolha outra tecla.,{t} tiene un uso fijo. Elige otra tecla.
+TECLA_COMBINA,"Shift, Ctrl and Alt combine with other keys and cannot be used alone here.","Shift, Ctrl e Alt combinam com outras teclas e não podem ser usadas sozinhas aqui.","Shift, Ctrl y Alt se combinan con otras teclas y no se pueden usar solas aquí."
+TECLA_ESTRANHA,That key was not recognized. Try another.,Não reconheci essa tecla. Tente outra.,No se reconoció esa tecla. Prueba con otra.
+TECLA_ESPACO,Space,Espaço,Espacio
+DE_ATE,{a} to {b},{a} a {b},{a} a {b}
+RESTAURAR_TECLAS,Restore default keys,Restaurar teclas padrão,Restaurar teclas originales
+TECLAS_RESTAURADAS,Default keys restored.,Teclas padrão restauradas.,Teclas originales restauradas.
+TECLAS_DO_CARTAO,Command buttons,Botões de ordens,Botones de órdenes
+TECLAS_DO_CARTAO_D,"The twelve buttons in the corner, in the same position.","Os doze botões do canto, na mesma posição.","Los doce botones de la esquina, en la misma posición."
+TECLAS_DOS_HEROIS,Heroes and items,Heróis e itens,Héroes y objetos
+TECLAS_DOS_GRUPOS,Groups,Grupos,Grupos
+TECLAS_DO_RESTO,"Camera, selection and pause","Câmera, seleção e pausa","Cámara, selección y pausa"
+GUARDAR_GRUPO,Save with {t},Guardar com {t},Guardar con {t}
+GUARDAR_GRUPO_D,Hold this key and press the group's key to save the selected troops in it.,Segure esta tecla e aperte a do grupo para guardar nele as tropas selecionadas.,Mantén esta tecla y pulsa la del grupo para guardar en él las tropas seleccionadas.
+GUARDAR_QUALQUER,"Alt, Shift or Ctrl","Alt, Shift ou Ctrl","Alt, Shift o Ctrl"
+GUARDAR_ALT,Alt,Alt,Alt
+GUARDAR_SHIFT,Shift,Shift,Shift
+GUARDAR_CTRL,Ctrl,Ctrl,Ctrl
+ACAO_BOTAO,Button {n},Botão {n},Botón {n}
+ACAO_GRUPO,Group {n},Grupo {n},Grupo {n}
+ACAO_HEROI,Hero {n},Herói {n},Héroe {n}
+ACAO_ITEM,Item {n},Item {n},Objeto {n}
+ACAO_CIMA,Camera up,Câmera para cima,Cámara arriba
+ACAO_BAIXO,Camera down,Câmera para baixo,Cámara abajo
+ACAO_ESQUERDA,Camera left,Câmera para a esquerda,Cámara a la izquierda
+ACAO_DIREITA,Camera right,Câmera para a direita,Cámara a la derecha
+ACAO_BASE,Go to the base,Ir para a base,Ir a la base
+ACAO_EXERCITO,Select the whole army,Selecionar todo o exército,Seleccionar todo el ejército
+ACAO_OCIOSO,Next idle worker,Próximo trabalhador parado,Siguiente trabajador sin tarea
+ACAO_TROCAR,Switch hero,Alternar o herói,Cambiar de héroe
+ACAO_BARRAS,Health bars (hold),Barras de vida (segurar),Barras de vida (mantener)
+ACAO_PAUSA,Pause,Pausar,Pausar

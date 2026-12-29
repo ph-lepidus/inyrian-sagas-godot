@@ -1,12 +1,12 @@
 class_name Cartao
-## Monta as 12 ordens do cartão, conforme o que está selecionado. A posição é a tecla: as três
-## fileiras do teclado, de Q a R, de A a F e de Z a V.
+## Monta as 12 ordens do cartão, conforme o que está selecionado. A posição é a tecla:
+## em Teclas, "c0" a "c11", que de início são as três fileiras do teclado, de Q a V.
 ##
 ## Cada ordem é um dicionário: icone (textura), nome, dica, custo {ouro, madeira, suprimento,
 ## tempo}, numeros (Ficha), falta (chave ou texto do que impede), ligado, etiqueta, mana [mana,
 ## recarga], espera (parte da recarga que falta) e acao, que recebe se o Shift está apertado.
 
-const TECLAS := "QWERASDFZXCV"
+const VAGAS := 12
 
 const ICONES := {
 	atacar = preload("res://icones/atacar.svg"), parar = preload("res://icones/parar.svg"), manter = preload("res://icones/manter.svg"),
@@ -26,7 +26,7 @@ static func icone_da_melhoria(povo: String, i: int) -> Texture2D:
 
 static func de(c: Comando, icones: Icones) -> Array:
 	var l := []
-	l.resize(12)
+	l.resize(VAGAS)
 	var meus := c.minhas()
 	if meus.is_empty():
 		return l

@@ -41,11 +41,14 @@ func _ready() -> void:
 	menu.pediu_partidas.connect(func() -> void:
 		janela.em_disputa = false
 		janela.partidas())
+	menu.pediu_configuracoes.connect(janela.configuracoes)
 	menu.pediu_tela_cheia.connect(_tela_cheia)
 	janela.fechou.connect(_retomar)
 	janela.pediu_menu.connect(_sair_para_o_menu)
 	janela.pediu_salvar.connect(func(lugar: int, nome: String) -> void: salvar(true, lugar, nome))
 	janela.pediu_carregar.connect(carregar_partida)
+	janela.mudou_qualidade.connect(_mudar_qualidade)
+	janela.mudou_teclas.connect(_mostrar_teclas)
 	janela.pediu_tela_cheia.connect(_tela_cheia)
 	comando.pediu_pausa.connect(pausar)
 	%Pausar.pressed.connect(pausar)
@@ -59,6 +62,8 @@ func _ready() -> void:
 		ceu.fundo_preto = v)
 	%Nomes.toggled.connect(func(v: bool) -> void: tropas.nomes_visiveis = v)
 	%Ociosos.pressed.connect(comando.proximo_ocioso)
+	_mudar_qualidade()
+	_mostrar_teclas()
 	randomize()
 	abrir_menu()
 
@@ -212,7 +217,7 @@ func _montar(partida: Partida) -> void:
 			avisos.mostrar(tr("PARTIDA_RETOMADA"), Avisos.BOM)
 		else:
 			comando.selecionar([cenario.fortaleza.id], true)
-			avisos.mostrar(tr("DICA_INICIAL"), Avisos.BOM)
+			avisos.mostrar(Teclas.texto("DICA_INICIAL"), Avisos.BOM)
 	_guardada = {}
 	_desde_a_gravacao = 0.0
 
@@ -295,6 +300,21 @@ func _notification(o_que: int) -> void:
 		salvar(true)
 	elif o_que == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		%Semente.text = tr("SEMENTE").format({n = semente})
+		_mostrar_teclas()
+
+
+func _mudar_qualidade() -> void:
+	Qualidade.aplicar(get_viewport(), $Sol)
+
+
+## Refaz o que mostra o nome de alguma tecla.
+func _mostrar_teclas() -> void:
+	Teclas.esquecer_nomes()
+	%Ajuda.text = Teclas.texto("AJUDA")
+	%Ociosos.tooltip_text = Teclas.texto("OCIOSOS_DICA")
+	$Interface/Esquerda/Herois.refazer()
+	if tropas.sim:
+		%PainelTropas.refazer()
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
@@ -303,4 +323,4 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	match e.keycode:
 		KEY_F11: _tela_cheia()
 		KEY_F10: pausar()
-		KEY_SPACE when camera.ativa: ir_para_base()
+		_ when camera.ativa and Teclas.acao(e) == "base": ir_para_base()

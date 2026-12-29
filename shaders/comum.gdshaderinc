@@ -4,6 +4,7 @@ global uniform vec3 sol_dir;
 global uniform vec3 sol_cor;
 global uniform vec3 ceu_cor;
 global uniform vec3 chao_cor;
+global uniform float sombras; // 0 na qualidade baixa (scripts/qualidade.gd)
 
 // Cor escolhida em sRGB para a conta de luz, com a mesma curva do jogo web.
 vec3 linear(vec3 c) {
@@ -23,8 +24,9 @@ vec3 saida(vec3 c, bool srgb) {
 }
 
 // 2. O sol com sombra é somado ao ambiente depois da conversão para sRGB, o que clarearia demais.
+//    Sem sombra ele entra na mesma conta do ambiente, e não há o que corrigir.
 //    Devolve a luz que, somada desse jeito, dá o mesmo que a soma linear de "amb" e "sol".
 vec3 soma_sol(vec3 sol, vec3 amb, bool srgb) {
 	const vec3 g = vec3(1.0 / 2.4);
-	return srgb ? pow(max(pow(amb + sol, g) - pow(amb, g), vec3(0.0)), vec3(2.4)) : sol;
+	return srgb && sombras > 0.5 ? pow(max(pow(amb + sol, g) - pow(amb, g), vec3(0.0)), vec3(2.4)) : sol;
 }

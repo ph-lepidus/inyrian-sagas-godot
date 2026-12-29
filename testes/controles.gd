@@ -2,7 +2,7 @@ extends SceneTree
 ## Simula teclado e mouse e confere menu, pausa, câmera, minimapa, seleção, ordens, grupos,
 ## economia, construções, altar e heróis, cartão de ordens, idiomas, vitória e derrota.
 ## Uso: godot --path . -s testes/controles.gd [-- povos [partes [mapa]]]   ("povos" são duas letras, a do jogador e a do rival;
-## "partes" escolhe entre pausa, sons, nevoa, gravacao, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
+## "partes" escolhe entre pausa, teclas, sons, nevoa, gravacao, economia, herois, criaturas, tropas e textos: tropas e herois dependem de economia, e criaturas, de herois; precisa de janela, por causa da borda da tela)
 
 const Lugares := preload("lugares.gd")
 
@@ -141,7 +141,7 @@ func _rodar() -> void:
 	await process_frame
 	_ok("espaço volta à base", c.alvo.distance_to(j.cenario.base + Vector2(0, 3)) < 0.1)
 
-	for parte: Callable in [_pausa, _sons, _nevoa, _gravacao, _economia, _herois, _criaturas, _tropas, _textos]:
+	for parte: Callable in [_pausa, _teclas, _sons, _nevoa, _gravacao, _economia, _herois, _criaturas, _tropas, _textos]:
 		if a.size() < 2 or parte.get_method().trim_prefix("_") in a[1].split(","):
 			if parte in [_criaturas, _tropas]: # mexem com quem está longe
 				await _sem_nevoa(j)
@@ -285,6 +285,129 @@ func _pausa(j: Node) -> void:
 	_ok("botão Menu pausa", j.janela.visible)
 	await _toque(KEY_F10)
 	_ok("F10 de novo volta ao jogo", not j.janela.visible and j.camera.ativa)
+
+
+## Clica na tecla de uma ação, nas configurações, e aperta outra.
+func _por_tecla(j: Node, a: String, k: Key) -> void:
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(j.janela._teclas[a]))
+	await _toque(k)
+
+
+func _mostrada(j: Node, a: String) -> String:
+	return j.janela._teclas[a].get_node("Tecla").text
+
+
+## Troca teclas pela tela de configurações e joga com elas. No fim, as padrão voltam.
+func _teclas(j: Node) -> void:
+	var g: Janela = j.janela
+	var c: Comando = j.comando
+	var s: Partida = j.tropas.sim
+	var aviso: Label = g.get_node("%Texto")
+	await _toque(KEY_P)
+	_ok("P pausa", g.visible)
+	await _toque(KEY_P)
+	_ok("P de novo volta ao jogo", not g.visible)
+	await _toque(KEY_P)
+	await _na_janela(j, "CONFIGURACOES")
+	await process_frame
+	_ok("todas as teclas estão na tela", g._teclas.size() == Teclas.PADRAO.size() and g._teclas.values().all(func(b: Button) -> bool: return b.get_node("Tecla").text != "" and Rect2(0, 0, 1600, 900).encloses(b.get_global_rect())))
+	var repetidas := {}
+	for a in Teclas.PADRAO:
+		repetidas[Teclas.nome(a)] = a
+	_ok("nenhuma tecla padrão se repete", repetidas.size() == Teclas.PADRAO.size())
+
+	await _clicar(MOUSE_BUTTON_LEFT, _centro(g._teclas.base))
+	_ok("espera a tecla", _mostrada(j, "base") == "…" and aviso.text.contains(j.tr("ACAO_BASE")))
+	await _toque(KEY_ESCAPE)
+	_ok("Esc cancela a troca, sem sair", g.visible and aviso.text == "TECLAS_META" and _mostrada(j, "base") == j.tr("TECLA_ESPACO"))
+	await _por_tecla(j, "base", KEY_B)
+	_ok("troca por uma tecla livre", _mostrada(j, "base") == "B" and Teclas.trocada("base"))
+	await _por_tecla(j, "c0", KEY_A)
+	_ok("tecla em uso: as duas trocam", _mostrada(j, "c0") == "A" and _mostrada(j, "c4") == "Q" and aviso.text.contains(j.tr("ATACAR")))
+	await _por_tecla(j, "g5", KEY_SHIFT)
+	_ok("Shift sozinho não serve, e continua esperando", _mostrada(j, "g5") == "…" and aviso.text == j.tr("TECLA_COMBINA"))
+	await _toque(KEY_F10)
+	_ok("nem uma tecla fixa", _mostrada(j, "g5") == "…" and g.visible)
+	await _toque(KEY_G)
+	_ok("a seguinte vale", _mostrada(j, "g5") == "G")
+	await _por_tecla(j, "barras", KEY_X)
+	_ok("Alt não vai para outra ação", _mostrada(j, "barras") == "…" and _mostrada(j, "c9") == "X")
+	await _toque(KEY_CTRL)
+	_ok("Ctrl serve para as barras", _mostrada(j, "barras") == "Ctrl")
+	await _por_tecla(j, "cima", KEY_W)
+	await _por_tecla(j, "trocar", KEY_K)
+	await _por_tecla(j, "c1", KEY_TAB)
+	await _por_tecla(j, "pausa", KEY_J)
+	g.find_child("Guardar", true, false).select(1)
+	g.find_child("Guardar", true, false).item_selected.emit(1)
+	var arquivo := ConfigFile.new()
+	arquivo.load(Preferencias.arquivo)
+	var guardadas: Dictionary = arquivo.get_value("jogo", "teclas")
+	Teclas.carregar({})
+	Teclas.carregar(guardadas)
+	_ok("as trocas ficam guardadas", guardadas.size() == 9 and Teclas.nome("c4") == "Q" and Teclas.nome("trocar") == "K" and arquivo.get_value("jogo", "guardar_grupo") == 1)
+	Teclas.carregar({c0 = KEY_X, c1 = "x", nada = 3})
+	_ok("trocas sem sentido são ignoradas", Teclas.trocas().is_empty())
+	Teclas.carregar(guardadas)
+	await _toque(KEY_ESCAPE)
+	_ok("Esc volta à pausa", g.visible and g.get_node("%Opcoes").visible)
+	await _toque(KEY_P)
+	_ok("P já não pausa", g.visible)
+	await _toque(KEY_J)
+	_ok("J, sim", not g.visible)
+
+	# Em jogo
+	j.camera.pular(Vector2(64, 64))
+	await _toque(KEY_SPACE)
+	_ok("espaço não faz mais nada", j.camera.alvo.distance_to(Vector2(64, 64)) < 0.1)
+	await _toque(KEY_B)
+	_ok("B volta à base", j.camera.alvo.distance_to(j.cenario.base + Vector2(0, 3)) < 0.1)
+	j.camera.pular(Vector2(64, 64))
+	_tecla(KEY_W, true)
+	await _espera(0.25)
+	_tecla(KEY_W, false)
+	_ok("W move a câmera", j.camera.alvo.y < 63.0 and absf(j.camera.alvo.x - 64.0) < 0.1)
+	var tr: Unidade = s.unidades.values().filter(func(u: Unidade) -> bool: return u.dono == Tropas.JOGADOR and u.f.trabalhador)[0]
+	c.selecionar([tr.id])
+	await _espera(0.15)
+	_ok("o cartão mostra as teclas novas", j.get_node("%Ordens").get_child(0).tecla == "A" and j.get_node("%Ordens").get_child(4).tecla == "Q" and j.get_node("%Ordens").get_child(1).tecla == "Tab")
+	await _toque(KEY_A)
+	_ok("A abre a lista de obras", c.erguendo)
+	await _toque(KEY_ESCAPE)
+	await _toque(KEY_TAB)
+	_ok("Tab aciona o segundo botão", c.modo == "reparar")
+	await _toque(KEY_ESCAPE)
+	await _toque(KEY_Q)
+	_ok("Q ataca", c.modo == "avancar")
+	await _toque(KEY_ESCAPE)
+	await _toque(KEY_G, "shift")
+	_ok("Shift já não guarda o grupo", c.do_grupo(5).is_empty() or not c.grupos.has(5) or c.do_grupo(5) == [tr.id])
+	c.grupos.clear()
+	await _toque(KEY_G, "alt")
+	_ok("Alt guarda", c.do_grupo(5) == [tr.id])
+	c.selecionar([])
+	await _espera(0.1)
+	_ok("a linha de comandos mostra as teclas novas", j.get_node("%Ajuda").text.contains("Ctrl: ") and j.get_node("%Ajuda").text.contains("B: ") and not j.get_node("%Ajuda").text.contains("{"))
+	c.grupos.clear()
+
+	# Qualidade gráfica
+	j.pausar()
+	await _na_janela(j, "CONFIGURACOES")
+	var q: OptionButton = g.find_child("Qualidade", true, false)
+	q.select(2)
+	q.item_selected.emit(2)
+	_ok("qualidade baixa: sem sombras nem suavização", not j.get_node("Sol").shadow_enabled and root.msaa_3d == Viewport.MSAA_DISABLED)
+	q.select(0)
+	q.item_selected.emit(0)
+	_ok("alta: como antes", j.get_node("Sol").shadow_enabled and root.scaling_3d_scale == 1.0 and root.msaa_3d == Viewport.MSAA_4X)
+
+	await _na_janela(j, "RESTAURAR_TECLAS")
+	_ok("restaurar pede o segundo clique", Teclas.trocada("base"))
+	await _na_janela(j, "TEM_CERTEZA")
+	await process_frame
+	_ok("e devolve as padrão", Teclas.trocas().is_empty() and _mostrada(j, "base") == j.tr("TECLA_ESPACO") and aviso.text == "TECLAS_RESTAURADAS" and Preferencias.ler("guardar_grupo") == 0)
+	await _na_janela(j, "VOLTAR")
+	await _na_janela(j, "CONTINUAR")
 
 
 ## A torre atira nas tropas inimigas e, só se não houver nenhuma, nas construções.

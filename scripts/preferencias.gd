@@ -8,7 +8,7 @@ static var arquivo := "user://preferencias.cfg" ## Os testes usam outro, para nÃ
 const POVOS := ["h", "a", "o", "v"]
 
 static var _valores := {idioma = "en", povo = "h", rival = "", dificuldade = 1, paisagem = 0, velocidade = 1, teste = false,
-	volume_efeitos = 0.6, volume_musica = 0.45}
+	volume_efeitos = 0.6, volume_musica = 0.45, qualidade = 0, teclas = {}, guardar_grupo = 0}
 
 
 static func carregar() -> void:
@@ -29,7 +29,10 @@ static func carregar() -> void:
 	_valores.velocidade = clampi(_valores.velocidade, 0, VELOCIDADES.size() - 1)
 	_valores.volume_efeitos = clampf(_valores.volume_efeitos, 0.0, 1.0)
 	_valores.volume_musica = clampf(_valores.volume_musica, 0.0, 1.0)
+	_valores.qualidade = clampi(_valores.qualidade, 0, Qualidade.NIVEIS.size() - 1)
+	_valores.guardar_grupo = clampi(_valores.guardar_grupo, 0, Teclas.GUARDAR.size() - 1)
 	TranslationServer.set_locale(_valores.idioma)
+	Teclas.carregar(_valores.teclas)
 
 
 static func ler(qual: String) -> Variant:
